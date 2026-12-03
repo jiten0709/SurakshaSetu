@@ -23,8 +23,10 @@ from runtime_support import (
     Models,
     domain,
     domain_handler,
+    gateway,
     problem,
     seed_set,
+    settings,
     suitability_json,
 )
 from test_runtime_nodes import BUNDLE, Recorder, StoreCalls, row, rt, run, session, turn
@@ -32,6 +34,7 @@ from test_s0 import transition, valid_record
 from test_s1 import TDD
 from test_s2 import NEEDS, eligible
 
+from surakshasetu.analysis.pipeline import PipelineResult
 from surakshasetu.audit import chain as audit_chain
 from surakshasetu.domain.models import NeedsPayload, SuitabilityResult
 from surakshasetu.fsm.states import FsmState
@@ -378,6 +381,108 @@ async def test_gen_recommend_down_gives_the_deterministic_card() -> None:
     assert t.released is not None and t.released.kind == "fallback"
     why = dict(t.released.rendered.parts)["why_it_fits"]  # type: ignore[union-attr]
     assert why == f"{REC.deterministic_card}\n{SCRIPTS.advisor_offer}"
+
+
+# --- EF-1 A-1: the over-limit S3 entry (bugs #44/#45, D-6) ----------------------------------------
+# masked_size("7" * n) = n + 3n // 5: 2,521 digits measure 4,033, one over 8192 // 2 - 64 = 4,032.
+OVER, AT = "7" * 2521, "7" * 2520
+
+
+def sized(models: Models, text: str, context_tokens: int | None = 8192) -> Turn:
+    """An S3 entry whose customer turn is `text`, with D-6 at `context_tokens`. The pipeline is
+    built, not analysed: a 60-digit run trips the base64_run heuristic as a real turn."""
+    t = s3_turn(models=models)
+    t.settings = settings(gateway_context_tokens=context_tokens)
+    t.gateway = gateway(models, t.settings)
+    t.pipeline = PipelineResult(
+        analysis=None,
+        stored_raw=text,
+        redacted=text,
+        language="en",
+        overlong=False,
+        reminder=False,
+        blocked=False,
+        block_reason=None,
+    )
+    return t
+
+
+def headers(found: list[dict[str, Any]], kind: str, *fields: str) -> list[tuple[Any, ...]]:
+    """The named header fields of each `kind` event, in order (ids and timings left out)."""
+    return [
+        tuple(getattr(e["header"], f) for f in fields)
+        for e in found
+        if e["event_type"].value == kind
+    ]
+
+
+@pytest.mark.asyncio
+async def test_an_over_limit_s3_entry_releases_exactly_what_gen_recommend_down_does(
+    audited: Recorder,
+) -> None:
+    """A1-1 (R-1, R-2): the over-limit run (gen-recommend answers, usage reported) against its
+    twin (gen-recommend down). Only the RC-GUARD-SIZE verdict and one MODEL_CALL differ."""
+    over_models = Models(prompt_tokens={})
+    over = await entered(sized(over_models, OVER))
+    split = len(audited.events)
+    twin_models = Models(prompt_tokens={}, down=("gen-recommend",))
+    twin = await entered(sized(twin_models, OVER))
+
+    a, b = over.released, twin.released
+    assert a is not None and b is not None and a.rendered is not None and b.rendered is not None
+    assert a.kind == b.kind == "fallback"
+    assert (a.text, a.rendered.rendered_sha256) == (b.text, b.rendered.rendered_sha256)
+    assert a.rendered.parts == b.rendered.parts
+    assert dict(a.rendered.parts)["why_it_fits"] == (
+        f"{REC.deterministic_card}\n{SCRIPTS.advisor_offer}"
+    )
+    assert a.verdicts == b.verdicts | {"release:RC-GUARD-SIZE": "fallback"}
+
+    over_events, twin_events = audited.events[:split], audited.events[split:]
+    size = [
+        e
+        for e in over_events
+        if e["event_type"].value == "GUARD_VERDICT" and e["header"].rule_id == "RC-GUARD-SIZE"
+    ]
+    assert [(e["header"].rail, e["header"].action) for e in size] == [("release", "fallback")]
+    assert size[0]["payload"] == {"detail": ["masked size 4033 > 4032"]}
+    rails = ("rail", "rule_id", "action")
+    over_rails = headers(over_events, "GUARD_VERDICT", *rails)
+    assert [r for r in over_rails if r[1] != "RC-GUARD-SIZE"] == headers(
+        twin_events, "GUARD_VERDICT", *rails
+    )
+    assert over_rails.count(("release", "RC-GUARD-SIZE", "fallback")) == 1
+
+    # Not a disguised route-down run: gen-recommend answered (usage under the floor) and was
+    # audited once; the twin's failed call appends no MODEL_CALL (s3.generate's except branch).
+    assert over_models.routes.count("gen-recommend") == 1
+    assert headers(over_events, "MODEL_CALL", "route") == [("gen-recommend",)]
+    assert headers(twin_events, "MODEL_CALL", "route") == []
+    for models in (over_models, twin_models):  # no rail 6-7 or output-mode guard call either way
+        assert models.routes.count("verify-claims") == 0
+        assert models.routes.count("guard-input") == 0
+
+    for kind, fields in (
+        ("ENGINE_DECISION", ("service", "inputs_sha256", "reason_codes")),
+        ("RETRIEVAL", ("collections", "snapshot_ids", "chunk_ids", "abstained")),
+    ):
+        assert headers(over_events, kind, *fields) == headers(twin_events, kind, *fields)
+    assert headers(over_events, "ENGINE_DECISION", "service")  # the ranking ran in both
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("text", "context_tokens"), [(AT, 8192), (OVER, None)])
+async def test_at_the_limit_or_without_d6_the_narrative_is_released(
+    audited: Recorder, text: str, context_tokens: int | None
+) -> None:
+    """A1-2: 2,520 digits measure exactly 4,032 (not over). A1-3: D-6 unset, nothing is measured."""
+    models = Models(prompt_tokens={})
+    t = await entered(sized(models, text, context_tokens))
+
+    assert t.released is not None and t.released.kind == "narrative"
+    assert "release:RC-GUARD-SIZE" not in t.released.verdicts
+    assert not any(e["header"].rule_id == "RC-GUARD-SIZE" for e in events(audited, "GUARD_VERDICT"))
+    assert models.routes.count("guard-input") == 1  # the output-mode guard read the narrative
 
 
 @pytest.mark.asyncio

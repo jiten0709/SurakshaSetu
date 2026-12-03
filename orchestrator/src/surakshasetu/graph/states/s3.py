@@ -403,8 +403,12 @@ async def generate(
     errors: list[str] | None = None,
 ) -> tuple[str | None, TurnHandles]:
     """One gen-recommend draft (MODEL_CALL appended) and the handles its envelope carried. None
-    when the envelope is refused or the route is down: the deterministic card or the template."""
+    when the envelope is refused or the route is down: the deterministic card or the template.
+    EF-1 R-8b: a turn refused for a truncated guard is never sent to gen-recommend."""
     evidence = retrieval.evidence if retrieval else []
+    if io.pipeline is not None and io.pipeline.truncated:
+        logger.info("%s generation skipped: the turn was refused (CONTEXT_TRUNCATED)", l1)
+        return None, issue(evidence, facts)
     try:
         envelope = build_envelope(
             io.bundle,
@@ -614,7 +618,7 @@ async def node(state: GraphState, *, runtime: Runtime[Any]) -> None:
     if turn.signals.get("correction") or not valid(current) or kind == "HUMAN_REQUEST":
         return  # G2/G3; G1 re-enters S0 (I1); CC2 hands over with the recommendation record
     pipeline = turn.pipeline
-    if (pipeline is not None and pipeline.overlong) or turn.identity or turn.safety:
+    if (pipeline is not None and pipeline.unread) or turn.identity or turn.safety:
         return  # compose answers (ask to shorten, I6, the crisis script)
     turn.products = await product_names(turn)
     if pipeline is not None and pipeline.blocked:

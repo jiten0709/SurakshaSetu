@@ -1252,7 +1252,7 @@ async def node(state: GraphState, *, runtime: Runtime[Any]) -> None:
     kind = (turn.action or {}).get("type")
     if turn.signals.get("correction") or not valid(current) or kind == "HUMAN_REQUEST":
         return  # G2; G1 re-enters S0 (I1: no call, no row); CC2 hands over
-    if turn.pipeline is not None and turn.pipeline.overlong:
+    if turn.pipeline is not None and turn.pipeline.unread:
         return  # compose asks to shorten; the question stands
     prompt = current.last_prompt_id or ""
     try:

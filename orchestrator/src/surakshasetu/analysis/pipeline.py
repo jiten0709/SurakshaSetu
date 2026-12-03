@@ -1,6 +1,7 @@
 """TDD §1.4 stages 2-3: analyse_turn runs the input rails and turn analysis concurrently, applies
-the rail verdicts (a block discards the analysis except for a withdrawal, I5), and audits every
-rail plus the turn itself. The caller supplies the transaction; nothing here commits.
+the rail verdicts (a block discards the analysis except for a withdrawal, I5; an EF-1 refusal also
+keeps a safety signal and a request for a person), and audits every rail plus the turn itself. The
+caller supplies the transaction; nothing here commits.
 
 Step 10 does not write conv.turn/conv.slot_value rows: surakshasetu/store/ (Step 16) owns
 persisting conversation rows. The one exception is conv.session.counters, which the task spec
@@ -52,6 +53,19 @@ class PipelineResult:
     reminder: bool
     blocked: bool
     block_reason: Literal["injection", "safety"] | None
+    # EF-1 B-2(i): guard-input failed with CONTEXT_TRUNCATED (D-6, dev/test only) and neither rail
+    # hit: the turn is refused (blocked, no block_reason, so no injection count).
+    truncated: bool = False
+
+    @property
+    def unread(self) -> bool:
+        """The turn's text is not taken: over the token cap, or refused for a truncated guard."""
+        return self.overlong or self.truncated
+
+
+# What a refused turn keeps (EF-1 R-6): a withdrawal (I5), a safety signal and a request for a
+# person still act; nothing else the analysis found does.
+REFUSAL_KEEPS = frozenset({Intent.META_WITHDRAW, Intent.SAFETY, Intent.META_HUMAN})
 
 
 @dataclass(frozen=True)
@@ -83,8 +97,8 @@ async def analyse(
     normalised = normalise(raw_text, token_cap=settings.normalise_token_cap)
     redaction = redact.redact(normalised.text)
 
-    async def _rails() -> tuple[injection.InjectionVerdict, safety.SafetyVerdict]:
-        guard = await injection.call_guard(
+    async def _rails() -> tuple[injection.InjectionVerdict, safety.SafetyVerdict, str | None]:
+        guard, failure = await injection.guard_call(
             gateway,
             text=redaction.stored_raw,
             session_id=session_id,
@@ -96,7 +110,7 @@ async def analyse(
             redaction.stored_raw, guard, threshold=settings.injection_score_threshold
         )
         saf = safety.evaluate(redaction.stored_raw, guard)
-        return inj, saf
+        return inj, saf, failure
 
     async def _nlu() -> TurnAnalysis | None:
         try:
@@ -112,14 +126,20 @@ async def analyse(
             logger.warning("nlu-extract unavailable: %s", exc.reason)
             return None
 
-    (inj_verdict, safety_verdict), analysis = await asyncio.gather(_rails(), _nlu())
+    (inj_verdict, safety_verdict, failure), analysis = await asyncio.gather(_rails(), _nlu())
 
-    blocked = inj_verdict.hit or safety_verdict.hit
+    # EF §3.9 order: withdrawal, safety, injection, then the refusal (only when no rail hit). Every
+    # other guard failure stays degraded-open; with D-6 unset the adapter never raises it.
+    truncated = failure == "CONTEXT_TRUNCATED" and not (inj_verdict.hit or safety_verdict.hit)
+    blocked = inj_verdict.hit or safety_verdict.hit or truncated
     block_reason: Literal["injection", "safety"] | None = (
         "injection" if inj_verdict.hit else ("safety" if safety_verdict.hit else None)
     )
+    if truncated:
+        logger.info("turn refused: guard-input %s, no rail hit", failure)
     if blocked and analysis is not None:
-        kept = [i for i in analysis.intents if i is Intent.META_WITHDRAW]
+        keeps = REFUSAL_KEEPS if truncated else {Intent.META_WITHDRAW}
+        kept = [i for i in analysis.intents if i in keeps]
         analysis = analysis.model_copy(update={"slots": [], "side_query": None, "intents": kept})
 
     result = PipelineResult(
@@ -131,6 +151,7 @@ async def analyse(
         reminder=redaction.reminder,
         blocked=blocked,
         block_reason=block_reason,
+        truncated=truncated,
     )
     return Analysed(result, normalised, redaction, inj_verdict, safety_verdict)
 

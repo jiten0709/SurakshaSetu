@@ -59,7 +59,7 @@ async def node(state: GraphState, *, runtime: Runtime[Any]) -> None:
     kind = (turn.action or {}).get("type")
     if not valid(current) or kind == "HUMAN_REQUEST":
         return  # G1 re-enters S0 (I1); CC2 hands over
-    if turn.pipeline is not None and turn.pipeline.overlong:
+    if turn.pipeline is not None and turn.pipeline.unread:
         return
     if kind == "OPT_IN":
         _opt_in(turn, current)

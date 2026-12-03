@@ -80,6 +80,30 @@ async def call_guard(
     """One guard-input call. With `response`, output mode (Step 14): the guard classifies the
     assistant's reply to `text`, as a safety classifier reads an agent turn. `system` is the pinned
     bundle's guard-input prompt (Step 1.5c), sent first when the bundle has one."""
+    verdict, _ = await guard_call(
+        gateway,
+        text=text,
+        session_id=session_id,
+        turn_id=turn_id,
+        fsm_state=fsm_state,
+        response=response,
+        system=system,
+    )
+    return verdict
+
+
+async def guard_call(
+    gateway: Gateway,
+    *,
+    text: str,
+    session_id: UUID,
+    turn_id: UUID,
+    fsm_state: str,
+    response: str | None = None,
+    system: str | None = None,
+) -> tuple[GuardVerdict | None, str | None]:
+    """call_guard, plus the failure's reason (None when the guard answered). EF-1 B-2(i): input
+    mode refuses a turn on CONTEXT_TRUNCATED alone; every other failure stays degraded-open."""
     messages = [{"role": "system", "content": system}] if system else []
     messages.append({"role": "user", "content": text})
     if response is not None:
@@ -100,5 +124,5 @@ async def call_guard(
             "output" if response is not None else "input",
             exc.reason,
         )
-        return None
-    return result.parsed
+        return None, exc.reason
+    return result.parsed, None

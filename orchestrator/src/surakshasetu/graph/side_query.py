@@ -463,4 +463,4 @@ def _fact(value: str, confirmed: bool) -> dict[str, Any]:
 
 def _speaks_elsewhere(turn: Any) -> bool:
     pipeline = turn.pipeline
-    return bool(turn.identity or turn.safety or (pipeline is not None and pipeline.overlong))
+    return bool(turn.identity or turn.safety or (pipeline is not None and pipeline.unread))

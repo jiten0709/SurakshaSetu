@@ -623,9 +623,11 @@ async def compose(state: GraphState, runtime: Runtime[Turn]) -> None:
     turn = _turn(runtime)
     session = _session(turn)
     await _status(turn, "composing")
-    overlong = turn.pipeline is not None and turn.pipeline.overlong
+    # Over the token cap, or refused for a truncated guard (EF-1 B-2(i)): the text is not taken.
+    unread = turn.pipeline is not None and turn.pipeline.unread
+    truncated = turn.pipeline is not None and turn.pipeline.truncated
     scripts = cast(PromptBundle, turn.bundle).templates[session.locale].scripts
-    if turn.render is not None and not (overlong or turn.degraded or turn.identity or turn.safety):
+    if turn.render is not None and not (unread or turn.degraded or turn.identity or turn.safety):
         # Step 21: the state composed its own reply (S3; Step 22, a side answer); the rails check
         # it next. The never-store reminder leads it.
         if turn.reminder:
@@ -637,7 +639,9 @@ async def compose(state: GraphState, runtime: Runtime[Turn]) -> None:
     chosen: list[tuple[str, str]]
     if turn.parts:
         chosen = list(turn.parts)
-    elif turn.pipeline is not None and turn.pipeline.overlong:
+    elif unread and not (truncated and turn.safety):
+        # A refused turn's safety signal wins (EF §3.9): the crisis script is not followed by a
+        # request to shorten. (An over-cap turn keeps today's reply; outside EF-1.)
         chosen = [("ask_to_shorten", scripts.ask_to_shorten)]
     elif turn.degraded:
         chosen = [("release_blocked", scripts.release_blocked)]
@@ -658,8 +662,9 @@ async def compose(state: GraphState, runtime: Runtime[Turn]) -> None:
         phrase is not None
         and session.fsm_state in (FsmState.S1, FsmState.S2)
         and turn.parts
-        and not (turn.identity or turn.safety or turn.degraded)
+        and not (turn.identity or turn.safety or turn.degraded or truncated)
     ):
+        # EF-1 R-8a: nothing is generated from a refused turn's text (a resume's prompt goes alone).
         if output_guard_overlong(_customer_text(turn), turn.settings.gateway_context_tokens):
             # D-6 (bug #44): the sentence's output-mode guard call would carry this turn; it is
             # over that call's size limit, so the question goes out alone (RC-GUARD-SIZE skipped)

@@ -191,9 +191,11 @@ async def _consent_text(turn: Any, current: SessionState) -> None:
         return
     if current.last_prompt_id is None:  # the first turn, whatever it says: the greeting
         await consent_prompt(turn, "greeting")
-    elif pipeline is None or pipeline.blocked or pipeline.overlong or turn.identity:
+    elif pipeline is None or pipeline.blocked or pipeline.unread or turn.identity:
         # Injection ignored, options re-presented; or compose speaks (shorten, AI re-disclosure).
-        lead: Lead | None = "consent_reprompt" if pipeline and pipeline.blocked else None
+        # A refused turn (EF-1 R-6c) is asked to shorten, not re-prompted as an injection.
+        discarded = pipeline is not None and pipeline.blocked and not pipeline.truncated
+        lead: Lead | None = "consent_reprompt" if discarded else None
         await consent_prompt(turn, lead)
     elif _asked_faq(turn):
         _faq(turn, current)
@@ -252,8 +254,8 @@ def _intent_text(turn: Any, current: SessionState) -> None:
     if _asked_faq(turn):
         _faq(turn, current)
         intent_prompt(turn, current, lead=False)
-    elif pipeline is not None and (pipeline.blocked or pipeline.overlong or turn.identity):
-        intent_prompt(turn, current, lead=pipeline.blocked)
+    elif pipeline is not None and (pipeline.blocked or pipeline.unread or turn.identity):
+        intent_prompt(turn, current, lead=pipeline.blocked and not pipeline.truncated)
     elif (target := language_request(turn, current)) is not None:
         _switch(turn, current, target)
         intent_prompt(turn, current, lead=True)

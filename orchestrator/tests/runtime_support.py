@@ -55,7 +55,8 @@ def pins() -> VersionPins:
 class Models:
     """guard-input, nlu-extract and verify-claims. `intents`/`side_query`/`slots` shape the
     analysis; `safety`/`injection` the guard's verdict; `down` names routes that fail; `served`
-    names the model a route answers as (default `stub-<route>`; C6's probe tests)."""
+    names the model a route answers as (default `stub-<route>`; C6's probe tests). `prompt_tokens`
+    (EF-1) makes every reply report usage.prompt_tokens (per route, else 100), as D-6 requires."""
 
     def __init__(
         self,
@@ -69,8 +70,10 @@ class Models:
         converse: tuple[str, ...] = (),
         recommend: tuple[str, ...] = (),
         served: dict[str, str] | None = None,
+        prompt_tokens: dict[str, int] | None = None,
     ) -> None:
         self.served = served or {}
+        self.prompt_tokens = prompt_tokens
         self.intents, self.side_query, self.slots = intents, side_query, slots
         self.converse = list(converse)  # gen-converse drafts, in order; then FRIENDLY
         self.recommend = list(recommend)  # Step 21: gen-recommend drafts, in order; then CITED
@@ -79,6 +82,14 @@ class Models:
         self.messages: dict[str, list[dict[str, str]]] = {}  # each route's last request
 
     def __call__(self, request: httpx.Request) -> httpx.Response:
+        response = self._answer(request)
+        if self.prompt_tokens is None:
+            return response
+        route = json.loads(request.content)["model"]
+        usage = {"prompt_tokens": self.prompt_tokens.get(route, 100), "completion_tokens": 5}
+        return httpx.Response(response.status_code, json=response.json() | {"usage": usage})
+
+    def _answer(self, request: httpx.Request) -> httpx.Response:
         body = json.loads(request.content)
         route = body["model"]
         self.routes.append(route)
