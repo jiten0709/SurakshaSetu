@@ -13,12 +13,13 @@ from surakshasetu.graph.state import GraphState
 
 
 def signal(pipeline: PipelineResult | None) -> bool:
-    """The SAFETY intent, or the safety rail's block (which fails closed on a self-harm lexicon hit
-    even when guard-input is down)."""
+    """The SAFETY intent, or the safety rail's hit (which fails closed on a self-harm lexicon hit
+    even when guard-input is down). F-1: a hit counts even when the injection rail also blocked
+    the turn, so the crisis script and HE_SAFETY are never suppressed by injection handling."""
     if pipeline is None:
         return False
     intents = pipeline.analysis.intents if pipeline.analysis else []
-    return Intent.SAFETY in intents or pipeline.block_reason == "safety"
+    return Intent.SAFETY in intents or pipeline.safety_hit
 
 
 async def node(state: GraphState, *, runtime: Runtime[Any]) -> None:

@@ -404,10 +404,10 @@ async def generate(
 ) -> tuple[str | None, TurnHandles]:
     """One gen-recommend draft (MODEL_CALL appended) and the handles its envelope carried. None
     when the envelope is refused or the route is down: the deterministic card or the template.
-    EF-1 R-8b: a turn refused for a truncated guard is never sent to gen-recommend."""
+    EF-1 R-8b and #48: a blocked, refused or over-cap turn is never sent to gen-recommend."""
     evidence = retrieval.evidence if retrieval else []
-    if io.pipeline is not None and io.pipeline.truncated:
-        logger.info("%s generation skipped: the turn was refused (CONTEXT_TRUNCATED)", l1)
+    if io.pipeline is not None and io.pipeline.withheld:
+        logger.info("%s generation skipped: the turn's text is withheld", l1)
         return None, issue(evidence, facts)
     try:
         envelope = build_envelope(

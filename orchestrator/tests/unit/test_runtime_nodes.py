@@ -154,6 +154,7 @@ def pipeline(analysis: TurnAnalysis | None, block: str | None = None) -> Pipelin
         reminder=False,
         blocked=block is not None,
         block_reason=block,  # type: ignore[arg-type]
+        safety_hit=block == "safety",
     )
 
 

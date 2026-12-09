@@ -532,7 +532,9 @@ async def decide(state: GraphState, runtime: Runtime[Turn]) -> Command[str]:
     facts = build_facts(
         session,
         pipeline.analysis if pipeline else None,
-        pipeline.block_reason if pipeline else None,
+        # F-1: a safety signal is the self-harm trigger even when "injection" is the block reason
+        # (the counter has moved already), so HE_SAFETY ranks above the injection limit.
+        "safety" if safety.signal(pipeline) else (pipeline.block_reason if pipeline else None),
         turn.settings,
         action_type=(turn.action or {}).get("type"),
     )
@@ -626,6 +628,7 @@ async def compose(state: GraphState, runtime: Runtime[Turn]) -> None:
     # Over the token cap, or refused for a truncated guard (EF-1 B-2(i)): the text is not taken.
     unread = turn.pipeline is not None and turn.pipeline.unread
     truncated = turn.pipeline is not None and turn.pipeline.truncated
+    withheld = turn.pipeline is not None and turn.pipeline.withheld
     scripts = cast(PromptBundle, turn.bundle).templates[session.locale].scripts
     if turn.render is not None and not (unread or turn.degraded or turn.identity or turn.safety):
         # Step 21: the state composed its own reply (S3; Step 22, a side answer); the rails check
@@ -662,9 +665,10 @@ async def compose(state: GraphState, runtime: Runtime[Turn]) -> None:
         phrase is not None
         and session.fsm_state in (FsmState.S1, FsmState.S2)
         and turn.parts
-        and not (turn.identity or turn.safety or turn.degraded or truncated)
+        and not (turn.identity or turn.safety or turn.degraded or withheld)
     ):
-        # EF-1 R-8a: nothing is generated from a refused turn's text (a resume's prompt goes alone).
+        # EF-1 R-8a and #48: nothing is generated from a blocked, refused or over-cap turn's text,
+        # in S1 and S2 or on a resume (the question goes alone).
         if output_guard_overlong(_customer_text(turn), turn.settings.gateway_context_tokens):
             # D-6 (bug #44): the sentence's output-mode guard call would carry this turn; it is
             # over that call's size limit, so the question goes out alone (RC-GUARD-SIZE skipped)

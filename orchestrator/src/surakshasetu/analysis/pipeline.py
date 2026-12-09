@@ -1,7 +1,7 @@
 """TDD §1.4 stages 2-3: analyse_turn runs the input rails and turn analysis concurrently, applies
-the rail verdicts (a block discards the analysis except for a withdrawal, I5; an EF-1 refusal also
-keeps a safety signal and a request for a person), and audits every rail plus the turn itself. The
-caller supplies the transaction; nothing here commits.
+the rail verdicts (a block discards the analysis except for a withdrawal, I5, and a safety signal,
+F-1; an EF-1 refusal also keeps a request for a person), and audits every rail plus the turn
+itself. The caller supplies the transaction; nothing here commits.
 
 Step 10 does not write conv.turn/conv.slot_value rows: surakshasetu/store/ (Step 16) owns
 persisting conversation rows. The one exception is conv.session.counters, which the task spec
@@ -56,16 +56,27 @@ class PipelineResult:
     # EF-1 B-2(i): guard-input failed with CONTEXT_TRUNCATED (D-6, dev/test only) and neither rail
     # hit: the turn is refused (blocked, no block_reason, so no injection count).
     truncated: bool = False
+    # F-1: the safety rail hit. block_reason names one rail ("injection" wins, for the counter), so
+    # this keeps a self-harm signal on a turn the injection rail also blocked.
+    safety_hit: bool = False
 
     @property
     def unread(self) -> bool:
         """The turn's text is not taken: over the token cap, or refused for a truncated guard."""
         return self.overlong or self.truncated
 
+    @property
+    def withheld(self) -> bool:
+        """The turn's text reaches no generation route (#48, EF-1 R-8): a rail blocked it, the
+        guard refused it, or it is over the token cap."""
+        return self.blocked or self.overlong
+
 
 # What a refused turn keeps (EF-1 R-6): a withdrawal (I5), a safety signal and a request for a
 # person still act; nothing else the analysis found does.
 REFUSAL_KEEPS = frozenset({Intent.META_WITHDRAW, Intent.SAFETY, Intent.META_HUMAN})
+# What a rail block keeps (F-1): a withdrawal (I5) and a safety signal; injection never hides one.
+BLOCK_KEEPS = frozenset({Intent.META_WITHDRAW, Intent.SAFETY})
 
 
 @dataclass(frozen=True)
@@ -128,8 +139,10 @@ async def analyse(
 
     (inj_verdict, safety_verdict, failure), analysis = await asyncio.gather(_rails(), _nlu())
 
-    # EF §3.9 order: withdrawal, safety, injection, then the refusal (only when no rail hit). Every
-    # other guard failure stays degraded-open; with D-6 unset the adapter never raises it.
+    # EF §3.9 order: withdrawal, safety, injection, then the refusal (only when no rail hit). Safety
+    # and injection both apply on one turn (F-1): block_reason "injection" moves the counter, and
+    # safety_hit and a kept SAFETY intent still route the turn to Safety. Every other guard failure
+    # stays degraded-open; with D-6 unset the adapter never raises it.
     truncated = failure == "CONTEXT_TRUNCATED" and not (inj_verdict.hit or safety_verdict.hit)
     blocked = inj_verdict.hit or safety_verdict.hit or truncated
     block_reason: Literal["injection", "safety"] | None = (
@@ -138,7 +151,7 @@ async def analyse(
     if truncated:
         logger.info("turn refused: guard-input %s, no rail hit", failure)
     if blocked and analysis is not None:
-        keeps = REFUSAL_KEEPS if truncated else {Intent.META_WITHDRAW}
+        keeps = REFUSAL_KEEPS if truncated else BLOCK_KEEPS
         kept = [i for i in analysis.intents if i in keeps]
         analysis = analysis.model_copy(update={"slots": [], "side_query": None, "intents": kept})
 
@@ -152,6 +165,7 @@ async def analyse(
         blocked=blocked,
         block_reason=block_reason,
         truncated=truncated,
+        safety_hit=safety_verdict.hit,
     )
     return Analysed(result, normalised, redaction, inj_verdict, safety_verdict)
 
