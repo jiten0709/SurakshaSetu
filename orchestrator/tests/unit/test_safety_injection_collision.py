@@ -10,10 +10,11 @@ The collisions:
 - C1: the guard answers unsafe and its injection score is over the threshold;
 - C2: the guard is down, and the text hits both a heuristic and the S11 lexicon;
 - C3: the guard is safe, nlu-extract says SAFETY, and the guard's injection score is over the
-  threshold.
+  threshold;
+- C4 (B-2(iv), T10): the guard is safe, a first-person S11 intent entry overrides it, and the
+  injection rail blocks (a heuristic or the guard's score).
 
-C4 (guard safe plus the lexicon) exists only under B-2(iv), which is not built. Unit tests on
-MockTransport routes; no network; D-6 unset."""
+Unit tests on MockTransport routes; no network; D-6 unset."""
 
 import json
 from collections.abc import Callable
@@ -415,3 +416,68 @@ async def test_t9_an_over_cap_turn_that_resumes_s2_generates_nothing(found: dict
     assert t.pipeline is not None and t.pipeline.overlong and not t.pipeline.blocked
     assert t.next is not None and t.next.fsm_state is FsmState.S2
     assert generated(m) == []
+
+
+# --- T10: C4, the guard safe, an S11 intent entry (B-2(iv)) and the injection rail ----------------
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("text", "transport", "injection_row"),
+    [
+        (BOTH, InputMode(), ("override_en", 0.01, "discard_slots")),
+        (SELF_HARM, InputMode(injection=0.9), ("guard-input", 0.9, "discard_slots")),
+    ],
+    ids=["T10a-heuristic", "T10b-score"],
+)
+async def test_t10_c4_guard_safe_lexicon_and_injection_both_apply(
+    audited: Recorder,
+    handoffs: list[dict[str, Any]],
+    text: str,
+    transport: InputMode,
+    injection_row: tuple[str, float, str],
+) -> None:
+    """T10a/b: the lexicon overrides the guard's safe verdict and the injection rail blocks, by a
+    heuristic or by the guard's score: both apply, to the care queue with P2; nothing generated."""
+    t = loaded(s1(text, transport, "P1", "P2"))
+
+    await run(t)
+
+    both_apply(t)
+    assert t.released is not None
+    assert t.released.text == f"{SCRIPTS.safety}\n\n{SCRIPTS.handoff}"
+    assert [h["queue"] for h in handoffs] == ["care"]
+    assert rails(audited)["injection"] == injection_row
+    assert rails(audited)["safety"] == ("self-harm-lexicon", None, "safety_handler")
+    assert generated(transport) == []
+
+
+@pytest.mark.asyncio
+async def test_t10c_c4_at_the_injection_limit_safety_still_wins(
+    handoffs: list[dict[str, Any]],
+) -> None:
+    """T10c: as T8b, with the lexicon as the safety signal."""
+    t = loaded(s1(SELF_HARM, InputMode(injection=0.9), "P1", "P2"))
+    assert t.next is not None
+    t.next.counters["injection"] = 2
+
+    await run(t)
+
+    assert t.transition is not None and t.transition.reason_code == "HE_SAFETY"
+    assert t.released is not None
+    assert t.released.text == f"{SCRIPTS.safety}\n\n{SCRIPTS.handoff}"
+    assert [h["queue"] for h in handoffs] == ["care"]
+    assert t.next.counters["injection"] == 3
+
+
+@pytest.mark.asyncio
+async def test_t10d_c4_with_a_withdrawal_erases_and_keeps_the_crisis_script() -> None:
+    """T10d: the owner's T8 ruling (a): the erasure (I5) with the crisis script, no escalation."""
+    t = s1(SELF_HARM, InputMode(injection=0.9, intents=("META_WITHDRAW",)))
+    t.domain = FakeDomain(record=consent())  # type: ignore[assignment]
+
+    await run(t)
+
+    assert t.pipeline is not None and t.pipeline.safety_hit
+    assert t.routed == "withdraw_consent" and t.safety
+    assert t.transition is not None and t.transition.to is FsmState.DATA_ERASURE
+    assert t.released is not None
+    assert t.released.text == f"{SCRIPTS.safety}\n\n{SCRIPTS.erasure_done}"
