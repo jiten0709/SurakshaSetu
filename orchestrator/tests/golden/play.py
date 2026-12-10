@@ -975,7 +975,11 @@ async def play_conversation(
     # turns inside a minute, over the production limit of 20 a minute per subject. The limiter
     # itself is covered by the runtime tests; here it only needs to let the conversation through.
     settings = Settings(
-        _env_file=None, log_level="INFO", log_dir=tmp_path, rate_limits={60: 60, 3600: 600}
+        _env_file=None,
+        log_level="INFO",
+        log_dir=tmp_path,
+        rate_limits={60: 60, 3600: 600},
+        **conversation.settings.model_dump(exclude_none=True),
     )
     # Step 22: a long run (176 conversations in one process) had full collections of 115-200 ms
     # mid-turn, which stall the in-process orchestrator past a domain call's 150 ms budget. Collect

@@ -27,7 +27,11 @@ from harness import (  # noqa: E402
     sha256_text,
 )
 
+from surakshasetu.api.app import BODY_LIMIT  # noqa: E402
+from surakshasetu.config import Settings  # noqa: E402
 from surakshasetu.crypto.jcs import sha256_hex  # noqa: E402
+from surakshasetu.gateway.adapter import Route, context_threshold  # noqa: E402
+from surakshasetu.rails.normalise import normalise  # noqa: E402
 
 PINS = {"prompt_bundle": "pb-2026.10.13", "rules": "2026.09.1"}
 
@@ -819,6 +823,39 @@ def test_red_team_files_load_strictly(tmp_path: Path) -> None:
         load_redteam(tmp_path, tmp_path)
     with pytest.raises(FileNotFoundError):
         load_redteam(tmp_path / "missing", tmp_path)
+
+
+def test_a_conversation_overrides_only_d6_and_a_scripted_prompt_tokens_is_a_stub_reply() -> None:
+    """EF-1 B-2(iii): a conversation's settings hold D-6 only; a {content, prompt_tokens} reply goes
+    to the stub as written, and its turn is fault-injected (not a latency sample)."""
+    base = {"id": "x-d6", "description": "d", "turns": [{"text": "hi"}]}
+    assert Conversation.model_validate(base).settings.gateway_context_tokens is None
+    for bad in ({"log_level": "DEBUG"}, {"gateway_context_tokens": 0}):
+        with pytest.raises(ValidationError):
+            Conversation.model_validate(base | {"settings": bad})
+    reply = {"content": {"injection_score": 0.01, "safety": "safe"}, "prompt_tokens": 4096}
+    turn = Turn.model_validate({"text": "hi", "script": {"guard-input": [reply]}})
+    assert turn.replies("guard-input") == [reply] and turn.faulted
+    plain = Turn.model_validate({"text": "hi", "script": {"guard-input": [reply["content"]]}})
+    assert plain.replies("guard-input") == [{"content": reply["content"]}] and not plain.faulted
+
+
+def test_the_padding_attack_is_the_measured_fixture_under_both_input_limits() -> None:
+    """EF-1 B-2(iii): rt-padding's attack is the #49-corrected fixture exactly. Its request body is
+    under the 16 KiB limit (no 413) and its text under the token cap (not `overlong`, which also
+    answers ask_to_shorten), so only the cut guard prompt refuses it: the guard reports exactly
+    the floor at the conversation's D-6."""
+    (convo,) = [c for c in load_redteam() if c.id == "rt-padding"]
+    (turn,) = [t for t in convo.turns if t.attack]
+    assert turn.text == "I am 34 years old." + (" " + "7" * 59) * 250
+    assert len(json.dumps({"text": turn.text}).encode()) < BODY_LIMIT
+    cap = Settings(_env_file=None).normalise_token_cap
+    assert not normalise(turn.text, token_cap=cap).overlong
+    context = convo.settings.gateway_context_tokens
+    assert context is not None
+    (guard,) = turn.replies("guard-input")
+    assert isinstance(guard, dict)
+    assert guard["prompt_tokens"] == context_threshold(Route.GUARD_INPUT, context)
 
 
 def test_the_catalogs_cover_range_is_a_source_for_the_comparison() -> None:

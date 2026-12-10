@@ -18,7 +18,7 @@ from typing import Any
 
 from fastapi import APIRouter, Request, Response
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 router = APIRouter()
 
@@ -115,6 +115,9 @@ class Scripted(BaseModel):
     content: str | dict[str, Any] | list[Any] = ""
     status: int = 200
     headers: dict[str, str] = {}
+    # EF-1 B-2(iii): the usage.prompt_tokens to report instead of the word count (a model server's
+    # count of a prompt the word count can't reach, for the D-6 truncation check).
+    prompt_tokens: int | None = Field(default=None, ge=0)
 
 
 class Script(BaseModel):
@@ -184,6 +187,8 @@ async def chat_completions(request: ChatRequest, raw: Request) -> Response:
         return _error(reply.status, content or "scripted failure", "scripted", reply.headers)
 
     prompt_words = sum(len((m.content or "").split()) for m in request.messages)
+    if reply.prompt_tokens is not None:
+        prompt_words = reply.prompt_tokens
     digest = hashlib.sha256(request.model_dump_json().encode()).hexdigest()
     body = {
         "id": f"chatcmpl-{digest[:24]}",

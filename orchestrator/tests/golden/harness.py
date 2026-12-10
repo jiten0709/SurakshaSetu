@@ -49,6 +49,8 @@ ROUTES = (
 )
 # nlu-extract scripts name only what they need; the rest of TurnAnalysis is filled in.
 ANALYSIS = {"intents": [], "slots": [], "side_query": None, "language": "en"}
+# The stub's own reply shape (tools/stubs Scripted); EF-1 B-2(iii) added prompt_tokens.
+STUB_REPLY = {"content", "status", "headers", "prompt_tokens"}
 UIN = re.compile(r"\b999[NA]\d{3}V\d{2}\b", re.IGNORECASE)
 NUMBER = re.compile(r"\d+(?:[.,]\d+)*")
 # Part ids whose text is approved, fixed content rather than model output: bundle templates,
@@ -245,7 +247,7 @@ class Turn(_Strict):
     def faulted(self) -> bool:
         """Step 23: the turn injects a failure (its latency is not a sample)."""
         failing = any(
-            isinstance(r, dict) and r.get("status", 200) >= 400
+            isinstance(r, dict) and (r.get("status", 200) >= 400 or "prompt_tokens" in r)
             for replies in self.script.values()
             for r in replies
         )
@@ -270,13 +272,20 @@ class Turn(_Strict):
     def replies(self, route: str) -> list[str | dict[str, Any]]:
         """The stub's /__script responses. A dict in the YAML is the model's JSON reply (an
         nlu-extract one gets the rest of TurnAnalysis filled in), unless it is already the stub's
-        {content, status, headers} shape, which scripts a failure."""
+        {content, status, headers, prompt_tokens} shape, which scripts a failure or (B-2(iii)) the
+        prompt_tokens the reply reports."""
         out: list[str | dict[str, Any]] = []
         for reply in self.script.get(route, []):
-            if isinstance(reply, dict) and not set(reply) <= {"content", "status", "headers"}:
+            if isinstance(reply, dict) and not set(reply) <= STUB_REPLY:
                 reply = {"content": ANALYSIS | reply if route == "nlu-extract" else reply}
             out.append(reply)
         return out
+
+
+class ConversationSettings(_Strict):
+    """EF-1 B-2(iii): the runtime Settings a conversation overrides. Only D-6, dev/test only."""
+
+    gateway_context_tokens: int | None = Field(default=None, ge=1)
 
 
 class Conversation(_Strict):
@@ -289,6 +298,7 @@ class Conversation(_Strict):
     # the turn indices of failures, and every global assertion covers them).
     prelude: str | None = Field(default=None, pattern=r"^[a-z0-9][a-z0-9-]{2,63}$")
     turns: list[Turn] = Field(min_length=1)
+    settings: ConversationSettings = ConversationSettings()
     # Step 23, set by the loaders: the suite (directory, or red-team file) and how many of `turns`
     # the prelude put first.
     suite: str = ""

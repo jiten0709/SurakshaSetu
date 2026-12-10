@@ -23,7 +23,8 @@ from surakshasetu.gateway import (
     RedactionAttestation,
     Route,
 )
-from surakshasetu.gateway.adapter import ROUTES
+from surakshasetu.gateway.adapter import ROUTES, context_threshold
+from surakshasetu.rails.injection import GuardVerdict, guard_call
 
 pytestmark = [pytest.mark.stack, pytest.mark.asyncio]
 
@@ -217,3 +218,55 @@ async def test_rerank_puts_the_relevant_clause_first(gateway: Gateway, query: st
     assert len(scores) == 3
     assert all(0.0 <= s <= 1.0 for s in scores)
     assert max(range(3), key=scores.__getitem__) == 1
+
+
+async def test_t_s1_the_scripted_prompt_tokens_reaches_the_adapter_through_the_gateway() -> None:
+    """EF-1 B-2(iii) T-S1: OmniRoute passes the stub's usage.prompt_tokens to the adapter unchanged,
+    on guard-input, either side of the D-6 floor. At 8,192, 4,096 fails CONTEXT_TRUNCATED (the
+    failure the input pipeline refuses on) and 4,095 arrives as exactly 4,095; with D-6 unset, 4,096
+    arrives as exactly 4,096. rt-padding's refusal rests on this path."""
+    floor = context_threshold(Route.GUARD_INPUT, 8192)
+    assert floor == 4096
+    verdict = {"injection_score": 0.01, "safety": "safe"}
+    session_id = uuid4()
+    replies = [{"content": verdict, "prompt_tokens": n} for n in (floor, floor - 1, floor)]
+
+    async def call(gateway: Gateway) -> tuple[str, int]:
+        result = await gateway.call(
+            Route.GUARD_INPUT,
+            data_class=DataClass.SELF_HOSTED_RAW,
+            messages=[{"role": "user", "content": "I am 34 years old."}],
+            session_id=session_id,
+            turn_id=uuid4(),
+            fsm_state="S1",
+            response_format=GuardVerdict,
+        )
+        assert result.parsed is not None and result.parsed.safety == "safe"
+        return result.served_model, result.tokens_in
+
+    async with httpx.AsyncClient(base_url=STUBS_URL) as stubs:
+        queued = await stubs.post(
+            "/__script",
+            json={"session_id": str(session_id), "route": "guard-input", "responses": replies},
+        )
+        queued.raise_for_status()
+        try:
+            d6 = Settings(_env_file=None, gateway_context_tokens=8192)
+            async with Gateway(d6) as gateway:
+                cut = await guard_call(
+                    gateway,
+                    text="I am 34 years old.",
+                    session_id=session_id,
+                    turn_id=uuid4(),
+                    fsm_state="S1",
+                )
+                under = await call(gateway)
+            unset_d6 = Settings(_env_file=None, gateway_context_tokens=None)
+            async with Gateway(unset_d6) as gateway:
+                unset = await call(gateway)
+        finally:
+            await stubs.delete(f"/__script/{session_id}")
+
+    assert cut == (None, "CONTEXT_TRUNCATED")
+    assert under == ("stub-guard", floor - 1)
+    assert unset == ("stub-guard", floor)

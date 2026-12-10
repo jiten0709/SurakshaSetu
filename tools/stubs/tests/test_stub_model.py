@@ -81,6 +81,19 @@ def test_scripted_json_status_and_headers_pass_through() -> None:
     assert failed.status_code == 503
 
 
+def test_a_scripted_prompt_tokens_replaces_the_word_count_for_that_reply_only() -> None:
+    verdict = {"injection_score": 0.0, "safety": "safe"}
+    script("s-1", "guard-input", {"content": verdict, "prompt_tokens": 4096})
+
+    assert chat("guard-input", "two words")["usage"]["prompt_tokens"] == 4096
+    assert chat("guard-input", "two words")["usage"]["prompt_tokens"] == 2
+
+
+def test_a_negative_prompt_tokens_is_refused() -> None:
+    body = {"session_id": "s-1", "route": "guard-input", "responses": [{"prompt_tokens": -1}]}
+    assert client.post("/__script", json=body).status_code == 422
+
+
 @pytest.mark.parametrize(
     ("model", "served"),
     [
