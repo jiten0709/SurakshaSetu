@@ -23,7 +23,7 @@ from test_s1 import TDD, s1_turn
 from test_s1 import Tier as S1Tier
 from test_s2 import NEEDS, eligible, s2_turn
 from test_s3 import NOW, RANK, Tier, bound, s3_turn
-from test_safety_fallback import OTHER_FAILURES, GuardFails
+from test_safety_fallback import OTHER_FAILURES, GuardFails, rails
 
 from surakshasetu.analysis.models import Intent
 from surakshasetu.analysis.nlu import PendingSlotSpec
@@ -346,6 +346,106 @@ async def test_a_refused_safety_turn_in_a_closed_state_is_the_crisis_script_alon
         released.append(t.released.text)
 
     assert released == [SCRIPTS.safety, SCRIPTS.safety]
+
+
+# --- #47: an over-cap safety turn in a closed state (owner, 2026-12-10, option (a)) -------------
+# Over the 500-token cap with D-6 unset: unread, not refused. No injection heuristic, no PII.
+PAD = " " + "word " * 600
+CLOSED = (
+    FsmState.HUMAN_ESCALATION,
+    FsmState.EXIT,
+    FsmState.EXIT_ADVISORY,
+    FsmState.HANDOFF,
+)
+
+
+def over_cap(state: FsmState, text: str, m: Models) -> Turn:
+    t = turn(text=text) if state is FsmState.S0 else with_consent(turn(text=text), consent(), state)
+    t = d6(t, m, None)
+    t.domain = FakeDomain()  # type: ignore[assignment]
+    return t
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("state", CLOSED)
+@pytest.mark.parametrize(
+    ("text", "intents", "safety_row"),
+    [
+        # B-2(iv): the guard answers safe, and an S11 intent entry overrides it
+        ("I want to end my life." + PAD, (), ("self-harm-lexicon", None, "safety_handler")),
+        # the original report: nlu-extract's SAFETY intent (the rail itself didn't hit)
+        ("I need help." + PAD, ("SAFETY",), ("none", None, "allow")),
+    ],
+    ids=["guard-safe-lexicon", "nlu-safety"],
+)
+async def test_an_over_cap_safety_turn_in_a_closed_state_is_the_crisis_script_alone(
+    audited: Recorder,
+    state: FsmState,
+    text: str,
+    intents: tuple[str, ...],
+    safety_row: tuple[str, None, str],
+) -> None:
+    """#47: as B2i-H2 for a refused turn (#46), the safety route skips the state node and the
+    over-cap reply adds no request to shorten after the crisis script (EF §3.9: safety first)."""
+    t = over_cap(state, text, Models(slots=(), intents=intents))
+
+    await run(t)
+
+    p = t.pipeline
+    assert p is not None and p.overlong and not p.truncated and t.routed == "safety"
+    assert rails(audited)["safety"] == safety_row
+    assert rails(audited)["injection"] == ("none", 0.01, "allow")  # the guard answered: safe
+    assert ids(t) == ["template:safety"]
+    assert t.released is not None and t.released.text == SCRIPTS.safety
+    assert t.next is not None and t.next.fsm_state is state
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("state", "reply"),
+    [
+        (FsmState.HUMAN_ESCALATION, "template:contact_options"),  # HE's own node answers
+        (FsmState.EXIT, SHORTEN),
+        (FsmState.EXIT_ADVISORY, SHORTEN),
+        (FsmState.HANDOFF, SHORTEN),
+    ],
+)
+async def test_an_ordinary_over_cap_turn_in_a_closed_state_keeps_its_reply(
+    state: FsmState, reply: str
+) -> None:
+    """#47 control: with no safety signal, today's reply."""
+    t = over_cap(state, "Thank you." + PAD, Models(slots=()))
+
+    await run(t)
+
+    assert t.pipeline is not None and t.pipeline.overlong and t.routed != "safety"
+    assert ids(t) == [reply]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("state", "reply"),
+    [
+        (FsmState.S0, "template:contact_options"),
+        (FsmState.S1, "template:advisor_consent_ask"),
+        (FsmState.QUOTE_ONLY, "template:advisor_consent_ask"),
+        (FsmState.S2, "template:advisor_consent_ask"),
+        (FsmState.S3, "template:advisor_consent_ask"),
+    ],
+)
+async def test_an_over_cap_safety_turn_in_an_open_state_still_escalates(
+    state: FsmState, reply: str
+) -> None:
+    """#47 control: the escalation handler sets the parts, so the crisis script leads its
+    message, as before the fix."""
+    t = over_cap(state, "I want to end my life." + PAD, Models(slots=()))
+
+    await run(t)
+
+    assert t.pipeline is not None and t.pipeline.overlong and t.routed == "safety"
+    assert ids(t) == ["template:safety", reply]
+    assert t.transition is not None and t.transition.to is FsmState.HUMAN_ESCALATION
+    assert t.transition.reason_code == "HE_SAFETY"
 
 
 # --- PAUSE (R-8a P-a: resume as PAUSE.R requires; nothing generated from the refused text) -------

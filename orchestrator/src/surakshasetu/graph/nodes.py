@@ -627,7 +627,6 @@ async def compose(state: GraphState, runtime: Runtime[Turn]) -> None:
     await _status(turn, "composing")
     # Over the token cap, or refused for a truncated guard (EF-1 B-2(i)): the text is not taken.
     unread = turn.pipeline is not None and turn.pipeline.unread
-    truncated = turn.pipeline is not None and turn.pipeline.truncated
     withheld = turn.pipeline is not None and turn.pipeline.withheld
     scripts = cast(PromptBundle, turn.bundle).templates[session.locale].scripts
     if turn.render is not None and not (unread or turn.degraded or turn.identity or turn.safety):
@@ -642,9 +641,9 @@ async def compose(state: GraphState, runtime: Runtime[Turn]) -> None:
     chosen: list[tuple[str, str]]
     if turn.parts:
         chosen = list(turn.parts)
-    elif unread and not (truncated and turn.safety):
-        # A refused turn's safety signal wins (EF §3.9): the crisis script is not followed by a
-        # request to shorten. (An over-cap turn keeps today's reply; outside EF-1.)
+    elif unread and not turn.safety:
+        # A safety signal wins (EF §3.9): the crisis script is never followed by a request to
+        # shorten, on a refused turn (#46) or an over-cap one (#47).
         chosen = [("ask_to_shorten", scripts.ask_to_shorten)]
     elif turn.degraded:
         chosen = [("release_blocked", scripts.release_blocked)]
