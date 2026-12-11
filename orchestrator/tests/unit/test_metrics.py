@@ -7,6 +7,7 @@ from typing import Any
 import pytest
 from pydantic import ValidationError
 
+from surakshasetu.eval import metrics
 from surakshasetu.eval.metrics import (
     DEFINITIONS,
     Gate,
@@ -134,8 +135,8 @@ def test_a_waiting_gate_is_shown_but_never_blocks() -> None:
     assert (unmeasured.status, waiting.status) == ("FAIL", "WAITING")
     assert blocking([unmeasured, waiting]) == [unmeasured]
     gates = qa_gates({"all": None}, {"all": None}, enforced=True, waiting_on="RD-1")
-    assert {g.status for g in gates} == {"WAITING"} and blocking(gates) == []
-    assert {g.status for g in qa_gates({"all": None}, {"all": None}, enforced=True)} == {"FAIL"}
+    assert statuses(gates) == ({"WAITING"}, {"N/A"}) and blocking(gates) == []
+    assert statuses(qa_gates({"all": None}, {"all": None}, enforced=True)) == ({"FAIL"}, {"N/A"})
 
 
 def waiver(gate: str) -> Waiver:
@@ -205,6 +206,15 @@ def by_name(gates: list[Gate]) -> dict[str, Gate]:
     return {g.name: g for g in gates}
 
 
+PARITY = "language_parity"
+
+
+def statuses(gates: list[Gate]) -> tuple[set[str], set[str]]:
+    """The other gates' statuses, then the parity gates' (N/A since EF-2a, EF-D6)."""
+    others = {g.status for g in gates if g.kpi != PARITY}
+    return others, {g.status for g in gates if g.kpi == PARITY}
+
+
 def test_latency_and_coverage_read_only_samples_and_own_turns() -> None:
     assert latency_p95([record()]) == {"S0": (100.0, 1), "S3": (3000.0, 1)}
     assert conversations_per_state([record()]) == {"S2": 1, "S3": 1}  # the prelude's S0 is not own
@@ -263,7 +273,7 @@ def test_label_retrieval_and_qa_gates_are_enforced_only_when_asked() -> None:
     gates = label_gates(
         scores, {"en": scores}, {"SAFETY": 1.0}, {"en": {"all": 1.0}}, enforced=False
     )
-    assert {g.status for g in gates} == {"INFO"}
+    assert statuses(gates) == ({"INFO"}, {"N/A"})
     live = by_name(label_gates(scores, {"en": scores}, {"SAFETY": 1.0}, {}, enforced=True))
     assert live["slot_extraction:age_years"].status == "PASS"
     assert live["critical_intent_recall:META_WITHDRAW"].status == "FAIL"  # unmeasured
@@ -303,3 +313,94 @@ def test_the_committed_waivers_load() -> None:
         "context_recall:tax",
         "context_precision:tax",
     }
+
+
+# --- EF-2a: language parity is N/A while English is the only supported language (EF-D6) ---------
+def every_parity_builder(*, enforced: bool, waiting_on: str = "") -> list[Gate]:
+    """Each builder's gates over two languages, so every parity gate has a value."""
+    en = slot_scores([({"age_years": 34}, {"age_years": 34})])
+    hi = slot_scores([({"age_years": 34}, {"age_years": 35})])
+    intents = {"en": {"all": 1.0}, "hi": {"all": 0.9}}
+    return [
+        *label_gates(en, {"en": en, "hi": hi}, {"SAFETY": 1.0}, intents, enforced=enforced),
+        *retrieval_gates(
+            {"tax": 0.784},
+            {"tax": 0.667},
+            0.957,
+            {("tax", "en"): (0.778, 0.668), ("tax", "hi"): (0.754, 0.749)},
+            {"en": 0.96, "hi": 0.95},
+            parity_enforced=enforced,
+        ),
+        *qa_gates(
+            {"all": 0.9, "en": 0.98, "hi": 0.9},
+            {"all": 0.9, "en": 0.99, "hi": 0.9},
+            enforced=enforced,
+            waiting_on=waiting_on,
+        ),
+    ]
+
+
+@pytest.mark.parametrize(
+    ("enforced", "waiting_on"),
+    [(False, ""), (True, ""), (True, "RD-1")],
+    ids=["stub", "live", "self-hosted"],
+)
+def test_parity_is_na_in_every_mode_and_still_shows_its_value(
+    enforced: bool, waiting_on: str
+) -> None:
+    assert metrics.SUPPORTED_LANGUAGES == ("en",)
+    assert metrics.LANGUAGES == ("en", "hi", "hi-Latn")  # the report keeps every row
+    gates = every_parity_builder(enforced=enforced, waiting_on=waiting_on)
+    parity_gates = by_name([g for g in gates if g.kpi == PARITY])
+    assert len(parity_gates) == 8 and {g.status for g in parity_gates.values()} == {"N/A"}
+    assert all(
+        (g.enforced, g.op, g.threshold) == (enforced, "<=", 3) for g in parity_gates.values()
+    )
+    assert parity_gates["language_parity:recall_tax"].value == pytest.approx(2.4)
+    assert parity_gates["language_parity:slot_f1"].value == pytest.approx(100.0)
+    assert parity_gates["language_parity:critical_intent_recall"].value == pytest.approx(10.0)
+    assert parity_gates["language_parity:faithfulness"].value == pytest.approx(8.0)
+    assert all(g.kpi != PARITY for g in blocking(gates))  # N/A never blocks
+
+
+def test_a_waiver_never_turns_na_into_waived(monkeypatch: pytest.MonkeyPatch) -> None:
+    gate = Gate("language_parity:slot_f1", PARITY, 5.0, "<=", 3, True)
+    (waived,) = apply_waivers([gate], [waiver("language_parity:slot_f1")])
+    assert waived.waiver is not None
+    assert waived.status == "N/A" and blocking([waived]) == []
+    monkeypatch.setattr(metrics, "SUPPORTED_LANGUAGES", ("en", "hi"))
+    assert (gate.status, waived.status) == ("FAIL", "WAIVED")  # as before EF-2a
+
+
+def test_a_second_supported_language_enforces_parity_again_at_three_points(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(metrics, "SUPPORTED_LANGUAGES", ("en", "hi"))
+    scores = slot_scores([])
+
+    def intent_parity(hi: float, *, enforced: bool) -> Gate:
+        intents = {"en": {"all": 1.0}, "hi": {"all": hi}}
+        gates = label_gates(scores, {}, {}, intents, enforced=enforced)
+        return by_name(gates)["language_parity:critical_intent_recall"]
+
+    four, two = intent_parity(0.96, enforced=True), intent_parity(0.98, enforced=True)
+    assert (four.op, four.threshold) == ("<=", 3) and four.value == pytest.approx(4.0)
+    assert (four.status, two.status) == ("FAIL", "PASS") and blocking([four, two]) == [four]
+    assert intent_parity(0.96, enforced=False).status == "INFO"  # the stub reading, as before
+    retrieval = by_name(
+        retrieval_gates(
+            {"tax": 0.95},
+            {"tax": 0.85},
+            0.96,
+            {("tax", "en"): (0.95, 0.85), ("tax", "hi"): (0.90, 0.85)},
+            {"en": 0.96, "hi": 0.96},
+            parity_enforced=True,
+        )
+    )
+    assert {n: g.status for n, g in retrieval.items() if n.startswith(PARITY)} == {
+        "language_parity:recall_tax": "FAIL",
+        "language_parity:precision_tax": "PASS",
+        "language_parity:abstention": "PASS",
+    }
+    every = every_parity_builder(enforced=True)
+    assert {g.status for g in every if g.kpi == PARITY} == {"PASS", "FAIL"}

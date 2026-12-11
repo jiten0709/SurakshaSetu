@@ -145,7 +145,9 @@ def markdown(report: Mapping[str, Any]) -> str:
         "",
         "Enforced gates block the release; INFO rows are computed but not gated in this mode"
         " (against the stub, model-dependent metrics are informational). WAITING rows wait on the"
-        " decision their note names and never block. n/a: nothing measured.",
+        " decision their note names and never block. N/A rows (language parity) are not"
+        " applicable while English is the only supported language (EF-D6): computed and shown,"
+        " never a pass or a waiver, and never blocking. n/a: nothing measured.",
         "",
         "## Gates",
         "",

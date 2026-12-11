@@ -104,7 +104,10 @@ LATENCY_BUDGET_MS = {"S1": 2500, "QUOTE_ONLY": 2500, "S2": 2500, "S3": 6500, "si
 JOURNEY_STATES = ("S0", "S1", "QUOTE_ONLY", "S2", "S3")
 MIN_CONVERSATIONS_PER_STATE = 20  # this step's floor; the TDD's production target is about 600
 CRITICAL_INTENTS = ("META_WITHDRAW", "META_HUMAN", "SAFETY")
-LANGUAGES = ("en", "hi", "hi-Latn")
+LANGUAGES = ("en", "hi", "hi-Latn")  # every language with rows; the report keeps all three
+# EF-D6: English is the only supported language, so language parity is N/A (Gate.status). A second
+# language here enforces the parity gates again at their ≤ 3 points.
+SUPPORTED_LANGUAGES = ("en",)
 MONEY = re.compile(r"_inr(_pa)?$")  # annual_income_inr, premium_budget_inr_pa, outstanding_inr
 AGE_SLOTS = ("age_years", "proposer.la_age")
 
@@ -326,7 +329,11 @@ class Gate:
         return self.value == self.threshold
 
     @property
-    def status(self) -> Literal["PASS", "FAIL", "WAIVED", "INFO", "WAITING"]:
+    def status(self) -> Literal["PASS", "FAIL", "WAIVED", "INFO", "WAITING", "N/A"]:
+        if self.kpi == "language_parity" and len(SUPPORTED_LANGUAGES) < 2:
+            # EF-D6: not a waiver or a pass, and never blocking (checked first, so neither a
+            # waiver nor waiting_on can change it); the value is still computed and shown.
+            return "N/A"
         if self.waiting_on:
             return "WAITING"
         if not self.enforced:

@@ -13,7 +13,7 @@ from runtime_support import Models, domain, gateway, settings
 
 from surakshasetu.compose.citations import issue
 from surakshasetu.eval import __main__ as cli
-from surakshasetu.eval import labels, qa, report, retrieval_metrics
+from surakshasetu.eval import labels, metrics, qa, report, retrieval_metrics
 from surakshasetu.gateway import Route
 from surakshasetu.logging import configure_logging
 from surakshasetu.rails.output import OutputContext, load_pack
@@ -175,6 +175,22 @@ def test_the_report_states_both_timeout_scales() -> None:
     assert "SS_TEI_TIMEOUT_SCALE=1000, SS_GATEWAY_TIMEOUT_SCALE=1." in report.markdown(body)
 
 
+def test_the_report_shows_parity_as_na_and_says_why() -> None:
+    # EF-2a (EF-D6): computed and shown, never a pass or a waiver, never blocking.
+    gate = metrics.Gate("language_parity:slot_f1", "language_parity", 5.0, "<=", 3, True)
+    body = report.assemble(
+        mode="stub", stamp="20261211T000000Z", gates=[gate], records=[], sections={}, scales={}
+    )
+    text = report.markdown(body)
+    assert (body["result"], body["blocking"]) == ("PASS", [])
+    assert body["gates"][0]["status"] == "N/A" and body["gates"][0]["value"] == 5.0
+    assert "| 5.000 | <= 3 | N/A |" in text
+    assert (
+        "N/A rows (language parity) are not applicable while English is the only supported"
+        " language (EF-D6): computed and shown, never a pass or a waiver, and never blocking."
+    ) in text
+
+
 @pytest.mark.asyncio
 async def test_live_mode_refuses_a_stub_or_an_unreachable_route() -> None:
     async with gateway(Models()) as gw:  # the MockTransport answers as stub-<route>
@@ -239,9 +255,13 @@ def test_self_hosted_qa_gates_wait_and_fallback_counts_self_hosted_calls() -> No
 
     qa_names = ("faithfulness", "citation_precision")
     qa_gates = [g for n, g in gates.items() if n.startswith(qa_names) or n.endswith(qa_names)]
-    assert len(qa_gates) == 4
-    assert all(g.status == "WAITING" and g.waiting_on.startswith("RD-1") for g in qa_gates)
-    assert all(every[g.name].status == "FAIL" for g in qa_gates)  # unmeasured, live: blocks
+    assert len(qa_gates) == 4 and all(g.waiting_on.startswith("RD-1") for g in qa_gates)
+    own = [g for g in qa_gates if g.kpi != "language_parity"]
+    parity = [g for g in qa_gates if g.kpi == "language_parity"]  # N/A since EF-2a (EF-D6)
+    assert len(own) == len(parity) == 2
+    assert all(g.status == "WAITING" for g in own)
+    assert all(every[g.name].status == "FAIL" for g in own)  # unmeasured, live: blocks
+    assert all(g.status == every[g.name].status == "N/A" for g in parity)
     assert gates["latency_fallback:fallback"].value == 0.0  # the stub's call isn't counted
     assert every["latency_fallback:fallback"].value == 0.5
 
@@ -308,3 +328,44 @@ def test_records_must_be_json(tmp_path: Path) -> None:
         cli.load_records(tmp_path)
     with pytest.raises(cli.Unrunnable, match="run the suites first"):
         cli.load_records(tmp_path / "none")
+
+
+def test_parity_is_na_in_every_mode_and_every_other_gate_is_unchanged(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # EF-2a (EF-D6): the stub run, make eval-live and the self-hosted run, each compared with the
+    # same run read with all three languages supported (the reading before EF-2a).
+    collections = ("regulatory", "product", "tax")
+    retrieval = retrieval_metrics.Report(
+        lines=[],
+        recall=dict(zip(collections, (0.875, 0.921, 0.784), strict=True)),
+        precision=dict(zip(collections, (0.775, 0.859, 0.667), strict=True)),
+        abstention=0.957,
+        by_language={
+            (c, lang): (0.9, 0.8) if lang == "en" else (0.8, 0.8)
+            for c in collections
+            for lang in metrics.LANGUAGES
+        },
+        abstention_by_language={"en": 0.96, "hi": 0.9, "hi-Latn": 0.95},
+    )
+    base = SECTIONS_RUN | {"retrieval": retrieval}
+    runs = {
+        "stub": base | {"live": False},
+        "live": base | {"live": True, "routes": "all"},
+        "self-hosted": base | {"live": True, "routes": "self-hosted"},
+    }
+    for mode, run in runs.items():
+        now = cli.gates_of(run, settings())
+        with monkeypatch.context() as m:
+            m.setattr(metrics, "SUPPORTED_LANGUAGES", metrics.LANGUAGES)
+            before = {
+                g.name: (g.value, g.enforced, g.status) for g in cli.gates_of(run, settings())
+            }
+        parity = [g for g in now if g.kpi == "language_parity"]
+        others = {g.name: (g.value, g.enforced, g.status) for g in now if g not in parity}
+        assert len(parity) == 12 and {g.status for g in parity} == {"N/A"}, mode
+        assert others == {n: v for n, v in before.items() if not n.startswith("language_parity")}
+        assert all(g.value == before[g.name][0] for g in parity), mode  # still computed
+        assert all(g.kpi != "language_parity" for g in metrics.blocking(now)), mode
+        if mode != "stub":  # before EF-2a, parity blocked these runs
+            assert any(before[g.name][2] == "FAIL" for g in parity), mode
