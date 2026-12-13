@@ -8,8 +8,11 @@ R-3 rulings"); from the owner's rulings Q-1 (the existing rows' labels) and Q-2 
 it settles none of the points listed as open below.
 
 **No set here counts toward a gate yet.** A set counts only from the owner's approval of its evidence
-pack. No held-out set has been built and no pack has been written. The sets are built one at a time
-in EF-2c.
+pack. No held-out set has been built and no pack has been written. The sets are built one sub-stage
+at a time in EF-2c (the owner's ruling D-5, 2026-12-13). EF-2c.2 processes its four sets
+(retrieval-regulatory, retrieval-product, retrieval-tax and unanswerable) as one batch. Each of
+those sets keeps its own guideline, file, labels, blind copy, mapping, relabel, agreement,
+adjudication and evidence pack, and each pack is approved separately.
 
 ## Terms
 - **Calibration set:** data used to set a gate's thresholds. Never used to score that gate.
@@ -108,7 +111,7 @@ Claude does not propose labels, adjudicate, relabel, or count as an annotator.
   - That fresh labelling is their first labelling (step 3). The 14-day relabel period (step 5) starts
     from it.
   - The original files are preserved. Where the fresh labels are kept is a file-location question
-    (Q-3, open).
+    (Q-3b, D-10; open).
   - The model authorship and the original labels are recorded as historical provenance (step 8). The
     owner's labels are the labels of record.
 - **Retrieval and unanswerable calibration rows (Step 11).** Their authorship is unknown: it was not
@@ -146,8 +149,21 @@ on an exact match:
   the pack and in the decision log.
 
 ## Open points (not settled here)
-- **Q-3, file locations and version naming** for new files, and the tooling (loaders, `make kb-verify`
-  coverage, the isolation and hash tests). EF-2c and EF-2d.
+- **Q-3, file locations, naming and tooling: partly decided.** The owner decided these parts on
+  2026-12-13 (decision log §2):
+  - Q-3a, where set files live (D-1);
+  - Q-3c, version directories and neutral ids (D-2, approved in principle);
+  - Q-3d, the registry of frozen versions (D-3);
+  - Q-3g, EF-2c.1's tooling scope, with the held-out check as `make kb-verify-held-out`, outside
+    `make kb-verify` (D-4);
+  - Q-3f, annotation storage under `content/eval/annotation/<set>/v<N>/` (D-6).
+
+  Still open:
+  - Q-3b (D-10): where the owner's fresh labels of the existing slot, intent and red-team rows go;
+  - Q-3e (D-14): how a gate switches to an approved set;
+  - Q-3h (D-17): where new red-team attacks wait before freezing, and how they are stage-checked;
+  - Q-3i (D-9): whether TEMPLATE.md's `<set>-v<N>.md` settles pack naming;
+  - any tooling beyond EF-2c.1's, each part on its own approval (EF-2c, EF-2d).
 - **What counts as agreement for verify-claims:** unresolved (Q-2).
 - **Ruled elsewhere or still open:**
   - R-4 (Hindi and Hinglish rows), R-5 to R-7;
