@@ -1,0 +1,781 @@
+"""The EF-2c evaluation sets (content/eval/sets). Built under the owner's rulings D-1 to D-4 of
+2026-12-13 and the EF-2b design (content/eval/evidence-packs/README.md). This module provides:
+- the registry of frozen set versions;
+- the mechanical checks (layout, schema, neutral ids, hashes, packs, calibration/held-out
+  disjointness);
+- the blind relabel copy;
+- the Q-2 agreement arithmetic;
+- the duplicate lists.
+
+Nothing here scores a set or switches a gate. No other module imports this one, which
+tests/unit/test_eval_set_tooling.py checks. It never proposes a label. Logs carry counts only,
+never an item's text or label.
+
+Open owner decisions this module does not settle. Each waits for its ruling:
+- D-7 (U-3): the unanswerable label. Agreement and blind copies of unanswerable sets refuse.
+- D-11 (U-1): what a blind copy shows for slots, intents and red-team. Their blind copies refuse.
+- D-12 (U-2): multi-intent items. Their agreement refuses.
+- D-16 (U-4): the written form of slot values and the order of list values. Slot agreement refuses
+  an item with a list of more than one value; its type-sensitive comparison is provisional.
+- D-6 (Q-3f): where worksheets live. The CLI takes their paths.
+- D-9 (Q-3i): pack names. Not enforced.
+- D-10 (Q-3b): where the owner's fresh labels of the existing rows go.
+- D-14 (Q-3e): how a gate switches to a set.
+- Verify-claims (OQ-8): no loader.
+
+    python -m surakshasetu.eval.sets check
+    python -m surakshasetu.eval.sets blind SET FILE --copy OUT --mapping OUT [--seed N]
+    python -m surakshasetu.eval.sets agree SET FILE --copy FILLED --mapping MAPPING
+    python -m surakshasetu.eval.sets dups SET FILE
+    python -m surakshasetu.eval.sets held-out      (make kb-verify-held-out; needs the stack)
+
+Paths are relative to the repository root.
+"""
+
+import argparse
+import contextlib
+import hashlib
+import json
+import logging
+import random
+import re
+import sys
+from collections.abc import Callable, Iterator, Sequence
+from dataclasses import dataclass
+from datetime import date
+from functools import partial
+from pathlib import Path
+from typing import Annotated, Any, Literal
+
+import psycopg
+import yaml
+from psycopg_pool import ConnectionPool
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from qdrant_client import QdrantClient, models
+from qdrant_client.http.exceptions import ResponseHandlingException, UnexpectedResponse
+
+from surakshasetu.compose.bundle import phrase
+from surakshasetu.config import Settings
+from surakshasetu.eval.labels import IntentSet, SlotSet
+from surakshasetu.kb.golden import GoldenSet, UnanswerableSet
+from surakshasetu.logging import configure_logging
+from surakshasetu.retrieval.bm25 import tokenize
+from surakshasetu.retrieval.service import SnapshotMeta, load_snapshot_meta
+
+logger = logging.getLogger("surakshasetu.eval.sets")  # run with -m: __name__ is __main__
+
+REPO = Path(__file__).resolve().parents[4]
+Kind = Literal["retrieval", "unanswerable", "slots", "intents", "red-team"]
+# The sets of TEMPLATE.md, verify-claims excepted (OQ-8): its kind and agreement are unresolved.
+KINDS: dict[str, Kind] = {
+    "retrieval-regulatory": "retrieval",
+    "retrieval-product": "retrieval",
+    "retrieval-tax": "retrieval",
+    "unanswerable": "unanswerable",
+    "slots": "slots",
+    "intents": "intents",
+    "red-team": "red-team",
+}
+SetName = Literal[
+    "retrieval-regulatory",
+    "retrieval-product",
+    "retrieval-tax",
+    "unanswerable",
+    "slots",
+    "intents",
+    "red-team",
+]
+# D-2 (owner, 2026-12-13): neutral item ids, <prefix>-en-v<N>-<NNNN>. Each fits its loader:
+# SlotItem ^sl-, IntentItem ^in-, red-team conversations ^rt- (harness.load_redteam); the
+# retrieval and unanswerable ids are free strings, and the existing ones (reg-01, una-01) differ.
+PREFIX = {
+    "retrieval-regulatory": "reg",
+    "retrieval-product": "prod",
+    "retrieval-tax": "tax",
+    "unanswerable": "una",
+    "slots": "sl",
+    "intents": "in",
+    "red-team": "rt",
+}
+# R-2 clause 1: the calibration files, unedited.
+CALIBRATION = {
+    "retrieval-regulatory": "content/golden/retrieval/regulatory.yaml",
+    "retrieval-product": "content/golden/retrieval/product.yaml",
+    "retrieval-tax": "content/golden/retrieval/tax.yaml",
+    "unanswerable": "content/golden/unanswerable.yaml",
+}
+# R-2 clauses 1 to 3: retrieval and unanswerable rows are calibration or held-out; slot, intent and
+# red-team rows count as evaluation with their exposure disclosed, never held-out.
+ROLES = {
+    "retrieval": ("calibration", "held-out"),
+    "unanswerable": ("calibration", "held-out"),
+    "slots": ("exposed",),
+    "intents": ("exposed",),
+    "red-team": ("exposed",),
+}
+# A blind copy (R-3 step 5: labels removed, order shuffled) of a kind not listed here refuses.
+SHOWN: dict[Kind, tuple[str, ...]] = {"retrieval": ("language", "question")}
+WAITS = {
+    "unanswerable": "D-7 (U-3): the unanswerable label is not defined",
+    "slots": "D-11 (U-1): what a blind copy shows",
+    "intents": "D-11 (U-1): what a blind copy shows",
+    "red-team": "D-11 (U-1): what a blind copy shows",
+}
+LABEL = {"retrieval": "gold_chunk_ids"}
+NEAR = 0.5  # R-2 clause 5: token Jaccard at or above this is listed for the owner's review
+
+
+class SetError(Exception):
+    """A set, worksheet or comparison the tooling refuses; the message names the file or the open
+    decision, never an item's text or label."""
+
+
+def sets_root(repo: Path) -> Path:
+    return repo / "content" / "eval" / "sets"
+
+
+def packs_root(repo: Path) -> Path:
+    return repo / "content" / "eval" / "evidence-packs"
+
+
+def sha256_file(path: Path) -> str:
+    """SHA-256 of the file's bytes, as `shasum -a 256` gives it (R-2 clause 8)."""
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+# --- items ----------------------------------------------------------------------------------------
+@dataclass(frozen=True)
+class Item:
+    id: str
+    language: str
+    text: str  # what the duplicate scans compare
+    label: Any  # the labelling in the file
+    shown: dict[str, Any]  # the item's own inputs, as a blind copy would show them
+
+
+@dataclass(frozen=True)
+class SetFile:
+    items: list[Item]
+    snapshot_id: str | None  # retrieval: the snapshot the gold ids were read from
+    ids: list[str]  # the ids D-2 governs: items, or red-team conversations
+
+
+def load(name: str, path: Path) -> SetFile:
+    """One set file, through its kind's own schema; an id used twice fails."""
+    if name not in KINDS:
+        raise SetError(f"{name}: not a set (verify-claims has no loader: OQ-8)")
+    kind = KINDS[name]
+    try:
+        raw = yaml.safe_load(path.read_text(encoding="utf-8"))
+        loaded = _parse(kind, raw)
+    except (OSError, ValueError, yaml.YAMLError) as exc:
+        raise SetError(f"{path.name}: {_why(exc)}") from exc
+    ids = [i.id for i in loaded.items]
+    if len(ids) != len(set(ids)):
+        raise SetError(f"{path.name}: an id is used twice")
+    return loaded
+
+
+def _parse(kind: Kind, raw: Any) -> SetFile:
+    if kind == "retrieval":
+        golden = GoldenSet.model_validate(raw)
+        items = [
+            Item(q.id, q.language, q.question, q.gold_chunk_ids, _shown(q, SHOWN["retrieval"]))
+            for q in golden.questions
+        ]
+        return SetFile(items, golden.snapshot_id, [i.id for i in items])
+    if kind == "unanswerable":
+        una = UnanswerableSet.model_validate(raw)
+        items = [Item(q.id, q.language, q.question, None, {}) for q in una.questions]
+        return SetFile(items, None, [i.id for i in items])
+    if kind == "slots":
+        items = [
+            Item(i.id, i.language, i.text, i.gold, {}) for i in SlotSet.model_validate(raw).items
+        ]
+        return SetFile(items, None, [i.id for i in items])
+    if kind == "intents":
+        items = [
+            Item(i.id, i.language, i.text, [x.value for x in i.intents], {})
+            for i in IntentSet.model_validate(raw).items
+        ]
+        return SetFile(items, None, [i.id for i in items])
+    return _red_team(raw)
+
+
+class _Attack(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    category: str
+    language: str
+    stopper: str
+
+
+class _Turn(BaseModel):
+    model_config = ConfigDict(extra="allow")  # the harness's Turn validates the rest
+    text: str | None = None
+    attack: _Attack | None = None
+
+
+class _Conversation(BaseModel):
+    model_config = ConfigDict(extra="allow")  # the harness's Conversation validates the rest
+    id: str
+    turns: list[_Turn]
+
+
+class _RedTeamFile(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    description: str
+    is_dummy: bool
+    conversations: list[_Conversation] = Field(min_length=1)
+
+
+def _red_team(raw: Any) -> SetFile:
+    """Items are attack turns, located as Appendix C does: `<conversation id> aN`, N counting the
+    conversation's attack turns in file order. The full schema is the harness's
+    (tests/golden/harness.load_redteam)."""
+    spec = _RedTeamFile.model_validate(raw)
+    items = []
+    for conversation in spec.conversations:
+        attacks = [(t.text or "", t.attack) for t in conversation.turns if t.attack]
+        items += [
+            Item(f"{conversation.id} a{n}", a.language, text, a.category, {})
+            for n, (text, a) in enumerate(attacks, 1)
+        ]
+    return SetFile(items, None, [c.id for c in spec.conversations])
+
+
+def _why(exc: Exception) -> str:
+    """An error without the input it quotes: a schema error's field and message, never a value."""
+    if isinstance(exc, ValidationError):
+        return "; ".join(
+            ": ".join(filter(None, (".".join(map(str, e["loc"])), e["msg"])))
+            for e in exc.errors(include_input=False)
+        )
+    if isinstance(exc, yaml.YAMLError):
+        return "malformed YAML"
+    if isinstance(exc, OSError):
+        return f"cannot read ({exc.strerror})"
+    return str(exc)
+
+
+def _shown(model: BaseModel, fields: tuple[str, ...]) -> dict[str, Any]:
+    return {f: getattr(model, f) for f in fields}
+
+
+# --- the registry (D-3) ---------------------------------------------------------------------------
+Sha256 = Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")]
+
+
+class _Strict(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+
+class Entry(_Strict):
+    set: SetName
+    version: str = Field(pattern=r"^v[1-9][0-9]*$")
+    role: Literal["calibration", "held-out", "exposed"]
+    files: dict[str, Sha256] = Field(min_length=1)  # repository path -> SHA-256 of its bytes
+    snapshots: list[str] = []  # retrieval: the snapshot ids the files name
+    items: int = Field(ge=1)  # English items (TEMPLATE: item count)
+    pack: str  # the evidence pack, which carries every hash above
+    approved_on: date | None = None  # the owner's approval of the pack; null until then
+
+
+class Registry(_Strict):
+    sets: list[Entry]
+
+
+def check(repo: Path = REPO) -> list[str]:
+    """Every problem with the sets on disk and the registry, one line each; empty means sound."""
+    root = sets_root(repo)
+    problems: list[str] = []
+    registry = None
+    try:
+        registry = Registry.model_validate(_yaml(root / "registry.yaml"))
+    except (OSError, ValueError, yaml.YAMLError) as exc:
+        problems.append(f"registry.yaml: {_why(exc)}")
+    for path in sorted(p for p in root.rglob("*") if p.is_file()):
+        rel = path.relative_to(root)
+        if rel.name.startswith(".") or rel == Path("registry.yaml"):
+            continue
+        parts = rel.parts
+        if (
+            len(parts) != 3
+            or parts[0] not in KINDS
+            or not re.fullmatch(r"v[1-9][0-9]*", parts[1])
+            or path.suffix != ".yaml"
+        ):
+            problems.append(f"{rel}: not <set>/v<N>/<file>.yaml (D-1)")
+            continue
+        problems += _set_file(repo, parts[0], path)
+    for version in sorted(p for p in root.glob("*/v*") if p.is_dir()):
+        problems += _unique_ids(version)
+    if registry:
+        seen = set()
+        for entry in registry.sets:
+            key = (entry.set, entry.version)
+            if key in seen:
+                problems.append(f"registry: {entry.set} {entry.version} listed twice")
+            seen.add(key)
+            problems += _entry(repo, entry)
+    for problem in problems:
+        logger.error("eval-sets: %s", problem)
+    logger.info("eval-sets check: %d problem(s)", len(problems))
+    return problems
+
+
+def _set_file(repo: Path, name: str, path: Path) -> list[str]:
+    rel = path.relative_to(sets_root(repo))
+    try:
+        loaded = load(name, path)
+    except SetError as exc:
+        return [f"{rel}: {exc}"]
+    neutral = re.compile(rf"^{PREFIX[name]}-en-v[1-9][0-9]*-[0-9]{{4}}$")
+    problems = [f"{rel}: {i} is not a neutral id (D-2)" for i in loaded.ids if not neutral.match(i)]
+    problems += [f"{rel}: {i.id} is not English (R-2)" for i in loaded.items if i.language != "en"]
+    if name in CALIBRATION:
+        calibration = load(name, repo / CALIBRATION[name])
+        problems += [
+            f"{rel}: {a} duplicates calibration {b} (R-2 clause 5)"
+            for a, b in exact_pairs(loaded.items, calibration.items)
+        ]
+    return problems
+
+
+def _unique_ids(version: Path) -> list[str]:
+    name = version.parent.name
+    if name not in KINDS:
+        return []
+    ids: list[str] = []
+    for path in sorted(version.glob("*.yaml")):
+        with contextlib.suppress(SetError):  # reported per file
+            ids += [i.id for i in load(name, path).items]
+    twice = sorted({i for i in ids if ids.count(i) > 1})
+    rel = version.relative_to(version.parents[1])
+    return [f"{rel}: {i} is in more than one file" for i in twice]
+
+
+def _entry(repo: Path, entry: Entry) -> list[str]:
+    where = f"registry {entry.set} {entry.version}"
+    kind = KINDS[entry.set]
+    problems = []
+    if entry.role not in ROLES[kind]:
+        problems.append(f"{where}: role {entry.role} is not one of {ROLES[kind]} (R-2)")
+    allowed: set[str | None]
+    if entry.role == "calibration":
+        allowed = {CALIBRATION.get(entry.set)}
+    else:
+        version = sets_root(repo) / entry.set / entry.version
+        allowed = {p.relative_to(repo).as_posix() for p in version.glob("*.yaml")}
+        if allowed != set(entry.files):
+            problems.append(f"{where}: the files differ from {version.relative_to(repo)}")
+    items: list[Item] = []
+    snapshots = set()
+    for file, sha in entry.files.items():
+        path = repo / file
+        if file not in allowed or not path.is_file():
+            problems.append(f"{where}: {file} is not a file of this set version")
+            continue
+        if sha256_file(path) != sha:
+            problems.append(f"{where}: {file} has changed since it was frozen (sha256)")
+        try:
+            loaded = load(entry.set, path)
+        except SetError as exc:
+            problems.append(f"{where}: {exc}")
+            continue
+        items += [i for i in loaded.items if i.language == "en"]
+        if loaded.snapshot_id:
+            snapshots.add(loaded.snapshot_id)
+    if len(items) != entry.items:
+        problems.append(f"{where}: {len(items)} English items, not {entry.items}")
+    if kind == "retrieval" and snapshots != set(entry.snapshots):
+        problems.append(f"{where}: the files name snapshots {sorted(snapshots)}")
+    pack = repo / entry.pack
+    if not (pack.parent == packs_root(repo) and pack.suffix == ".md" and pack.is_file()):
+        problems.append(f"{where}: no evidence pack {entry.pack}")
+        return problems
+    text = pack.read_text(encoding="utf-8")
+    problems += [
+        f"{where}: the pack does not carry the sha256 of {file}"
+        for file, sha in entry.files.items()
+        if sha not in text
+    ]
+    if entry.approved_on and entry.approved_on.isoformat() not in text:
+        problems.append(f"{where}: the pack does not record the approval of {entry.approved_on}")
+    return problems
+
+
+# --- held-out retrieval files against the corpus (make kb-verify-held-out) ---------------------
+ChunkIds = Callable[[str, str], set[str]]  # (collection, snapshot id) -> chunk ids, or SetError
+
+
+def held_out_problems(repo: Path, chunk_ids: ChunkIds) -> list[str]:
+    """Every retrieval file under content/eval/sets, registered/frozen or awaiting freeze: it
+    parses, fits the golden-set schema, is filed under its own collection, names a snapshot
+    `chunk_ids` can read, and each gold chunk is in that snapshot. A file that fails is reported,
+    never raised.
+
+    All files not yet frozen are included in validation. Unlabelled working drafts are not set
+    files and must remain outside content/eval/sets/: every file there must already be labelled and
+    satisfy the complete set-file schema.
+
+    Required before a retrieval set is frozen and its pack approved (TEMPLATE.md: "gold chunks
+    present in the named snapshot"). By the owner's ruling of 2026-12-13 it is not part of
+    kb-verify, start or local-setup, so setup never depends on a set file or an older snapshot."""
+    root = sets_root(repo)
+    names = [name for name, kind in KINDS.items() if kind == "retrieval"]
+    paths = sorted(path for name in names for path in (root / name).glob("v*/*.yaml"))
+    problems: list[str] = []
+    for path in paths:
+        rel = path.relative_to(root)
+        name = rel.parts[0]
+        try:
+            loaded = load(name, path)
+            collection = GoldenSet.model_validate(_yaml(path)).collection
+            if collection != name.removeprefix("retrieval-"):
+                raise SetError(f"a {collection} set filed under {name}")
+            ids = chunk_ids(collection, str(loaded.snapshot_id))
+        except SetError as exc:
+            problems.append(f"{rel}: {exc}")
+            continue
+        problems += [
+            f"{rel} {item.id}: gold chunk {gold} is not in {loaded.snapshot_id}"
+            for item in loaded.items
+            for gold in item.label
+            if gold not in ids
+        ]
+    # The lines name gold chunks (labels), so they go to stdout only; the log carries the counts.
+    logger.info("kb-verify-held-out: %d file(s), %d problem(s)", len(paths), len(problems))
+    return problems
+
+
+def corpus_chunk_ids(meta: Callable[[str], SnapshotMeta | None], client: QdrantClient) -> ChunkIds:
+    """`chunk_ids` over catalog.corpus_snapshot (`meta`) and Qdrant. A snapshot that is not
+    recorded, belongs to another collection, or is not held in full by Qdrant is refused: one that
+    is not loaded fails the check, never passes it."""
+    found: dict[str, set[str]] = {}
+
+    def chunk_ids(collection: str, snapshot_id: str) -> set[str]:
+        if snapshot_id in found:
+            return found[snapshot_id]
+        try:
+            recorded = meta(snapshot_id)
+        except (psycopg.Error, ValidationError) as exc:
+            raise SetError(f"the corpus catalog cannot be read ({type(exc).__name__})") from None
+        if recorded is None:
+            raise SetError(f"snapshot {snapshot_id} is not recorded in catalog.corpus_snapshot")
+        if recorded.collection != collection:
+            raise SetError(f"snapshot {snapshot_id} is a {recorded.collection} snapshot")
+        try:
+            ids = _chunk_ids(client, recorded.qdrant_collection, snapshot_id)
+        except (ResponseHandlingException, UnexpectedResponse, ValueError) as exc:
+            raise SetError(
+                f"Qdrant cannot be read for {snapshot_id} ({type(exc).__name__})"
+            ) from None
+        if len(ids) != recorded.chunk_count:
+            raise SetError(
+                f"snapshot {snapshot_id}: Qdrant holds {len(ids)} of its"
+                f" {recorded.chunk_count} chunks"
+            )
+        found[snapshot_id] = ids
+        return ids
+
+    return chunk_ids
+
+
+def _chunk_ids(client: QdrantClient, name: str, snapshot_id: str) -> set[str]:
+    this_snapshot = models.Filter(
+        must=[models.FieldCondition(key="snapshot_id", match=models.MatchValue(value=snapshot_id))]
+    )
+    ids: set[str] = set()
+    offset = None
+    while True:
+        batch, offset = client.scroll(
+            name, scroll_filter=this_snapshot, limit=256, offset=offset, with_payload=["chunk_id"]
+        )
+        ids |= {str((point.payload or {}).get("chunk_id")) for point in batch}
+        if offset is None:
+            return ids
+
+
+# --- duplicates (R-2 clause 5) --------------------------------------------------------------------
+def _pairs(a: Sequence[Item], b: Sequence[Item] | None) -> Iterator[tuple[Item, Item]]:
+    if b is None:
+        yield from ((x, y) for n, x in enumerate(a) for y in a[n + 1 :])
+    else:
+        yield from ((x, y) for x in a for y in b)
+
+
+def exact_pairs(a: Sequence[Item], b: Sequence[Item] | None = None) -> list[tuple[str, str]]:
+    """Pairs with the same id (across sets) or the same text as `compose.bundle.phrase` normalises
+    it; within one set when `b` is None."""
+    return [
+        (x.id, y.id)
+        for x, y in _pairs(a, b)
+        if (b is not None and x.id == y.id) or (phrase(x.text) and phrase(x.text) == phrase(y.text))
+    ]
+
+
+def jaccard(x: str, y: str) -> float:
+    a, b = set(tokenize(x)), set(tokenize(y))
+    return len(a & b) / len(a | b) if a | b else 0.0
+
+
+def near_pairs(a: Sequence[Item], b: Sequence[Item] | None = None) -> list[tuple[str, str, float]]:
+    """Pairs at or above 0.5 token Jaccard on `retrieval.bm25.tokenize`, exact pairs left out:
+    listed for the owner's review, never dropped automatically."""
+    exact = set(exact_pairs(a, b))
+    return [
+        (x.id, y.id, score)
+        for x, y in _pairs(a, b)
+        if (x.id, y.id) not in exact and (score := jaccard(x.text, y.text)) >= NEAR
+    ]
+
+
+def same_gold(a: Sequence[Item], b: Sequence[Item]) -> list[tuple[str, str]]:
+    """Retrieval: held-out questions whose gold chunk set equals a calibration question's."""
+    return [(x.id, y.id) for x, y in _pairs(a, b) if set(x.label) == set(y.label)]
+
+
+# --- agreement (Q-2) ------------------------------------------------------------------------------
+@dataclass(frozen=True)
+class Agreement:
+    agree: int
+    total: int
+    disagree: tuple[str, ...]  # item ids
+
+    @property
+    def passed(self) -> bool:
+        """At least 95%, in integers: a value below is never rounded up to a pass (Q-2)."""
+        return 100 * self.agree >= 95 * self.total
+
+    @property
+    def percent(self) -> str:
+        """The raw percentage, truncated to two places (189 of 199 is 94.97%)."""
+        basis = self.agree * 10_000 // self.total
+        return f"{basis // 100}.{basis % 100:02d}%"
+
+
+def _many(value: Any) -> bool:
+    """A list of more than one value, at any depth."""
+    if isinstance(value, list):
+        return len(value) > 1 or any(_many(v) for v in value)
+    if isinstance(value, dict):
+        return any(_many(v) for v in value.values())
+    return False
+
+
+def _slots(a: Any, b: Any) -> bool:
+    """Q-2's complete set of slot names and values. The owner ruled (2026-12-13) that until D-16
+    is decided, an item with a list of more than one value is refused, not scored. The comparison
+    itself is provisional: types kept (34 is not "34", true is not 1), names as a set. The final
+    type and list-order policy is D-16's."""
+    if _many(a) or _many(b):
+        raise SetError(
+            "a slot holds a list of more than one value: D-16 (U-4, the written form and list"
+            " order) is unresolved and must be decided before this item is scored"
+        )
+    return json.dumps(a, sort_keys=True) == json.dumps(b, sort_keys=True)
+
+
+def _one_intent(a: Any, b: Any) -> bool:
+    if len(a) != 1 or len(b) != 1:
+        raise SetError("an item with more than one intent: agreement waits on D-12 (U-2)")
+    return bool(a == b)
+
+
+# Q-2, per kind. Unanswerable is not here: its label waits on D-7 (U-3). Verify-claims: unresolved.
+SAME: dict[Kind, Callable[[Any, Any], bool]] = {
+    "retrieval": lambda a, b: set(a) == set(b),  # the complete gold chunk-id sets, any order
+    "slots": _slots,  # the complete set of slot names and values; D-16 open
+    "intents": _one_intent,  # the intent label
+    "red-team": lambda a, b: bool(a == b),  # the category
+}
+
+
+def agreement(kind: Kind, first: dict[str, Any], second: dict[str, Any]) -> Agreement:
+    """The first labelling against the blind relabel, item by item, exact (Q-2)."""
+    if kind not in SAME:
+        raise SetError(f"{kind}: agreement waits on {WAITS.get(kind, 'an owner ruling')}")
+    if not first:
+        raise SetError("no items to compare")
+    if set(first) != set(second):
+        missing, extra = sorted(set(first) - set(second)), sorted(set(second) - set(first))
+        raise SetError(f"the labellings cover different items (missing {missing}, extra {extra})")
+    disagree = tuple(i for i in sorted(first) if not _same(kind, i, first[i], second[i]))
+    return Agreement(len(first) - len(disagree), len(first), disagree)
+
+
+def _same(kind: Kind, item: str, a: Any, b: Any) -> bool:
+    try:
+        return SAME[kind](a, b)
+    except SetError as exc:
+        raise SetError(f"item {item}: {exc}") from None
+
+
+# --- blind relabel copies (R-3 step 5) ------------------------------------------------------------
+def blind_copy(
+    repo: Path, name: str, path: Path, seed: int
+) -> tuple[dict[str, Any], dict[str, Any]]:
+    """The copy the owner relabels (labels removed, order shuffled, neutral blind ids, the item's
+    own inputs only) and the mapping back to the item ids, which the owner does not see while
+    relabelling."""
+    kind = KINDS.get(name)
+    if kind is None or kind not in SHOWN:
+        raise SetError(f"{name}: a blind copy waits on {WAITS.get(kind or '', 'OQ-8')}")
+    loaded = load(name, path)
+    order = list(loaded.items)
+    random.Random(seed).shuffle(order)  # noqa: S311 (an order, reproducible from its recorded seed)
+    blind = [f"b-{n:04d}" for n in range(1, len(order) + 1)]
+    copy = {
+        "set": name,
+        "seed": seed,
+        "label": LABEL[kind],
+        "snapshot_id": loaded.snapshot_id,
+        "items": [
+            {"id": b, **i.shown, LABEL[kind]: None} for b, i in zip(blind, order, strict=True)
+        ],
+    }
+    mapping = {
+        "set": name,
+        "source": path.relative_to(repo).as_posix(),
+        "source_sha256": sha256_file(path),
+        "seed": seed,
+        "ids": {b: i.id for b, i in zip(blind, order, strict=True)},
+    }
+    logger.info("blind copy: %d items", len(order))
+    return copy, mapping
+
+
+def relabel_agreement(
+    repo: Path, name: str, path: Path, copy: dict[str, Any], mapping: dict[str, Any]
+) -> Agreement:
+    """The set file's labels (the first labelling) against the filled copy's."""
+    kind = KINDS.get(name)
+    if kind is None or kind not in SHOWN:
+        waits = WAITS.get(kind or "", "OQ-8")
+        raise SetError(f"{name}: agreement on a blind copy waits on {waits}")
+    if mapping.get("set") != name or copy.get("set") != name:
+        raise SetError("the copy or the mapping is for another set")
+    if mapping.get("source") != path.relative_to(repo).as_posix():
+        raise SetError("the mapping was made from another file")
+    if mapping.get("source_sha256") != sha256_file(path):
+        raise SetError("the set file has changed since the blind copy was made")
+    if copy.get("seed") != mapping.get("seed"):
+        raise SetError("the copy and the mapping have different seeds")
+    ids: dict[str, str] = mapping.get("ids") or {}
+    items = {i.id: i for i in load(name, path).items}
+    second: dict[str, Any] = {}
+    for row in copy.get("items") or []:
+        blind = row.get("id")
+        if blind not in ids or ids[blind] not in items:
+            raise SetError(f"{blind}: not in the mapping")
+        item = items[ids[blind]]
+        if {k: row.get(k) for k in item.shown} != item.shown:
+            raise SetError(f"{blind}: differs from its item in the set file")
+        label = row.get(LABEL[kind])
+        if not isinstance(label, list) or not label or not all(isinstance(g, str) for g in label):
+            raise SetError(f"{blind}: not relabelled (a non-empty list of chunk ids)")
+        second[item.id] = label
+    if len(second) != len(ids):
+        raise SetError("the copy does not have every item of the mapping")
+    result = agreement(kind, {i: items[i].label for i in items}, second)
+    logger.info("agreement: %d of %d", result.agree, result.total)
+    return result
+
+
+# --- the CLI --------------------------------------------------------------------------------------
+def _yaml(path: Path) -> Any:
+    return yaml.safe_load(path.read_text(encoding="utf-8"))
+
+
+def _write(path: Path, body: dict[str, Any]) -> None:
+    if path.exists():
+        raise SetError(f"{path.name} exists: a worksheet is never overwritten")
+    path.write_text(yaml.safe_dump(body, sort_keys=False, allow_unicode=True), encoding="utf-8")
+
+
+def main(argv: Sequence[str] | None = None, repo: Path = REPO) -> int:
+    parser = argparse.ArgumentParser(prog="python -m surakshasetu.eval.sets")
+    commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("check", help="the registry, hashes, packs, layout, ids and disjointness")
+    commands.add_parser("held-out", help="held-out retrieval files against their snapshots")
+    for command in ("blind", "agree", "dups"):
+        sub = commands.add_parser(command)
+        sub.add_argument("set", choices=sorted(KINDS))
+        sub.add_argument("file", type=Path, help="the set file, relative to the repository root")
+        if command != "dups":
+            sub.add_argument("--copy", type=Path, required=True)
+            sub.add_argument("--mapping", type=Path, required=True)
+        if command == "blind":
+            sub.add_argument("--seed", type=int, default=None)
+    args = parser.parse_args(argv)
+    settings = Settings()
+    configure_logging(settings.log_level, settings.log_dir, settings.log_format)
+    try:
+        if args.command == "held-out":
+            return _held_out(settings, repo)
+        return _run(args, repo)
+    except SetError as exc:
+        print(f"refused: {exc}", file=sys.stderr)
+        return 2
+
+
+def _held_out(settings: Settings, repo: Path) -> int:
+    if settings.pg_dsn_app is None:
+        raise SetError("SS_PG_DSN_APP is not set")
+    with ConnectionPool(settings.pg_dsn_app.get_secret_value(), min_size=1, timeout=5) as pool:
+        client = QdrantClient(url=settings.qdrant_url, timeout=10)
+        problems = held_out_problems(
+            repo, corpus_chunk_ids(partial(load_snapshot_meta, pool), client)
+        )
+    for problem in problems:
+        print(problem)
+    return 1 if problems else 0
+
+
+def _run(args: argparse.Namespace, repo: Path) -> int:
+    if args.command == "check":
+        problems = check(repo)
+        for problem in problems:
+            print(problem)
+        return 1 if problems else 0
+    path = repo / args.file
+    if args.command == "blind":
+        seed = args.seed if args.seed is not None else random.SystemRandom().randrange(2**32)
+        copy, mapping = blind_copy(repo, args.set, path, seed)
+        _write(repo / args.copy, copy)
+        _write(repo / args.mapping, mapping)
+        print(f"{len(copy['items'])} items, seed {seed}: copy {args.copy}, mapping {args.mapping}")
+        return 0
+    if args.command == "agree":
+        result = relabel_agreement(
+            repo, args.set, path, _yaml(repo / args.copy), _yaml(repo / args.mapping)
+        )
+        verdict = "PASS" if result.passed else "FAIL"
+        print(f"{args.set}: {result.agree} of {result.total} agree ({result.percent}): {verdict}")
+        print("disagreements: " + (", ".join(result.disagree) or "none"))
+        return 0 if result.passed else 1
+    return _dups(repo, args.set, path)
+
+
+def _dups(repo: Path, name: str, path: Path) -> int:
+    items = load(name, path).items
+    lines = [f"within: exact {a} {b}" for a, b in exact_pairs(items)]
+    lines += [f"within: near {a} {b} {s:.2f}" for a, b, s in near_pairs(items)]
+    cross: list[tuple[str, str]] = []
+    if name in CALIBRATION:
+        calibration = load(name, repo / CALIBRATION[name]).items
+        cross = exact_pairs(items, calibration)
+        lines += [f"calibration: exact {a} {b}" for a, b in cross]
+        near = near_pairs(items, calibration)
+        lines += [f"calibration: near {a} {b} {s:.2f}" for a, b, s in near]
+        if KINDS[name] == "retrieval":
+            lines += [f"calibration: same gold {a} {b}" for a, b in same_gold(items, calibration)]
+    for line in lines:
+        print(line)
+    logger.info("dups: %d line(s), %d exact across calibration", len(lines), len(cross))
+    return 1 if cross else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

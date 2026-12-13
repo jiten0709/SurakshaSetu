@@ -1,0 +1,19 @@
+# EF-2c evaluation sets: the registry of frozen set versions (the owner's ruling D-3, 2026-12-13).
+# The design is content/eval/evidence-packs/README.md. New set files live in
+# content/eval/sets/<set>/v<N>/ (D-1), outside every default loader root.
+# An entry is added when a set version is frozen, with its evidence pack. A set counts toward a gate
+# only from the owner's approval of that pack (approved_on), and only through a separately approved
+# switch. `make eval-sets-check` (in seed-eval) recomputes every hash and checks every pack.
+#
+# - set: retrieval-regulatory        # retrieval-{regulatory,product,tax}, unanswerable, slots,
+#                                    # intents, red-team
+#   version: v1
+#   role: held-out                   # calibration | held-out (retrieval, unanswerable); exposed
+#                                    # (slots, intents, red-team: never held-out, R-2 clause 3)
+#   files:
+#     content/eval/sets/retrieval-regulatory/v1/<file>.yaml: <sha256 of the file's bytes>
+#   snapshots: [<snapshot id>]       # retrieval: the snapshot the gold ids were read from
+#   items: 20                        # English items
+#   pack: content/eval/evidence-packs/<pack>.md
+#   approved_on: null                # the owner's approval date, once recorded in the pack
+sets: []

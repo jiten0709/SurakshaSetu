@@ -39,6 +39,7 @@ TEST_ENV := SS_TEST_PG_DSN_ADMIN="postgresql://postgres:$(POSTGRES_PASSWORD)@127
 	db-migrate seed-catalog contracts contracts-lint contract-test verify-audit gateway-up \
 	gateway-verify kb-ingest kb-verify kb-chunks check-ingest calibrate-retrieval eval-retrieval \
 	bakeoff-embed bakeoff-rerank test-invariants eval eval-live seed-eval e2e-scripted \
+	eval-sets-check eval-sets-blind eval-sets-agree eval-sets-dups kb-verify-held-out \
 	timers-once serve local-setup verify-release-gate dossier app-up start ui-deps ui ui-types ui-check \
 	ui-e2e gateway-live-up gateway-live-verify gateway-live-down check-gateway-live \
 	eval-live-self-hosted $(PLACEHOLDERS)
@@ -364,6 +365,45 @@ eval-live-self-hosted:
 seed-eval:
 	cd orchestrator && uv run --locked pytest -q tests/unit/test_eval_sets.py \
 		tests/unit/test_golden_assertions.py tests/unit/test_retrieval_metrics.py tests/unit/test_metrics.py
+
+# EF-2c evaluation sets (content/eval/sets; the owner's rulings D-1 to D-4, 2026-12-13; design in
+# content/eval/evidence-packs/README.md). eval-sets-check: the registry, every frozen file's
+# SHA-256 and its pack, the layout (<set>/v<N>/), neutral English ids, and no held-out question
+# shared with calibration. Offline. The others take ARGS, with paths relative to the repository root:
+#   make eval-sets-blind ARGS="retrieval-tax <set file> --copy <copy> --mapping <mapping>"
+#   make eval-sets-agree ARGS="retrieval-tax <set file> --copy <filled copy> --mapping <mapping>"
+#   make eval-sets-dups ARGS="retrieval-tax <set file>"
+# blind writes the relabel copy (labels removed, order shuffled, seed recorded) and its mapping,
+# never over an existing file; agree prints the Q-2 agreement (numerator, denominator, raw
+# percentage; exit 1 below 95%); dups lists exact and near duplicates (exit 1 on one shared with
+# calibration). Nothing here scores a set or switches a gate. No setup target runs any of them
+# (owner, 2026-12-13), so a set file never blocks start or local-setup; check-py's test of the
+# committed tree runs eval-sets-check's checks.
+SETS_CLI := cd orchestrator && SS_LOG_FORMAT=text uv run --locked python -m surakshasetu.eval.sets
+eval-sets-check:
+	@$(SETS_CLI) check
+
+eval-sets-blind:
+	@$(SETS_CLI) blind $(ARGS)
+
+eval-sets-agree:
+	@$(SETS_CLI) agree $(ARGS)
+
+eval-sets-dups:
+	@$(SETS_CLI) dups $(ARGS)
+
+# Every held-out retrieval file (content/eval/sets/retrieval-*/v<N>/), registered/frozen or awaiting
+# freeze, against the snapshot it names. All files not yet frozen are included in validation.
+# Unlabelled working drafts are not set files and must remain outside content/eval/sets/: every file
+# there must already be labelled and satisfy the complete set-file schema. Each file is checked: it
+# parses, fits the schema, names a snapshot of its collection recorded in
+# catalog.corpus_snapshot and held in full by Qdrant, and every gold chunk is in it. A malformed file
+# is reported, not a crash; exit 1 on any problem. Required before a retrieval set is frozen and its
+# pack approved (the pack's "gold chunks present in the named snapshot"). Never part of kb-verify,
+# start or local-setup (owner, 2026-12-13). Needs `make up` and the snapshots it names in Qdrant.
+kb-verify-held-out:
+	@cd orchestrator && SS_LOG_FORMAT=text SS_PG_DSN_APP="$(PG_DSN_KB)" \
+		uv run --locked python -m surakshasetu.eval.sets held-out
 
 # The scripted S0-S3 conversation of TDD §7.4 alone (Step 21): greeting, consent, eligibility, needs,
 # the recommendation with its disclosures, a chosen rider set re-quoted, the acknowledgment and the
