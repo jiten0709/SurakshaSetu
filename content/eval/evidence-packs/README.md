@@ -150,19 +150,20 @@ on an exact match:
 
 ## Open points (not settled here)
 - **Q-3, file locations, naming and tooling: partly decided.** The owner decided these parts on
-  2026-12-13 (decision log §2):
+  2026-12-13, and Q-3i on 2026-12-14 (decision log §2):
   - Q-3a, where set files live (D-1);
   - Q-3c, version directories and neutral ids (D-2, approved in principle);
   - Q-3d, the registry of frozen versions (D-3);
   - Q-3g, EF-2c.1's tooling scope, with the held-out check as `make kb-verify-held-out`, outside
     `make kb-verify` (D-4);
-  - Q-3f, annotation storage under `content/eval/annotation/<set>/v<N>/` (D-6).
+  - Q-3f, annotation storage under `content/eval/annotation/<set>/v<N>/` (D-6);
+  - Q-3i, pack naming: `<set>-v<N>.md` under `content/eval/evidence-packs/`, as TEMPLATE.md
+    says (D-9, decided 2026-12-14).
 
   Still open:
   - Q-3b (D-10): where the owner's fresh labels of the existing slot, intent and red-team rows go;
   - Q-3e (D-14): how a gate switches to an approved set;
   - Q-3h (D-17): where new red-team attacks wait before freezing, and how they are stage-checked;
-  - Q-3i (D-9): whether TEMPLATE.md's `<set>-v<N>.md` settles pack naming;
   - any tooling beyond EF-2c.1's, each part on its own approval (EF-2c, EF-2d).
 - **What counts as agreement for verify-claims:** unresolved (Q-2).
 - **Ruled elsewhere or still open:**

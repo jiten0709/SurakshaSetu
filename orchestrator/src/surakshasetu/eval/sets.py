@@ -11,14 +11,18 @@ Nothing here scores a set or switches a gate. No other module imports this one, 
 tests/unit/test_eval_set_tooling.py checks. It never proposes a label. Logs carry counts only,
 never an item's text or label.
 
+Pack names follow D-9 (owner, 2026-12-14): content/eval/evidence-packs/<set>-v<N>.md. Not enforced.
+
+Unanswerable held-out sets are not supported by this tooling. D-7 (owner, 2026-12-13) ruled their
+label (unanswerable or answerable), but this module loads unanswerable files only in the
+calibration schema, which has no label, and refuses their blind copies and agreement. Building or
+loading one needs the step-X schema and tooling extension, which waits for its own approval.
+
 Open owner decisions this module does not settle. Each waits for its ruling:
-- D-7 (U-3): the unanswerable label. Agreement and blind copies of unanswerable sets refuse.
 - D-11 (U-1): what a blind copy shows for slots, intents and red-team. Their blind copies refuse.
 - D-12 (U-2): multi-intent items. Their agreement refuses.
 - D-16 (U-4): the written form of slot values and the order of list values. Slot agreement refuses
   an item with a list of more than one value; its type-sensitive comparison is provisional.
-- D-6 (Q-3f): where worksheets live. The CLI takes their paths.
-- D-9 (Q-3i): pack names. Not enforced.
 - D-10 (Q-3b): where the owner's fresh labels of the existing rows go.
 - D-14 (Q-3e): how a gate switches to a set.
 - Verify-claims (OQ-8): no loader.
