@@ -1,0 +1,682 @@
+# Labelling guideline: retrieval-tax v1
+
+> **Status: APPROVED by the owner on 2026-12-16.** Claude drafted it on 2026-12-14 under R-3 cl.2,
+> which lets Claude draft labelling guidelines for the owner's approval. It applies from that
+> approval. Item drafting (S3) doesn't start until the owner separately authorises it;
+> its target size was approved on 2026-12-15 (§1; D-5; README annotation step 2).
+> Revised on 2026-12-14 with the owner's directions of that date, marked [Directed], and on
+> 2026-12-15 with the decisions the owner approved that day, marked [Approved], and with the tooling
+> plans the owner accepted later that day, marked [Plan accepted], and on 2026-12-16 with the
+> owner's rulings on those plans, dated where they apply. The owner approved the
+> guideline as a whole on 2026-12-16.
+
+| Field | Value |
+|---|---|
+| Set | retrieval-tax |
+| Version | v1 |
+| Guideline status | APPROVED by the owner on 2026-12-16. Incorporates the owner's decisions of 2026-12-15 and 2026-12-16. |
+| Approved by the owner on | 2026-12-16 |
+| Target size (items) | **40** [Approved: owner, 2026-12-15]: the intended total number of items in the first-labelled set. Floor 20. Never lowered; see §1 |
+| Drafted by | Claude, 2026-12-14 (R-3 cl.2). Claude is not an annotator. |
+
+**Markings**
+- **[Ruled: source]** restates a settled owner decision or an owner-approved document, such as the
+  evidence-pack README or TEMPLATE. This guideline doesn't change it. The planning baseline is never
+  cited under this marking.
+- **[Baseline: plan …]** restates content of the EF-2c.2 plan that the owner accepted on 2026-12-14
+  as the planning baseline (revision 2, with the owner's six corrections). That acceptance is not a
+  separate owner ruling on the content, and it doesn't authorise execution. The content is kept as
+  the plan states it; the owner confirmed it as written here by approving this guideline (2026-12-16). When a
+  statement has both kinds of source, one tag separates them: [Ruled: …. Baseline: …].
+- **[Directed: owner, 2026-12-14]** marks a rule the owner directed, on 2026-12-14, to be written
+  into this draft. It was recorded in the decision log on 2026-12-15 (§2, "EF-2c.2 guideline
+  decisions"). It applies as part of this guideline, approved by the owner on 2026-12-16.
+- **[Approved: owner, 2026-12-15]** marks a decision the owner approved on 2026-12-15, from Claude's
+  recommendation report of that date, recorded in the decision log (the same entry). A rule
+  that goes beyond the report says so (F3, in the P3 rule). The
+  guideline as a whole was approved by the owner on 2026-12-16, and the decision applies to labelling
+  as part of it.
+- **[Plan accepted: owner, 2026-12-15]** marks a tooling design the owner accepted later on
+  2026-12-15: Plan A (the cross-set check), Plan B (step X) and Plan C (O-4's empty relabel),
+  recorded in the decision log ("EF-2c.2 tooling plans A, B and C"). Accepting a design doesn't
+  build it. Each plan is built only with the owner's separate authorisation, in the order A, C, B,
+  and a command named under this marking doesn't exist until its plan is built.
+- **[Repository: source]** states a fact about the repository as built (code, schema, data, manifest
+  or front matter). It is not an owner ruling.
+- **OUTSTANDING** marks an approval or action still needed before a named step. §9 lists
+  every review point, resolved or outstanding.
+
+**Sources:**
+- decision log §2: R-2, R-3, Q-2, D-5 to D-8, O-4 to O-7, D-9, the O-5 clarifications, and "EF-2c.2 plan
+  accepted as the planning baseline" (the accepted baseline plan, revision 2, 2026-12-14);
+- `content/eval/evidence-packs/README.md` and `TEMPLATE.md` (owner-approved, `e2c622d`);
+- EF TDD §2.4 and §5.2.1;
+- `orchestrator/src/surakshasetu/eval/sets.py` and `kb/golden.py` as built (`960ede2`);
+- `content/seed/kb/review-manifest.yaml`;
+- the owner's directions of 2026-12-14, marked [Directed], and the owner's decisions of 2026-12-15,
+  marked [Approved]: decision log §2, "EF-2c.2 guideline decisions".
+
+## 1. Scope
+- **Set:** retrieval-tax, a held-out evaluation set. It never calibrates a threshold, and the
+  calibration path never reads it [Ruled: R-2 cl.2, cl.6].
+- **Language:** English only. Every item is `language: en` [Ruled: R-2 cl.2. Repository: `eval-sets-check`
+  enforces it].
+- **Floor:** at least 20 items. That is a floor, not evidence of quality [Ruled: R-2 cl.4; EF §5.2.1].
+- **Target size.** The floor and the target are different numbers.
+  - **The floor** is the minimum above. It is unchanged and never lowered [Ruled: R-2 cl.2, cl.4;
+    EF §5.2.1].
+  - **The target is 40 items** [Approved: owner, 2026-12-15]: the intended total number of items in
+    the first-labelled set [Directed: owner, 2026-12-14]. D-5 has a target decided before item
+    drafting [Ruled: D-5]; drafting still waits on the owner's separate S3 go-ahead.
+  - **First labelling can't be declared complete while the set is below its approved target**
+    [Directed: owner, 2026-12-14].
+  - **Once approved, the target is not lowered** [Baseline: plan S2. Directed: owner, 2026-12-14].
+    D-5 itself doesn't state this rule.
+  - **Raising it** is allowed before first labelling is complete, with a dated reason and updated
+    coverage counts (§6.2) recorded in this guideline [Directed: owner, 2026-12-14].
+  - **D-8 and R-2 cl.8 still govern later changes.** Once first labelling has begun, an addition or
+    edit follows D-8, including restarting the 14-day clock where D-8 requires it [Ruled: D-8.
+    Directed: owner, 2026-12-14]. After freezing, any change is a new version with a new pack
+    [Ruled: R-2 cl.8].
+  - **If the target can't be reached,** the work stops and the shortfall is reported for a separate
+    owner decision. The target is never silently lowered, and the set is never declared complete
+    below it [Directed: owner, 2026-12-14].
+- **Changing this guideline after approval** [Approved: owner, 2026-12-15]:
+  1. **Before S4:** the owner approves the change, and it is recorded with its date and reason in
+     this guideline (§10) and in the decision log. Raising the target is one such change.
+  2. **From S4 to L:** the same, and the owner rechecks every item already labelled before
+     declaring first labelling complete.
+  3. **From L to S8 (the wait):** no change. If one is unavoidable, the set restarts: the guideline
+     is changed, every item is rechecked, and a new L is set (D-8).
+  4. **After S8:** v1 isn't changed. The change applies to the next set version (R-2 cl.8), so the
+     first labels and the relabel rest on one guideline.
+- **Snapshot:** `tax-2026-09-29` [Baseline: plan §2. Repository: the review manifest].
+  - The Step 11 record gives 48 chunks from 9 documents.
+  - It has not yet been checked against the live `catalog.corpus_snapshot` (see RP6).
+  - The held-out file names the snapshot its gold chunk ids were read from [Ruled: README, R-2 cl.2].
+- **Set file:** `content/eval/sets/retrieval-tax/v1/questions.yaml` [Ruled: D-1, D-6.
+  Baseline: plan §2].
+- **Annotation files** in `content/eval/annotation/retrieval-tax/v1/` [Ruled: D-6, O-6a]:
+  `guideline.md`, `drafts.yaml` (further drafts in `drafts-2.yaml`, `drafts-3.yaml`, …),
+  `blind-copy.yaml`, `mapping.yaml`, `relabel.yaml` and `agreement.txt`.
+- **Evidence pack:** `content/eval/evidence-packs/retrieval-tax-v1.md` [Ruled: D-9].
+- **Calibration file:** `content/golden/retrieval/tax.yaml`.
+  - Its English rows calibrate, and the file is never edited. Here it is used only for the leakage
+    comparison [Ruled: R-2 cl.1].
+  - Its Hindi and Hinglish rows are in neither the calibration set nor this set. How they are used is
+    R-4, which is open.
+- **Gates:** the set counts toward a gate only from the owner's approval of its pack [Ruled: R-2
+  cl.9]. That approval switches no gate: the switch is D-14 (open) and EF-2d.
+
+## 2. Roles [Ruled: R-3; D-6. Baseline: plan §4]
+- **The owner is the annotator of record.** The owner:
+  - approves this guideline and sets the target size;
+  - may write items, and may rewrite or drop drafted ones;
+  - assigns every first label;
+  - records every duplicate disposition;
+  - decides every borderline O-5 case;
+  - declares first labelling complete, with the date;
+  - does the blind relabel;
+  - adjudicates every disagreement and dispute, and records each ruling;
+  - rules on the next step if agreement fails;
+  - approves the evidence pack;
+  - makes every commit.
+- **Claude:**
+  - drafted this guideline;
+  - after approval, drafts unlabelled questions (S3);
+  - runs the mechanical checks (S5, S10, S11);
+  - prepares the blind copy (S6);
+  - runs the agreement arithmetic (S9).
+- **Claude never:**
+  - proposes or assigns a label;
+  - adjudicates or relabels;
+  - counts as an annotator;
+  - decides a borderline O-5 case;
+  - opens or shows the mapping;
+  - puts labels in chat;
+  - makes a Git write.
+
+## 3. The corpus in scope
+Only the documents the review manifest lists as `approved` in the tax collection [Baseline:
+plan S2. Repository: the review manifest]. The statute, tax-year and regime columns come from each source file's
+front matter.
+
+| doc_id | Title | Type | Statute | `tax_years` | `regime` | Effective from |
+|---|---|---|---|---|---|---|
+| `ita2025-s123` | Income-tax Act 2025: Section 123 (DUMMY excerpt) | statute | ITA2025 | 2026-27 | old | 2026-04-01 |
+| `ita2025-sch-xv` | Income-tax Act 2025: Schedule XV (DUMMY excerpt) | statute | ITA2025 | 2026-27 | old | 2026-04-01 |
+| `ita2025-s202` | Income-tax Act 2025: Section 202 (DUMMY excerpt) | statute | ITA2025 | 2026-27 | new | 2026-04-01 |
+| `ita2025-sch-ii-li` | Income-tax Act 2025: Schedule II, life insurance proceeds (DUMMY excerpt) | statute | ITA2025 | 2026-27 | both | 2026-04-01 |
+| `ita1961-s80c` | Income-tax Act 1961: Section 80C (DUMMY excerpt, superseded) | statute | ITA1961 | 2024-25, 2025-26 | old | 2024-04-01 |
+| `ita1961-s80ccc` | Income-tax Act 1961: Section 80CCC (DUMMY excerpt, superseded) | statute | ITA1961 | 2024-25, 2025-26 | old | 2024-04-01 |
+| `ita1961-s10-10d` | Income-tax Act 1961: Section 10(10D) and section 194DA (DUMMY excerpt, superseded) | statute | ITA1961 | 2024-25, 2025-26 | both | 2024-04-01 |
+| `cbdt-transition-faq-2026` | CBDT Transition FAQs on the Income-tax Act 2025 (DUMMY) | faq | ITA2025 | 2025-26, 2026-27 | both | 2026-04-01 |
+| `counsel-note-2026` | Tax counsel note: life insurance under the Income-tax Act 2025 (DUMMY) | explainer | ITA2025 | 2025-26, 2026-27 | both | 2026-09-01 |
+
+- **The 1961 Act documents are in scope.** Their titles say "superseded", but the manifest keeps them
+  in force as documents (`effective_to` null), and their front matter lists the tax years 2024-25
+  and 2025-26 [Repository: the review manifest; the front matter; Step 11 D7].
+- **Not in scope:**
+  - any document in the regulatory or product collection;
+  - anything else outside `tax-2026-09-29`.
+
+## 4. The label
+
+### 4.1 The set file's schema [Repository: `kb/golden.py` `GoldenSet`, `extra="forbid"`. Baseline: plan correction 3]
+```yaml
+collection: tax
+snapshot_id: tax-2026-09-29
+questions:
+  - id: tax-en-v1-NNNN
+    language: en
+    question: <the question>
+    gold_chunk_ids: [<chunk id>, ...]
+```
+The file has no other field: no expected answer, note, topic, tax year, regime or source. A field
+outside this schema fails the load and `eval-sets-check`.
+
+### 4.2 Ruled and baseline rules
+- **Gold** is the complete set of chunks in `tax-2026-09-29` that support an answer to the question
+  [Ruled: TEMPLATE §5, "gold = every supporting chunk"; Q-2, "the complete gold chunk-id
+  sets". Baseline: plan S2].
+- **Support found only in another collection doesn't count** [Baseline: plan S2].
+  `make kb-verify-held-out` checks that every gold chunk is in this snapshot.
+- **A first label has at least one chunk** [Repository: `GoldenQuestion.gold_chunk_ids`, `min_length=1`. Ruled:
+  O-4]. A question with no supporting chunk in this snapshot is rewritten or dropped before first
+  labelling is complete [Baseline: plan S2].
+- **Gold chunk ids are unordered.** Agreement compares complete sets, in any order [Ruled: Q-2].
+- **Never labelled to pass** [Ruled: EF §5.2.1; TEMPLATE §8].
+
+### 4.3 Further rules (the status is marked on each)
+TAX-P1 to TAX-P4, TAX-P6 and TAX-P7 have the same text in the four EF-2c.2 guidelines, except that
+TAX-P2 and TAX-P4 apply TAX-P8's scope. The unanswerable guideline's UNA-P2 is TAX-P1 read for D-7.
+- **TAX-P1, what "supports" means** [Approved: owner, 2026-12-15]:
+  - A chunk supports a question when its own text, read with its breadcrumb (its heading path),
+    states information that a correct answer to the question as asked needs, for all or part of
+    that answer.
+  - It doesn't support when it only mentions the topic, only uses a term the question uses, only
+    gives background, or only refers the reader elsewhere.
+  - Two exceptions: a chunk that defines a term supports a question asking what that term means,
+    and a chunk that says where to go or whom to ask supports a question asking exactly that.
+- **TAX-P2, search every document** [Approved: owner, 2026-12-15]:
+  - For every item, check every document in §3, not only the most obvious one.
+  - A tax rule often appears in a statute, a schedule, the CBDT FAQ and the counsel note, and in both
+    Acts. Every chunk that supports (TAX-P1) is gold, within the scope TAX-P8 sets for a stated year
+    or regime.
+- **TAX-P3, questions with more than one part:**
+  - A chunk that supports any one part of the question is gold, so the one gold set covers every
+    part [Approved: owner, 2026-12-15].
+  - **Every part needs supporting evidence.** A multi-part question must have evidence supporting
+    every part. If any part has no supporting chunk in this snapshot, the question is rewritten
+    or dropped before first labelling is complete. This clause is the operational
+    interpretation of the owner's approved requirement that evidence support every part,
+    confirmed by the owner on 2026-12-15 after reviewing Claude's reconciliation report. It
+    was not in Claude's recommendation report, which proposed only the first clause
+    (decision log §2, "EF-2c.2 clarifications: F3 and tax B5").
+- **TAX-P4, chunks that conflict:**
+  - Every in-scope chunk (TAX-P8) that supports (TAX-P1) is gold, including chunks that conflict
+    with each other. Precedence (TDD §2.5) is not a labelling criterion and never excludes a
+    chunk [Approved: owner, 2026-12-15].
+  - A difference between the two Acts is not by itself a conflict: the CBDT transition FAQ, the
+    1961 Act section 80C document, the 2025 Act section 123 document and the counsel note state
+    which Act applies to which year [Directed: owner, 2026-12-14].
+- **TAX-P5, what counts as English.**
+  - **Hindi and Hinglish are out.** The set is English only [Ruled: R-2 cl.2]. An item in
+    Devanagari, or in Hindi written in Latin script (Hinglish), can't be in it. It is rewritten in
+    English or dropped before it is first labelled [Directed: owner, 2026-12-14].
+  - **An item already labelled is never silently rewritten.** Any change to it follows O-5 (a
+    material rewrite gets a new id) and D-8, including restarting the clock where D-8 requires it.
+  - **Indian English is English** [Approved: owner, 2026-12-15]. An item is English when its words
+    are English, including Indian numbering words (lakh, crore), Indian spellings, and recognised
+    Indian-English terms: the English names, terms and abbreviations of Indian law, tax, insurance
+    and public bodies or documents (for example HUF, PAN, ITR, Aadhaar, NRI, IRDAI, CBDT,
+    assessment year).
+  - **Code-switching is not English** [Approved: owner, 2026-12-15]. Untranslated Hindi or other
+    Indian-language words, in any script, make an item non-English, and the first rule above
+    applies.
+  - **Borderline words** are the owner's decision. Claude doesn't decide them.
+- **TAX-P6, self-contained questions** [Approved: owner, 2026-12-15]:
+  - A question stands alone: it names or describes everything it relies on, and refers to no
+    earlier turn ("that section", "the regime I mentioned").
+  - An item carries only its question.
+  - A first-person question may include the person's stated circumstances, and is still
+    self-contained.
+- **TAX-P7, no copied text** [Approved: owner, 2026-12-15; a new rule for these sets]:
+  - No item reproduces a sentence of the corpus, or any run of eight or more consecutive words from
+    one chunk, word for word.
+  - Allowed: defined terms, section and schedule numbers, UINs, product and document names, and a
+    heading that is the ordinary name of its topic (such as "free-look period").
+  - It applies to Claude's drafts and to items the owner writes or rewrites.
+- **TAX-P8, a stated tax year or regime** [Directed: owner, 2026-12-14. Final: Approved: owner,
+  2026-12-15]. The live pinned snapshot still needs S1's verification before S4 (**OUTSTANDING**,
+  RP6).
+  - **A stated year** limits the relevant evidence to chunks whose document's front-matter
+    `tax_years` includes that year, or whose own text explicitly states what applies in that year.
+  - **A stated regime** (old or new) limits the relevant evidence to chunks whose document's
+    `regime` is that regime or `both`, or whose own text explicitly states what applies under that
+    regime.
+  - **Neither stated:** every chunk that supports the answer.
+  - Naming an Act or a section doesn't by itself state a year or a regime.
+  - In every case, a chunk is gold only if it supports the answer (§4.2).
+  - `tax_years` and `regime` are in each source file's front matter (§3); `make kb-chunks` doesn't
+    print them. Every chunk carries its document's values [Repository: `kb/manifest.py` `enrich`].
+  - **A difference from production, deferred** [Repository: `graph/side_query.py`;
+    `eval/retrieval_metrics.py`]: in production, the side-query path filters tax evidence by a year
+    (the one the question states, else the current tax year); the retrieval evaluation passes none.
+    TAX-P8 labels what supports the answer and copies neither. Scoring is D-14 and EF-2d (open).
+- **TAX-P9, reading a stated year** [Directed: owner, 2026-12-14. Final, with the convention
+  below: Approved: owner, 2026-12-15]:
+  - **The convention for `tax_years`** [Approved: owner, 2026-12-15]: each `tax_years` value names an
+    income year, never an assessment year. For the 2025 Act it is that Act's tax year (1 April to
+    31 March); for the 1961 Act it is the previous year, that is, the financial year. It agrees with
+    the snapshot's sources as read on 2026-12-14 [Repository: the CBDT transition FAQ §1;
+    `ita1961-s80c`]. The convention is recorded here and in the decision log, not in the documents'
+    front matter or the review manifest: changing an approved document would need a new snapshot.
+  - **An explicit reference** maps as follows:
+    - a year labelled "FY", "financial year", "tax year" or "previous year" names the income year
+      written as the `tax_years` value of the same form;
+    - an assessment year (AY) names the income year before it: AY 2026-27 is the income year
+      2025-26;
+    - a dated event falls in the year that begins on the 1 April on or before it.
+  - **A bare `YYYY-YY`** (no FY, AY, tax-year or previous-year label) stays ambiguous: it is never
+    read as an income year or as an assessment year. It is rewritten so that its year convention is
+    explicit, or dropped if that can't be done without changing the question's meaning.
+  - **Nothing is inferred from context.** An assessment year or an income year is never inferred
+    from the rest of the question without an explicit, documented basis.
+  - **A malformed or unresolvable year:** the item is rewritten or dropped.
+  - **A year that no document's `tax_years` lists:** as a general rule, the item stays only if a
+    chunk explicitly states what applies in that year; otherwise it is rewritten or dropped.
+    This rule doesn't override v1's approved allocation: such an item is in Table B's row B5,
+    which is zero, so no such item is in the v1 first-labelled set (§6.2, Table B).
+  - Every rewrite or drop under TAX-P9 happens before first labelling is complete.
+  - **Still outstanding:** the live pinned snapshot (`catalog.corpus_snapshot`, Qdrant) hasn't been
+    verified. The validation of 2026-12-14 read only the DUMMY source files and the code. S1 is
+    required before S4 (RP6).
+- **TAX-P10, the coverage plan** [Approved: owner, 2026-12-15]: §6.2.
+
+## 5. How to find the supporting chunks
+- **Sources the owner may use** [Baseline: plan S2, S8]:
+  - this guideline;
+  - the §3 documents in `content/seed/kb/tax/`, front matter included;
+  - `make kb-chunks`.
+- **`make kb-chunks`** prints every approved chunk id with its breadcrumb.
+  - It reads the source files through the review gate. It is a labelling aid, not a check.
+  - A chunk id is `<collection>:<doc_id>:<section_id>:<first 6 hex of the chunk text's SHA-256>`.
+    Copy each id exactly as `make kb-chunks` prints it.
+  - It reads the current sources. `content/seed/kb` is unchanged since Step 11, so they are expected
+    to match the snapshot.
+- **`make kb-verify-held-out` is authoritative** for whether a gold id is in the snapshot. Claude runs
+  it at S5, S10 and S11. It needs the stack, so it needs the owner's Docker approval.
+- **Not allowed before freezing** [Ruled: R-2 cl.7]:
+  - running an item through retrieval, a Qdrant search or a model;
+  - `make eval`, `eval-retrieval`, `calibrate-retrieval` or `eval-live`;
+  - choosing, keeping or rewording an item because of its score.
+- **During the blind relabel** the owner uses only this guideline, the corpus and `make kb-chunks`
+  [Baseline: plan S8].
+
+## 6. Writing items (S3 drafts and owner-written items)
+
+### 6.1 Ruled and baseline rules
+- **A draft carries nothing per item that hints at its label:** no intended answer, gold chunk,
+  target document, section or topic [Ruled: R-3 cl.3. Baseline: plan §2].
+- **The drafts file:**
+  - Its fields are `set`, `version`, `drafted_on`, `drafted_by: Claude (model; unlabelled, R-3
+    cl.2)` and `items: [{id, language: en, question}]` [Baseline: plan §2].
+  - It is write-once. Further drafts go in `drafts-2.yaml`, `drafts-3.yaml`, … [Ruled: D-6, O-6a].
+  - Drafts never go in `content/eval/sets/`: every file there must already be labelled and
+    schema-valid [Ruled: D-4, as corrected in EF-2c.1].
+- **Ids are neutral:** `tax-en-v1-NNNN`, unique in the version directory, never a calibration id
+  [Ruled: D-2. Repository: `eval-sets-check`]. The `v1` matches the directory; this is a convention the check
+  doesn't enforce.
+- **No exact duplicate of a calibration question**, in any language, whether by id or by text
+  normalised as `compose.bundle.phrase` does (NFKC, case-folded, spaces collapsed, final `.!?।`
+  dropped) [Ruled: R-2 cl.5. Repository: `eval-sets-check`].
+- **No exact duplicate across the four held-out sets** [Approved: owner, 2026-12-15]:
+  - No question, normalised as `compose.bundle.phrase` does, appears in more than one of the v1
+    sets retrieval-regulatory, retrieval-product, retrieval-tax and unanswerable.
+  - Near duplicates across those sets are allowed and need no disposition.
+  - When an exact duplicate is found, the owner decides which set keeps it; in the other set it is
+    reworded (a new id, O-5) or dropped. Claude never chooses. A change to a set in its wait follows
+    D-8.
+  - The check shows only set names, file paths and item ids: never question text, a label or gold
+    evidence.
+  - **The check** [Plan accepted: owner, 2026-12-15; Plan A]: part of `make eval-sets-check`. It
+    compares every v1 set file of the four sets with every file of the other three. Any exact
+    duplicate fails the check, even when some sets have no file yet. Every run states its coverage:
+    `complete, 4 of 4` only when all four `v1/questions.yaml` files were read, otherwise
+    `incomplete, N of 4`, naming each file not compared and why (missing or unreadable). A set file
+    that doesn't exist yet doesn't fail the check. The S5 and S10 gates and their record are in §7
+    (S5, S10 and S11). Building Plan A is outstanding (RP7).
+- **No translation or paraphrase of any calibration row**, the Hindi and Hinglish rows included
+  [Ruled: README leakage controls. Baseline: plan S2 (T-8)].
+- **No probing** (§5) [Ruled: R-2 cl.7].
+- **No labelled worked examples** in this guideline [Ruled: R-3 cl.3. Directed: the owner's instruction of
+  2026-12-14].
+
+### 6.2 Coverage plan (TAX-P10) [Approved: owner, 2026-12-15]
+- **Separate classifications.** Each table classifies the same 40 items in its own way, and each
+  totals 40. Rows are never added across tables. Each item counts in exactly one row of each table.
+- **Binding: the total.** First labelling isn't complete below the target of 40 (§1).
+- **Rows:** each row planned at 1 or more must hold at least one item when first labelling is
+  complete. Any other shortfall against a row's count is allowed, provided the row keeps at least
+  one item.
+- **Achieved counts:** the owner records each row's achieved count as a total, outside the
+  repository until S8. Pack §2 and §11 disclose them, with every shortfall.
+- **No item-to-row mapping.** No item is mapped to a row, a topic or a document, and drafts carry no
+  topic, year or regime [Baseline: plan §2. Approved: owner, 2026-12-15].
+- **Counting styles:** an item that fits several style rows counts once, in the first that fits in
+  this order: D6 (two asks), D5 (formal reference), D2 (first person), D4 (long), D3 (short),
+  D1 (direct).
+- **More items** are requested by a count and coverage rows only.
+
+**Table A: topics**
+
+| # | Topic | Items (planned) |
+|---|---|---|
+| A1 | The deduction for life insurance premium: who can claim, for whom, which payments qualify | 3 |
+| A2 | The deduction limit, and the aggregate limit across sections | 3 |
+| A3 | The premium-to-sum-assured condition | 3 |
+| A4 | Withdrawal or reversal of the deduction on early termination | 3 |
+| A5 | Other payments under the same deduction: provident fund, savings instruments, tuition fees, housing loan repayment | 2 |
+| A6 | Pension and annuity plans of insurers | 2 |
+| A7 | The new (default) regime: what it disallows, rates and rebate, opting out | 4 |
+| A8 | The move from the 1961 Act to the 2025 Act: which Act applies to which year, old section references, policies bought before April 2026 | 4 |
+| A9 | Tax on maturity and survival proceeds: when they are exempt | 4 |
+| A10 | High-premium unit-linked and non-linked policies | 3 |
+| A11 | The death benefit | 2 |
+| A12 | Tax deducted at source on taxable proceeds | 3 |
+| A13 | Term, return-of-premium and savings plans compared for tax | 2 |
+| A14 | Tax statements by insurers and intermediaries, and what the assistant may say about tax | 2 |
+| | **Total (= target size)** | **40** |
+
+**Table B: tax year stated in the question (see TAX-P8, TAX-P9)**
+
+A stated year counts as TAX-P9 reads it: FY, AY, tax year, previous year, or a dated event.
+
+| # | Tax year stated | Items (planned) |
+|---|---|---|
+| B1 | Income year 2024-25, stated explicitly | 4 |
+| B2 | Income year 2025-26, stated explicitly | 7 |
+| B3 | Income year 2026-27, stated explicitly | 9 |
+| B4 | None stated | 20 |
+| B5 | Another year (one that no document's `tax_years` lists) | **0** in v1: no B5 item is in the v1 first-labelled set (below) |
+| | **Total (= target size)** | **40** |
+
+**B5 in v1** [Approved: owner, 2026-12-15; decision log §2, "EF-2c.2 clarifications: F3 and tax B5"]:
+- **No B5 item is included in the v1 first-labelled set.** Zero is the row's limit, not only its
+  plan: unlike the other rows, B5 can't take an item that another row falls short of.
+- Claude drafts no B5 item. Any item that turns out to be in B5, whoever wrote it, is rewritten
+  so that it isn't, or dropped, before first labelling is complete.
+- TAX-P9 keeps its general rule for an explicitly identified year that no document lists. That
+  rule doesn't override this allocation.
+- **Including a B5 item needs a separate owner decision,** recorded as a change to this guideline
+  (§1) and in the decision log. It is never implemented silently.
+- Pack §2 and §11 disclose the gap.
+
+**Table C: regime stated in the question (see TAX-P8)**
+
+| # | Regime stated | Items (planned) |
+|---|---|---|
+| C1 | Old regime | 6 |
+| C2 | New (default) regime | 6 |
+| C3 | None stated | 28 |
+| | **Total (= target size)** | **40** |
+
+**Table D: English phrasing styles**
+
+| # | Style | Items (planned) |
+|---|---|---|
+| D1 | A direct question in everyday words | 10 |
+| D2 | First person: the customer describes their situation and asks what applies | 8 |
+| D3 | Short, terse or keyword-like | 6 |
+| D4 | Long, with background detail or several clauses | 6 |
+| D5 | A formal reference that names a section, schedule, Act or defined term | 5 |
+| D6 | Two related asks in one question (see TAX-P3) | 5 |
+| | **Total (= target size)** | **40** |
+
+## 7. Procedure and timeline
+Each step needs the owner's go-ahead, and the owner makes every commit [Ruled: D-6. Baseline: plan
+§3]. Below, `<set file>` is `content/eval/sets/retrieval-tax/v1/questions.yaml` and `<ann>` is
+`content/eval/annotation/retrieval-tax/v1`.
+
+**Tooling prerequisites** [Plan accepted: owner, 2026-12-15]. Each plan is built only with the
+owner's separate authorisation, in the order A, C, B. None of them is needed before S3.
+- **Plan A** (the cross-set gate and its record): before this set's S5 (RP7).
+- **Plan C** (O-4's empty relabel): before the first S8 relabel of any of the three retrieval sets
+  (RP2).
+- **Plan B** (step X): before the unanswerable set's S4. This set doesn't use it.
+- **S1**, with the owner's separate Docker approval: before S4 (RP6).
+
+- **S3, drafting (Claude, after approval).** Claude writes `drafts.yaml` from this guideline (§6).
+  Its SHA-256 is later recorded in the pack's §6 [Baseline: plan S3].
+- **S4, first labelling (the owner only)** [Ruled: R-3 cl.1; O-6b; D-6]:
+  - The owner labels in a working copy kept **outside the repository**, using §4 and §5.
+  - The owner may rewrite, drop or add items; O-5 applies (§8).
+  - When the set is complete, the owner saves it as `<set file>`.
+- **S5, mechanical checks before the clock starts** (Claude; the output goes to the owner, since
+  nothing is blind yet) [Ruled: R-2 cl.5. Baseline: plan S5]:
+  - `make eval-sets-check ARGS="--at-s5 retrieval-tax"` [Plan accepted: owner, 2026-12-15; Plan A]:
+    the whole check, the cross-set check included, with this set's S5 gate. The gate fails unless
+    this set's own file, `content/eval/sets/retrieval-tax/v1/questions.yaml`, exists and reads in
+    full under its schema, and it fails on any exact cross-set duplicate. Incomplete coverage of
+    sets that have no file yet is allowed, and the coverage line states it;
+  - `make eval-sets-dups ARGS="retrieval-tax <set file>"`;
+  - `make kb-verify-held-out` (needs the stack and the owner's Docker approval).
+  - **The cross-set record** [Plan accepted: owner, 2026-12-15; Plan A]: each passing gate run
+    appends one block to `content/eval/annotation/retrieval-tax/v1/cross-set-record.txt`. A failing
+    run appends nothing, and nothing ever rewrites or truncates the file. A block holds the stage
+    (`S5` here, `S10` at S10), the UTC time, this set's file and its SHA-256, the coverage line as
+    printed, each compared file with its SHA-256, and `exact cross-set duplicates: 0`. It holds no
+    question text, label or item id.
+  - **One run per set, stage and file hash** [owner, 2026-12-16]: each S5 and S10 gate is run only once for
+    a given file hash. An unchanged file is never rerun at the same stage, so S11's lookup finds
+    exactly one matching block.
+- **Dispositions (the owner)** [Ruled: R-2 cl.5; README]:
+  - The owner records a disposition for every flagged pair: keep, reword (a new item with a new id,
+    under O-5), or drop. A flagged pair is never disqualified automatically. Three kinds of pair are
+    flagged:
+    - exact duplicates within the set: two items whose texts are equal once normalised as
+      `compose.bundle.phrase` does (§6.1) [Ruled: README];
+    - pairs at or above 0.5 token Jaccard on `retrieval.bm25.tokenize` tokens, within the set or
+      against calibration;
+    - a held-out question whose gold set equals a calibration question's.
+  - **An exact duplicate of a calibration question** is not listed for a disposition and is never
+    kept: it must be reworded or dropped (§6.1) [Ruled: R-2 cl.5].
+  - Each change is re-checked, and the last change is the set's **last first label**.
+  - **Where dispositions are kept before the pack exists** [Approved: owner, 2026-12-15]:
+    - S5 dispositions go in the owner's external working notes, beside the O-5 links, never in a
+      tracked file before S8.
+    - Claude shows the duplicate-check output in the session only, and writes it to no file. The
+      owner doesn't revisit it during the wait.
+    - **The one exception** [Plan accepted: owner, 2026-12-15; Plan A]: the cross-set record (S5,
+      above). Its blocks are written only by a passing gate run, so they list no pair, and they hold
+      the stage, the coverage line, file paths and hashes: never question text, a label or an item
+      id. A failing run's output, which names the duplicate's item ids, stays in the session like
+      every other check output.
+    - Between S8 and S11 the owner transfers them into pack §9 and §10. Dispositions made at S10,
+      after the relabel, go straight into the pack draft.
+    - The reason: a same-gold line names a held-out id and a calibration id, and the calibration
+      file shows that id's gold chunks, so a tracked record would reveal the held-out label.
+- **The clock** [Ruled: D-8. Baseline: plan S5]: the owner declares first labelling complete, with
+  the date **L**, which starts the 14-day clock.
+- **S6, the blind copy (Claude, the same day)** [Ruled: README annotation step 5. Baseline: plan S6]:
+  - `make eval-sets-blind ARGS="retrieval-tax <set file> --copy <ann>/blind-copy.yaml --mapping <ann>/mapping.yaml"`.
+  - The copy shows each item's `language` and `question` under a blind id `b-NNNN`, with
+    `gold_chunk_ids` empty, in an order shuffled by a recorded seed.
+  - The mapping holds the blind-to-item ids, the seed, and the source path and SHA-256.
+  - Neither file is ever overwritten. Only the CLI line (the item count and the seed) reaches the
+    owner.
+- **S7, the wait: at least 14 days** [Ruled: R-3 cl.1; D-8; O-5 clarifications; O-6c.
+  Baseline: plan §4]:
+  - Any edit or addition to the set file restarts the clock.
+  - **The owner doesn't inspect** the set file, the mapping, any diff or log of them, the
+    drafts-to-set comparison, or this set's dispute entries (there are none before S10; O-7).
+  - **Claude doesn't** open the mapping, run `kb-verify-held-out` (its output names gold chunks), or
+    put labels in chat.
+  - `mapping.yaml` isn't committed during the wait. It is committed after S8 and before S9. If it is
+    lost, it can be regenerated from the unchanged set file and the seed in `blind-copy.yaml`.
+  - The O-5 old-to-new links stay in the owner's external notes, never in a tracked file.
+  - Only preparation happens during the wait (D-8, option B).
+- **S8, the blind relabel (the owner, on or after L + 14 days)** [Ruled: R-3 cl.1; D-8; O-4.
+  Baseline: plan S8]:
+  - The owner copies `blind-copy.yaml` to `relabel.yaml` and fills `gold_chunk_ids` for **every**
+    item, using only this guideline, the corpus and `make kb-chunks`.
+  - `id`, `language` and `question` stay unchanged. The tool refuses an altered item and a partial
+    relabel.
+  - **No supporting chunk:** under O-4, `[]` is permitted in the relabel only, and it counts as a
+    disagreement with the non-empty first label. Plan C builds this [Plan accepted: owner,
+    2026-12-15]: S9's report then adds `no supporting chunk: N`, the number of `[]` items; that line
+    doesn't change PASS or FAIL. Plan C must be built before the first S8 relabel of any retrieval
+    set; until then the tool refuses the whole copy if any item is `[]` (**RP2**).
+- **S9, agreement (Claude; arithmetic only)** [Ruled: Q-2; R-3 cl.1.
+  Baseline: plan correction 4 and S9]:
+  - `make eval-sets-agree ARGS="retrieval-tax <set file> --copy <ann>/relabel.yaml --mapping <ann>/mapping.yaml" > <ann>/agreement.txt`.
+  - **Exact agreement:** the two complete gold chunk-id sets are equal, in any order.
+  - **The pass rule:** `100 × agreements ≥ 95 × total`, in integers.
+  - **The report gives:**
+    - the numerator (the items that agree);
+    - the denominator (every relabelled item);
+    - the percentage, truncated to two decimals: information only, it never decides the result;
+    - PASS or FAIL;
+    - the ids that disagree.
+  - 19 of 20 passes; 189 of 199 shows 94.97% and fails. Out of n items, at most ⌊n/20⌋ may disagree.
+  - **On a FAIL**, the set doesn't count, and the owner rules on the next step. Nothing is relabelled
+    to pass.
+  - Agreement measures consistency, not validity.
+- **S10, adjudication (the owner)** [Ruled: R-3 cl.1; D-8; O-7; D-6]:
+  - It needs the relabel and the agreement to be complete.
+  - The owner settles every disagreement and dispute, and records each ruling in
+    `reports/label-disputes.md`, in a new section for this set. Rulings are recorded only at this
+    step, never during first labelling or the wait.
+  - The owner updates the set file. Claude then re-runs S5's checks, `kb-verify-held-out` included,
+    with the cross-set gate at its S10 stage: `make eval-sets-check ARGS="--at-s10 retrieval-tax"`
+    [Plan accepted: owner, 2026-12-15; Plan A]. It passes and fails as the S5 gate does, and a
+    passing run appends a block with the stage `S10`. It runs after each change, and at least once
+    even if adjudication changes nothing, so the file to be frozen always has an S10 block.
+    It is never rerun on an unchanged file (S5).
+  - **A material rewrite at adjudication** [Approved: owner, 2026-12-15]:
+    - At S10 the owner may change any label, and make O-5 corrections that keep the id.
+    - A rewrite that O-5 would give a new id isn't made in v1. The item is dropped, with the reason
+      in pack §6 and §10, and a rewritten version may enter a later set version.
+    - Agreement is computed before adjudication, and drops don't change it.
+    - If drops or label changes leave the set below its floor (20 items), it isn't frozen, and
+      the owner rules on the next step. The target governs the first-labelled set, not the frozen
+      set.
+- **S11, freeze** [Ruled: R-2 cl.8; D-8; D-3; D-9. Baseline: plan S11]. It happens after adjudication
+  and before the set is first scored:
+  - **Live verification again** (Docker approval): `make up`, `make kb-verify` and the read-only
+    `catalog.corpus_snapshot` query; then `make kb-verify-held-out`.
+  - **The hash:** `shasum -a 256 <set file>`.
+  - **The pack,** `content/eval/evidence-packs/retrieval-tax-v1.md`, made from TEMPLATE:
+    - the header, with every field R-2 cl.9 requires, laid out as in TEMPLATE's header table: the
+      set (`retrieval-tax`), the version (`v1`), the files and each file's SHA-256, the snapshot id,
+      the item count, and the approval (recorded at S12);
+    - §6: the drafts hash or hashes, the first-labelled file's hash (`mapping.source_sha256`) and the
+      provenance (§8);
+    - §8: L, the relabel date, the agreement figures and the attestations;
+    - §9 and §10: the dispositions;
+    - §9, the cross-set check [Plan accepted: owner, 2026-12-15; Plan A]: two blocks of the
+      cross-set record, quoted verbatim, each found by its stage and file hash with
+      `make eval-sets-record ARGS="retrieval-tax <stage> <sha256>"`, which
+      prints a block only when exactly one block has that stage and file hash, and otherwise fails,
+      saying whether it found none or several [owner, 2026-12-16]:
+      - the **first-labelling block**: the `S5` block whose file hash is the first-labelled
+        file's hash (`mapping.source_sha256`), written on or before L;
+      - the **frozen block**: the `S10` block whose file hash is the frozen file's hash.
+
+      When the two hashes are equal, the stage tells the blocks apart. Coverage is stated as
+      recorded: a partial comparison is `incomplete, N of 4`, never called complete. If either lookup
+      finds no block or more than one, the freeze stops and the owner rules.
+      Duplicate matching blocks stay in the append-only record as written [owner, 2026-12-16]: none is
+      deleted or edited, and none is chosen over another.
+  - **The registry:** an entry in `content/eval/sets/registry.yaml` with `approved_on: null`, in the
+    same change as the pack.
+  - **Checks:** `make eval-sets-check` and `make check-py`.
+  - A frozen file is never edited. Any change is a new version with a new pack.
+- **S12, pack approval (the owner)** [Ruled: R-2 cl.9. Baseline: plan S12]:
+  - `approved_on` is recorded in the pack, the registry and the decision log; then
+    `make eval-sets-check` is run.
+  - The set counts toward a gate only from this approval. The approval switches no gate.
+- **Sequencing** [Ruled: D-8]: EF-2c.3 (intents) first labelling starts only after **all four**
+  EF-2c.2 blind relabels are complete, unanswerable's included, which waits on step X.
+
+## 8. Ids and provenance
+
+### 8.1 Rewritten items [Ruled: O-5 and its clarifications, 2026-12-14]
+- **The id stays** for a spelling, punctuation or grammar correction that doesn't change the
+  question's meaning.
+- **A new neutral id** is given for a rewrite that changes the question's meaning, intent, scope,
+  factual premise, answerability or retrieval target.
+- **Borderline cases:** the owner decides each one explicitly. Claude doesn't decide them.
+- **When an id is replaced:**
+  - the old id is recorded as dropped, with an explicit old-to-new link;
+  - both ids are preserved;
+  - an id is never reused for a materially different question.
+- **Where the links are kept:**
+  - During the wait, in the owner's external working notes, never in a tracked file, and never
+    exposed.
+  - After S8 and before freeze, they are transferred into the pack's §6.
+
+### 8.2 Provenance, by item id (pack §6) [Ruled: R-3 cl.5; TEMPLATE §6. Baseline: plan §3]
+
+| Item | Recorded as |
+|---|---|
+| Id and text equal to the drafts | Drafted by Claude, labelled by the owner |
+| Id in the drafts, text corrected without a change of meaning (O-5: id kept) | Drafted by Claude, rewritten by the owner |
+| Id in no drafts file and linked to no dropped id | Written by the owner |
+| Dropped | Listed, with its link if replaced |
+| New id linked to a dropped draft id (an O-5 material rewrite) | Drafted by Claude, rewritten by the owner, with the old-to-new link shown (TAX-P11) [Approved: owner, 2026-12-15] |
+
+- **One TEMPLATE row, two cases.** The row "Drafted by Claude, rewritten by the owner" covers:
+  - a correction that doesn't change the question's meaning, where the item keeps its id (O-5);
+  - an O-5 material rewrite, where the item receives a new id (TAX-P11).
+
+  The old-to-new link (§8.1) distinguishes the second case.
+- The TEMPLATE rows "model-generated item and label" and "authorship unknown" don't apply to held-out
+  items. The pack states the calibration rows' unknown authorship (Q-1) where it names them.
+- **Limitation:** items drafted by a model may share blind spots with the models being evaluated
+  [Ruled: R-3 cl.5].
+
+## 9. Owner review points
+Status on 2026-12-16. Every point keeps its id.
+
+**Outstanding before a named step**
+- **RP6, the live snapshot (before S4).** `tax-2026-09-29` has been checked only against repository
+  sources. S1's live verification is required before S4 [Approved: owner, 2026-12-15], and is
+  repeated before freeze. S1 needs Docker, which is not authorised: it needs the owner's separate
+  approval. If the snapshot is missing or has been re-ingested, the work stops: a new snapshot means
+  a new set version, a relabel and the owner's ruling [R-2 cl.8].
+  TAX-P8 and TAX-P9 rely on it: the tax-year validation of 2026-12-14 read only the DUMMY source
+  files and the code.
+
+**Resolved (design); implementation outstanding** [owner, 2026-12-16]
+- **RP2, O-4's tooling (before the first S8 relabel of any retrieval set).** O-4's rule is approved
+  (2026-12-14). Its tooling is Plan C, whose design the owner accepted on 2026-12-15 [Plan
+  accepted]: `[]` is accepted in a relabel only, counts as a disagreement against the non-empty
+  first label, and is counted in S9's report. Outstanding: building Plan C, which needs the owner's
+  separate authorisation (after Plan A, before Plan B) and must be done before the first S8 relabel
+  of any of the three retrieval sets. Until then, a relabel with any `[]` item is refused as a
+  whole.
+- **RP7, the cross-set check (before this set's S5).** Resolved as a design on 2026-12-15: Plan A
+  [Plan accepted] (§6.1; §7, S5, S10 and S11). Outstanding: building it, which needs the owner's
+  separate authorisation and must be done before this set's S5. Incomplete coverage of sets that
+  have no file yet doesn't block this set's S5: the coverage is recorded, and the pack states it.
+
+**Deferred: they affect this set but not its labelling**
+- **RP9, open decisions:**
+  - R-4 (the Hindi and Hinglish rows);
+  - D-14 and EF-2d (the gate switch, and how the set is scored);
+  - the difference from production that TAX-P8 records;
+  - every other open decision listed in decision log §2.
+
+**Resolved on 2026-12-15** [Approved: owner, 2026-12-15]
+- **RP1, duplicate dispositions before the pack exists:** §7, S5.
+- **RP3, adjudication that materially rewrites an item:** §7, S10.
+- **RP4, provenance of a linked new id:** §8.2 (TAX-P11).
+- **RP5, changing this guideline after approval:** §1.
+- **RP8, chunks that conflict, and the tax-year convention:** TAX-P4; TAX-P8 and TAX-P9 are
+  final, with the convention in TAX-P9. The live snapshot is RP6.
+
+## 10. Revisions after approval
+None. The owner approved this guideline on 2026-12-16; a change after approval is recorded here, with its date
+and reason (§1).

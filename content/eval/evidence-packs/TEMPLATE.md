@@ -10,7 +10,7 @@ once it is approved; a change is a new set version with a new pack. -->
 | Version | v<N> (supersedes: <previous pack, or none>) |
 | Role | <calibration; held-out evaluation; or evaluation rows, exposed (never "held-out")> |
 | Files and SHA-256 | `<path>`: `<sha256 of the file's bytes>` (one line per file) |
-| Corpus snapshot ids | <the snapshot the gold ids were read from; or not applicable> |
+| Corpus snapshot ids | <the snapshot the gold ids were read from; for unanswerable, the collection-to-snapshot-id mapping, equal to the set version's entry in `content/eval/snapshot-approvals.yaml`; or not applicable> |
 | Item count | <English items; per collection, slot, intent or category where it applies> |
 | Frozen on | <date, after adjudication and before the first scoring> |
 | Approval | <the owner's approval and date; also recorded in the decision log> |
@@ -82,6 +82,13 @@ A set counts toward a gate only from the approval above.
 ## 9. Duplicates
 - Exact and near duplicates within the set (0.5 token Jaccard on `retrieval.bm25.tokenize`), each
   pair with its disposition: keep, reword (a new item), or drop.
+- **The four v1 retrieval and unanswerable held-out sets: the cross-set exact-duplicate check.** Two
+  blocks of `content/eval/annotation/<set>/v1/cross-set-record.txt`, quoted verbatim: the one `S5`
+  block whose file hash is the first-labelled file's hash, and the one `S10` block whose file hash
+  is the frozen file's hash. When the two hashes are equal, the stage tells the blocks apart. State
+  the coverage as recorded: a partial comparison is "incomplete, N of 4", never complete. Each gate runs
+  once per set, stage and file hash. Duplicate matching blocks stop the freeze for the owner's
+  ruling, and stay in the record as written: none is deleted, edited or chosen.
 
 ## 10. Leakage
 - **Retrieval and unanswerable:**
