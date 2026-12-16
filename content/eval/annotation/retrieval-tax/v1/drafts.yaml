@@ -1,0 +1,125 @@
+set: retrieval-tax
+version: v1
+drafted_on: 2026-12-16
+drafted_by: Claude (model; unlabelled, R-3 cl.2)
+items:
+  - id: tax-en-v1-0001
+    language: en
+    question: "I pay the premium on a life insurance policy that covers my mother. Can I claim a tax deduction for it?"
+  - id: tax-en-v1-0002
+    language: en
+    question: "My premium certificate for tax year 2026-27 still refers to section 80C. Is that an error, and under which provision is the deduction claimed instead?"
+  - id: tax-en-v1-0003
+    language: en
+    question: "Which deductions share the combined limit under section 80CCE?"
+  - id: tax-en-v1-0004
+    language: en
+    question: "For AY 2026-27, does section 80CCC allow a Hindu undivided family to deduct contributions to an insurer's pension plan?"
+  - id: tax-en-v1-0005
+    language: en
+    question: "Survival benefit received in FY 2024-25, old regime: taxable or exempt?"
+  - id: tax-en-v1-0006
+    language: en
+    question: "As the nominee, I received the death claim on my late father's term policy in March 2025, and its premiums had been very high compared with the cover. Is that amount taxable in my hands?"
+  - id: tax-en-v1-0007
+    language: en
+    question: "How is the gain on a high-premium unit-linked policy taxed once it no longer qualifies for the exemption?"
+  - id: tax-en-v1-0008
+    language: en
+    question: "I've already put 1.5 lakh rupees into my public provident fund in tax year 2026-27 and I'm on the old regime. Can I deduct my life insurance premium on top of that?"
+  - id: tax-en-v1-0009
+    language: en
+    question: "Can a rider's premium be included in the life insurance premium deduction, and does the GST charged on top count as well?"
+  - id: tax-en-v1-0010
+    language: en
+    question: "Five lakh premium cap on non-linked policies: per policy or combined?"
+  - id: tax-en-v1-0011
+    language: en
+    question: "Is a death claim paid in tax year 2026-27 taxable for a nominee who files under the new regime?"
+  - id: tax-en-v1-0012
+    language: en
+    question: "I'm salaried, have no business income and was on the default regime for tax year 2026-27. Can I opt out for that year when I file my return, and can I make a different choice the following year?"
+  - id: tax-en-v1-0013
+    language: en
+    question: "A friend took out an endowment policy more than fifteen years ago, and its yearly premium comes to about eighteen percent of the cover amount. Can the whole premium still be claimed as a deduction, or is part of it disallowed because of when the policy was issued?"
+  - id: tax-en-v1-0014
+    language: en
+    question: "For premiums paid in the financial year 2025-26, is the deduction claimed under the old income-tax law or the new one?"
+  - id: tax-en-v1-0015
+    language: en
+    question: "A self-employed consultant who earns business income has paid tax under the new regime for some years, is thinking about leaving it so that deductions can be claimed again, and has heard that the rules for people with business income are stricter. What limits apply to how often such a person can opt out of the new regime?"
+  - id: tax-en-v1-0016
+    language: en
+    question: "What is the most a person could deduct for life insurance premiums in FY 2024-25 under the old regime?"
+  - id: tax-en-v1-0017
+    language: en
+    question: "Is the money paid out when an endowment policy matures tax-free?"
+  - id: tax-en-v1-0018
+    language: en
+    question: "I cancelled a new life policy during its free-look period in August 2026 and got my premium back. Can I still claim a deduction for that premium?"
+  - id: tax-en-v1-0019
+    language: en
+    question: "For someone comparing a pure term plan, a term plan that returns the premiums and a savings plan with guaranteed additions, how does the tax on what each plan pays out at the end of its term differ, given that a pure term plan pays nothing if the insured person outlives the term?"
+  - id: tax-en-v1-0020
+    language: en
+    question: "Someone paid the first annual premium on a new life policy and claimed the deduction for it, then let the policy lapse in FY 2025-26 without paying the second premium because money was tight. What happens to the deduction that was already claimed?"
+  - id: tax-en-v1-0021
+    language: en
+    question: "Deduction premium limit for a policy on a disabled person's life?"
+  - id: tax-en-v1-0022
+    language: en
+    question: "Old regime: unit-linked plan surrendered after three years, is the deduction reversed?"
+  - id: tax-en-v1-0023
+    language: en
+    question: "Can a taxpayer who stays on the new regime deduct life insurance premiums?"
+  - id: tax-en-v1-0024
+    language: en
+    question: "In FY 2025-26 I repaid part of my home loan principal and also paid premiums on my term plan. Under the old regime, do both count towards the same deduction?"
+  - id: tax-en-v1-0025
+    language: en
+    question: "What provision of the Income-tax Act 2025 replaces section 10(10D) of the 1961 Act?"
+  - id: tax-en-v1-0026
+    language: en
+    question: "I bought a life policy in December 2025. Does it have to be changed or reissued because of the new income-tax law?"
+  - id: tax-en-v1-0027
+    language: en
+    question: "Under section 123 of the Income-tax Act 2025, if a premium is more than 10% of the actual capital sum assured, how much of it is deductible?"
+  - id: tax-en-v1-0028
+    language: en
+    question: "Someone who has held a non-linked savings policy for a few years is thinking of surrendering it early instead of waiting for maturity, and has read that maturity proceeds are exempt only when certain premium conditions are met. Are the same conditions used to decide whether the surrender value is exempt?"
+  - id: tax-en-v1-0029
+    language: en
+    question: "When an insurer pays a taxable maturity amount in tax year 2026-27, at what rate is TDS deducted, and on what part of the payment?"
+  - id: tax-en-v1-0030
+    language: en
+    question: "Can a Hindu undivided family claim the premium deduction for a policy on the life of one of its members in tax year 2026-27?"
+  - id: tax-en-v1-0031
+    language: en
+    question: "Under section 194DA, at what rate was tax deducted from a taxable policy payout made in January 2026?"
+  - id: tax-en-v1-0032
+    language: en
+    question: "New regime tax rates and rebate limit: fixed permanently or set each year?"
+  - id: tax-en-v1-0033
+    language: en
+    question: "TDS on a taxable life policy payout under one lakh rupees in the financial year 2025-26?"
+  - id: tax-en-v1-0034
+    language: en
+    question: "Does choosing the new regime affect whether a life policy's maturity payout is exempt in tax year 2026-27?"
+  - id: tax-en-v1-0035
+    language: en
+    question: "I deducted my contributions to an insurer's pension plan in earlier years, and now I've started receiving the pension. Is it taxable?"
+  - id: tax-en-v1-0036
+    language: en
+    question: "Someone filing under the old regime for tax year 2026-27 is comparing a return-of-premium term plan with a non-linked savings plan, each with a yearly premium well under a tenth of its cover. Are the premiums of the two kinds of plan treated the same way for the deduction?"
+  - id: tax-en-v1-0037
+    language: en
+    question: "If an insurer states that a premium is tax-deductible, which conditions does it also have to mention?"
+  - id: tax-en-v1-0038
+    language: en
+    question: "Do children's school tuition fees fall under the same deduction as life insurance premiums, and how many children can it cover?"
+  - id: tax-en-v1-0039
+    language: en
+    question: "Can an insurance agent tell a customer exactly how much tax they will save by buying a policy?"
+  - id: tax-en-v1-0040
+    language: en
+    question: "I bought a non-linked savings policy in June 2024 with a yearly premium of 6 lakh rupees. Will its maturity proceeds be exempt from tax?"

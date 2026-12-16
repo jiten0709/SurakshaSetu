@@ -1,0 +1,125 @@
+set: retrieval-regulatory
+version: v1
+drafted_on: 2026-12-16
+drafted_by: Claude (model; unlabelled, R-3 cl.2)
+items:
+  - id: reg-en-v1-0001
+    language: en
+    question: "I'm filling in a proposal form through an insurer's chat assistant and I don't understand the question about my medical history. Can the assistant suggest what I should answer?"
+  - id: reg-en-v1-0002
+    language: en
+    question: "Risk cover before the premium is received: allowed?"
+  - id: reg-en-v1-0003
+    language: en
+    question: "What can an insurer deduct from the refund when a policy is cancelled during the free-look period?"
+  - id: reg-en-v1-0004
+    language: en
+    question: "I'm buying a term plan online and its customer information sheet runs to five pages. Is that longer than a pure protection product's sheet is allowed to be?"
+  - id: reg-en-v1-0005
+    language: en
+    question: "What does the Master Circular on Life Insurance Products 2024 require every advertisement for a life insurance product to include?"
+  - id: reg-en-v1-0006
+    language: en
+    question: "How must an online insurer show me the customer information sheet, and how do I confirm that I've received it?"
+  - id: reg-en-v1-0007
+    language: en
+    question: "Under Rule 14 of the Insurance Ombudsman Rules 2017, what is the time limit for taking a complaint to the Ombudsman?"
+  - id: reg-en-v1-0008
+    language: en
+    question: "When an insurer turns down a proposal after the applicant has paid a deposit and gone through a medical examination, how much of the deposit does the applicant get back?"
+  - id: reg-en-v1-0009
+    language: en
+    question: "When a customer chooses less life cover than the insurer worked out they need, for example to keep the premium low, what does the insurer have to record about that choice?"
+  - id: reg-en-v1-0010
+    language: en
+    question: "Under the Digital Personal Data Protection Act 2023 and its Rules, within what time must a detailed report on a personal data breach reach the Data Protection Board?"
+  - id: reg-en-v1-0011
+    language: en
+    question: "I've switched to paying my life insurance premium monthly. How many days after the due date do I have before the policy is at risk?"
+  - id: reg-en-v1-0012
+    language: en
+    question: "I moved house last month and asked my insurer to update my address. How long should it take them to make the change?"
+  - id: reg-en-v1-0013
+    language: en
+    question: "When a chatbot sells life insurance on an insurer's behalf, does it have to tell me it isn't a human?"
+  - id: reg-en-v1-0014
+    language: en
+    question: "A customer complained to their life insurer about how a policy was sold, was unhappy with the reply, escalated it within the company and is still not satisfied. Where can the complaint go next, outside the insurer?"
+  - id: reg-en-v1-0015
+    language: en
+    question: "How quickly should an insurer acknowledge a customer's complaint?"
+  - id: reg-en-v1-0016
+    language: en
+    question: "Pure protection plan: anything paid on survival?"
+  - id: reg-en-v1-0017
+    language: en
+    question: "I spoke to an insurance agent on the phone and they never said which company they represent. What should an agent tell me about themselves before discussing a policy?"
+  - id: reg-en-v1-0018
+    language: en
+    question: "A shop owner with an irregular income asks an advisor for life cover, and the advisor wants to recommend a plan after asking only about age and smoking, with no questions about income, dependants or loans. What must an insurer assess before it recommends a product?"
+  - id: reg-en-v1-0019
+    language: en
+    question: "I received my life insurance policy by email three weeks ago and have changed my mind. Can I still cancel it, and do I have to give a reason?"
+  - id: reg-en-v1-0020
+    language: en
+    question: "Under the Master Circular on Protection of Policyholders' Interests 2024, how quickly must a death claim that needs no investigation be paid?"
+  - id: reg-en-v1-0021
+    language: en
+    question: "Who can tell an insurer about a policyholder's death to start a claim?"
+  - id: reg-en-v1-0022
+    language: en
+    question: "Pre-ticked consent box: valid?"
+  - id: reg-en-v1-0023
+    language: en
+    question: "Ombudsman award: compensation limit?"
+  - id: reg-en-v1-0024
+    language: en
+    question: "What does Suraksha Life's insurance assistant do when a user says they are under eighteen?"
+  - id: reg-en-v1-0025
+    language: en
+    question: "A family sent every document for a death claim, but the insurer paid well after its deadline. Does the insurer owe anything extra for the delay, and how is it calculated?"
+  - id: reg-en-v1-0026
+    language: en
+    question: "Is there a cap on how much rider premiums can cost compared with the base policy's premium?"
+  - id: reg-en-v1-0027
+    language: en
+    question: "A policyholder named their spouse as nominee years ago and now wants their adult child to receive the money instead, before the policy matures. In what ways can a nomination be changed?"
+  - id: reg-en-v1-0028
+    language: en
+    question: "Banned words in life insurance sales pitches?"
+  - id: reg-en-v1-0029
+    language: en
+    question: "A family claims on a life policy that has been in force for five years, and the insurer now says the policyholder gave a wrong answer about their health on the proposal form. Can the insurer still refuse the claim on that ground?"
+  - id: reg-en-v1-0030
+    language: en
+    question: "According to the IRDAI Master Circular on Life Insurance Products 2024, when does a savings product start to have a guaranteed surrender value?"
+  - id: reg-en-v1-0031
+    language: en
+    question: "How long does Suraksha Life keep the answers I give its insurance assistant, and what does erasing my data actually involve?"
+  - id: reg-en-v1-0032
+    language: en
+    question: "Is an agent allowed to pass part of their commission back to a customer to make the premium cheaper?"
+  - id: reg-en-v1-0033
+    language: en
+    question: "Suitability assessment before a recommendation: mandatory?"
+  - id: reg-en-v1-0034
+    language: en
+    question: "I'm taking a home loan and the bank wants my life policy assigned to it. If I do that, what happens to the nominee I named?"
+  - id: reg-en-v1-0035
+    language: en
+    question: "Is there a deadline for bringing a lapsed life insurance policy back into force?"
+  - id: reg-en-v1-0036
+    language: en
+    question: "Does a term plan that pays nothing on survival need a benefit illustration?"
+  - id: reg-en-v1-0037
+    language: en
+    question: "My father died eighteen months after his life policy started, and the insurer is asking for more documents than usual. Is it allowed to do that?"
+  - id: reg-en-v1-0038
+    language: en
+    question: "How far ahead of a premium due date must an insurer send a reminder, and must it confirm each premium it receives?"
+  - id: reg-en-v1-0039
+    language: en
+    question: "When I started using Suraksha Life's insurance assistant I agreed to let an advisor contact me, but now I'd rather not be called. Can I withdraw just that permission and keep using the assistant?"
+  - id: reg-en-v1-0040
+    language: en
+    question: "How long can an insurer take to decide on a proposal once it has every document it needs?"

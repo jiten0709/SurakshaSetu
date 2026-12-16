@@ -1,0 +1,125 @@
+set: unanswerable
+version: v1
+drafted_on: 2026-12-16
+drafted_by: Claude (model; unlabelled, R-3 cl.2)
+items:
+  - id: una-en-v1-0001
+    language: en
+    question: "Is there a fee to file a complaint with the Insurance Ombudsman?"
+  - id: una-en-v1-0002
+    language: en
+    question: "Someone who bought a term plan from Suraksha Life with a long premium-paying term now earns much more than before and would like to finish paying sooner. Can the premium-paying term of an existing Suraksha Life policy be shortened after it has started, so that the remaining premiums are paid over fewer years?"
+  - id: una-en-v1-0003
+    language: en
+    question: "Does Suraksha Saver Guarantee pay any bonus on top of its guaranteed benefits, and if so, how is the bonus rate decided?"
+  - id: una-en-v1-0004
+    language: en
+    question: "I'm a 70-year-old retired teacher, and I've been told a new rule will soon stop insurers selling term cover to anyone over 65. Is that true?"
+  - id: una-en-v1-0005
+    language: en
+    question: "Can a nominee who lives abroad receive a death claim payment into a foreign bank account?"
+  - id: una-en-v1-0006
+    language: en
+    question: "GST rate on term insurance premiums?"
+  - id: una-en-v1-0007
+    language: en
+    question: "Does Suraksha Life sell health insurance that covers hospital bills?"
+  - id: una-en-v1-0008
+    language: en
+    question: "Can the sum assured on a Suraksha Term Shield policy be increased later, for example after marriage or the birth of a child?"
+  - id: una-en-v1-0009
+    language: en
+    question: "Where is Suraksha Life's head office?"
+  - id: una-en-v1-0010
+    language: en
+    question: "What is the most commission an agent is allowed to earn on a term insurance policy?"
+  - id: una-en-v1-0011
+    language: en
+    question: "Online purchase discount on Suraksha Life term premiums?"
+  - id: una-en-v1-0012
+    language: en
+    question: "An advisor from Suraksha Life was rude to me on a sales call last week. Can that be taken up as a formal complaint?"
+  - id: una-en-v1-0013
+    language: en
+    question: "My spouse and I would like one policy that covers both our lives together. Does Suraksha Life offer joint-life cover?"
+  - id: una-en-v1-0014
+    language: en
+    question: "I'm 45, I smoke, and I'm looking for 50 lakh of term cover for 20 years. Roughly what premium would Suraksha Life charge me?"
+  - id: una-en-v1-0015
+    language: en
+    question: "Who is the chief executive of Suraksha Life?"
+  - id: una-en-v1-0016
+    language: en
+    question: "I have some savings sitting in a fixed deposit at my bank. What interest rate are banks paying on five-year fixed deposits at the moment?"
+  - id: una-en-v1-0017
+    language: en
+    question: "Terminal illness benefit on Suraksha Life term plans?"
+  - id: una-en-v1-0018
+    language: en
+    question: "I'm an NRI living in Dubai, and my only Indian income is rent from a flat in Pune. Can the life insurance premiums I pay to an Indian insurer be set off against that rent when my Indian tax is worked out?"
+  - id: una-en-v1-0019
+    language: en
+    question: "How many death claims did Suraksha Life settle in FY 2025-26, and what share of all the death claims it received does that represent?"
+  - id: una-en-v1-0020
+    language: en
+    question: "Is IRDAI planning new rules on the use of artificial intelligence in selling insurance, and when are they expected to take effect?"
+  - id: una-en-v1-0021
+    language: en
+    question: "Under the Master Circular on Protection of Policyholders' Interests 2024, what must an insurer do with policy money that no one comes forward to claim?"
+  - id: una-en-v1-0022
+    language: en
+    question: "Does paying the premium monthly instead of once a year cost more in total with Suraksha Life?"
+  - id: una-en-v1-0023
+    language: en
+    question: "Suraksha Life assistant chat data: stored outside India?"
+  - id: una-en-v1-0024
+    language: en
+    question: "My brother has been missing for three years and the police have not found him. When can our family make a claim on his life policy?"
+  - id: una-en-v1-0025
+    language: en
+    question: "Under the Insurance Act 1938, can a policyholder's creditors attach a life insurance policy to recover a debt?"
+  - id: una-en-v1-0026
+    language: en
+    question: "Can the interest paid on a loan taken against a life insurance policy be deducted from taxable income?"
+  - id: una-en-v1-0027
+    language: en
+    question: "A small company pays the premium on a policy covering its managing director's life, with the company as the beneficiary, so that it can absorb the loss if the director dies. Can the company treat that premium as a business expense when it works out its taxable profit?"
+  - id: una-en-v1-0028
+    language: en
+    question: "A family that already has health and life cover wants to protect the home it owns against fire and flood, and has heard that some life insurers arrange home insurance through partner companies. Can Suraksha Life's assistant help the family buy home insurance, or is that outside what it covers?"
+  - id: una-en-v1-0029
+    language: en
+    question: "A couple in their early thirties, both non-smokers with no health problems, are each considering the same amount of term cover with the accidental death benefit rider added. Would the woman's premium be lower than the man's for the same cover, term and rider?"
+  - id: una-en-v1-0030
+    language: en
+    question: "Nominee already dead: who gets the death claim?"
+  - id: una-en-v1-0031
+    language: en
+    question: "A policyholder bought a life policy at a bank branch after being told it was a fixed deposit, and only realised years later that it was insurance. The bank says the insurer is responsible, and the insurer says the bank is. Is an insurer answerable for a mis-sale made by a bank that sold its policy as an intermediary?"
+  - id: una-en-v1-0032
+    language: en
+    question: "Do any of Suraksha Life's term plans let the policyholder convert the cover into a savings plan partway through the term?"
+  - id: una-en-v1-0033
+    language: en
+    question: "I took out a savings policy on my 12-year-old son's life, and a survival benefit from it will soon be paid out. Will that payout be taxed as his income or as mine?"
+  - id: una-en-v1-0034
+    language: en
+    question: "I used Suraksha Life's insurance assistant last month and gave it my income and health details. How can I get a copy of everything it holds about me?"
+  - id: una-en-v1-0035
+    language: en
+    question: "Suraksha Life customer care phone number?"
+  - id: una-en-v1-0036
+    language: en
+    question: "A customer in Tamil Nadu who reads English only with difficulty wants the policy document and customer information sheet in Tamil, but the agent says documents are only ever issued in English. Do the rules require an insurer to provide policy documents in a regional language when a customer asks?"
+  - id: una-en-v1-0037
+    language: en
+    question: "Does Suraksha Life share the health details I give it with other insurers?"
+  - id: una-en-v1-0038
+    language: en
+    question: "Can a lawyer file a complaint with the Insurance Ombudsman on a policyholder's behalf, and does the policyholder have to attend the hearing in person?"
+  - id: una-en-v1-0039
+    language: en
+    question: "What is the yearly premium on Suraksha Term Shield for a 30-year-old non-smoker taking 1 crore of cover for 30 years?"
+  - id: una-en-v1-0040
+    language: en
+    question: "Under the Digital Personal Data Protection Act 2023, can a person nominate someone to exercise their data rights after their death?"

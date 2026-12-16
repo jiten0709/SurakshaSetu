@@ -1,0 +1,125 @@
+set: retrieval-product
+version: v1
+drafted_on: 2026-12-16
+drafted_by: Claude (model; unlabelled, R-3 cl.2)
+items:
+  - id: prod-en-v1-0001
+    language: en
+    question: "I go scuba diving on holiday a few times a year. Would the accidental death benefit rider pay if I died in a diving accident?"
+  - id: prod-en-v1-0002
+    language: en
+    question: "How do the death benefit payout options of 999N001V02 and 999N002V01 differ?"
+  - id: prod-en-v1-0003
+    language: en
+    question: "I stopped paying my Suraksha Saver Guarantee premiums after eighteen months. Is anything payable now?"
+  - id: prod-en-v1-0004
+    language: en
+    question: "A Suraksha Term Shield policy had been in force for about eight months when the insured person died by suicide. What does the family receive in that situation?"
+  - id: prod-en-v1-0005
+    language: en
+    question: "I've paid three years of premiums on Suraksha Term Shield ROP and can't keep paying. What happens to the policy if I stop?"
+  - id: prod-en-v1-0006
+    language: en
+    question: "How many times can the critical illness rider pay out?"
+  - id: prod-en-v1-0007
+    language: en
+    question: "According to the 999N001V02 policy wording, is non-disclosure of a material fact treated as an exclusion?"
+  - id: prod-en-v1-0008
+    language: en
+    question: "Someone deciding between Suraksha Term Shield and Suraksha Saver Guarantee wants to know whether either plan excludes deaths other than suicide in the first year, such as a death while living abroad or during a pandemic. How do the two plans compare on this?"
+  - id: prod-en-v1-0009
+    language: en
+    question: "Someone with the waiver of premium rider has been unable to work for four months because of an illness whose first symptoms appeared two months after the rider started. Can their premiums be waived yet?"
+  - id: prod-en-v1-0010
+    language: en
+    question: "A parent is thinking about Suraksha Saver Guarantee to save for a child's college fees fifteen years from now, attracted by the fact that every benefit is fixed in rupees. What should they keep in mind about relying on a fixed amount that far ahead?"
+  - id: prod-en-v1-0011
+    language: en
+    question: "Can the waiver of premium rider be added to Suraksha Term Shield ROP?"
+  - id: prod-en-v1-0012
+    language: en
+    question: "Suraksha Term Shield ROP: highest cover amount available?"
+  - id: prod-en-v1-0013
+    language: en
+    question: "If someone with Suraksha Term Shield dies during the term, how is the amount paid to the family worked out?"
+  - id: prod-en-v1-0014
+    language: en
+    question: "I chose the lump sum payout when I bought Suraksha Term Shield, but now I'd like my family to receive monthly payments instead. Can I change the option?"
+  - id: prod-en-v1-0015
+    language: en
+    question: "What documents does a nominee need to claim on a Suraksha Term Shield policy, and through which channels can the death be reported?"
+  - id: prod-en-v1-0016
+    language: en
+    question: "How much does Suraksha Term Shield ROP pay back if the insured person is still alive when the term ends?"
+  - id: prod-en-v1-0017
+    language: en
+    question: "Critical illness rider: is early-stage cancer covered?"
+  - id: prod-en-v1-0018
+    language: en
+    question: "Does Suraksha Term Shield pay anything back if a regular-pay policy is discontinued partway through the term?"
+  - id: prod-en-v1-0019
+    language: en
+    question: "If a Suraksha Term Shield policy lapses, can its accidental death benefit rider be revived on its own, and is an accident during the lapsed period covered once the rider is revived?"
+  - id: prod-en-v1-0020
+    language: en
+    question: "Is there a waiting period before Suraksha Term Shield's death cover starts?"
+  - id: prod-en-v1-0021
+    language: en
+    question: "Someone who bought Suraksha Term Shield ROP sends it back within the first few weeks because they disagree with one of its terms, hoping the return-of-premium feature will still apply to what they paid. What do they actually get back?"
+  - id: prod-en-v1-0022
+    language: en
+    question: "Under the Suraksha Term Shield ROP policy wording, what is restored when a paid-up policy is revived?"
+  - id: prod-en-v1-0023
+    language: en
+    question: "I've paid four years of premiums on a Suraksha Saver Guarantee policy and need cash for an emergency. How much could I borrow against it?"
+  - id: prod-en-v1-0024
+    language: en
+    question: "How is the Suraksha Saver Guarantee maturity benefit paid out, and can that choice be changed after the policy starts?"
+  - id: prod-en-v1-0025
+    language: en
+    question: "When an insured person dies in a road accident rather than from natural causes, what extra reports does the family usually need to submit with the death claim, beyond the claim form and death certificate?"
+  - id: prod-en-v1-0026
+    language: en
+    question: "Comparing the customer information sheets of Suraksha Term Shield and Suraksha Term Shield ROP, which plan accepts older applicants?"
+  - id: prod-en-v1-0027
+    language: en
+    question: "Does rider cover continue during the grace period, and what happens to the riders if the base policy lapses?"
+  - id: prod-en-v1-0028
+    language: en
+    question: "Suraksha Term Shield entry age range?"
+  - id: prod-en-v1-0029
+    language: en
+    question: "I had a heart attack last week and I have the Suraksha critical illness rider. When can I make the claim, and does my life cover continue after the rider pays?"
+  - id: prod-en-v1-0030
+    language: en
+    question: "What does rider 999A008V01, the waiver of premium rider, do when the insured person is diagnosed with one of its listed critical illnesses?"
+  - id: prod-en-v1-0031
+    language: en
+    question: "Accidental death rider: how soon after the accident must death occur?"
+  - id: prod-en-v1-0032
+    language: en
+    question: "I bought Suraksha Term Shield with the critical illness rider and want to cancel it during the free-look period. Is the rider premium refunded as well?"
+  - id: prod-en-v1-0033
+    language: en
+    question: "Return-of-premium term plan: are taxes and rider premiums refunded at maturity?"
+  - id: prod-en-v1-0034
+    language: en
+    question: "Is a loan available against a term life insurance policy?"
+  - id: prod-en-v1-0035
+    language: en
+    question: "Who is Suraksha Term Shield ROP meant for?"
+  - id: prod-en-v1-0036
+    language: en
+    question: "Can the waiver of premium rider be removed once premiums are already being waived?"
+  - id: prod-en-v1-0037
+    language: en
+    question: "I'm 60 and would like term cover lasting 25 years. Can I get that with any of Suraksha Life's term plans?"
+  - id: prod-en-v1-0038
+    language: en
+    question: "My Suraksha Term Shield premium is now well past the grace period and I still haven't paid it. Does any of my cover continue?"
+  - id: prod-en-v1-0039
+    language: en
+    question: "Does the accidental death benefit rider pay anything if death is caused by an illness rather than an accident?"
+  - id: prod-en-v1-0040
+    language: en
+    question: "Single-premium term plan: how is the death benefit calculated?"
