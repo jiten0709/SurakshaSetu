@@ -23,7 +23,7 @@
 |---|---|
 | Set | retrieval-regulatory |
 | Version | v1 |
-| Guideline status | APPROVED by the owner on 2026-12-16. Incorporates the owner's decisions of 2026-12-15 and 2026-12-16. Amended on 2026-12-23 by R-3 A1; the amended text awaits the owner's review |
+| Guideline status | APPROVED by the owner on 2026-12-16. Incorporates the owner's decisions of 2026-12-15 and 2026-12-16. Amended on 2026-12-23 by R-3 A1; the owner committed the amended text (`7f3c722`) |
 | Approved by the owner on | 2026-12-16 |
 | Target size (items) | **40** [Approved: owner, 2026-12-15]: the intended total number of items in the first-labelled set. Floor 20. Never lowered; see §1 |
 | Drafted by | Claude, 2026-12-14 (R-3 cl.2) |
@@ -50,8 +50,8 @@
   2026-12-15: Plan A (the cross-set check), Plan B (step X) and Plan C (O-4's empty relabel),
   recorded in the decision log ("EF-2c.2 tooling plans A, B and C"). Accepting a design doesn't
   build it. Each plan is built only with the owner's separate authorisation, in the order A, C, B,
-  and a command named under this marking doesn't exist until its plan is built. Plan A is built and
-  committed (`c4fa67f`).
+  and a command named under this marking doesn't exist until its plan is built. Plans A and C are
+  built and committed (`c4fa67f`, `5771f0d`).
 - **[Amended: R-3 A1, 2026-12-23]** marks text changed to apply R-3 amendment 1, which the owner decided
   on 2026-12-23. An older source tag beside it shows where the rule came from before the amendment.
 - **[Repository: source]** states a fact about the repository as built (code, schema, data, manifest
@@ -384,7 +384,7 @@ doesn't start until this amended guideline and the tooling this set needs are ap
 - **Plan A** (the cross-set gate and its record): before this set's S5 (RP7). Built and committed
   (`c4fa67f`).
 - **Plan C** (O-4's empty relabel): before S4 [Amended: R-3 A1, 2026-12-23]; it was due before the first
-  S8 relabel (RP2).
+  S8 relabel (RP2). Built and committed (`5771f0d`).
 - **Plan D** (the evidence checks: quotes, documents decided, final labels against rulings): before S4
   [Amended: R-3 A1, 2026-12-23].
 - **Plan B** (step X): before the unanswerable set's S4. This set doesn't use it.
@@ -496,10 +496,10 @@ doesn't start until this amended guideline and the tooling this set needs are ap
   - The `id`, `language` and `question` fields stay unchanged: the tool refuses an altered item, and it
     refuses a partial relabel.
   - **No supporting chunk:** under O-4, `[]` is permitted in the relabel only, and it counts as a
-    disagreement against the non-empty first label. Plan C builds this [Plan accepted: owner,
-    2026-12-15]: S9's report then adds `no supporting chunk: N`, the number of `[]` items; that line
-    doesn't change PASS or FAIL. Until Plan C is built, the tool refuses the whole copy if any item is
-    `[]` (**RP2**).
+    disagreement against the non-empty first label. Plan C, built and committed
+    (`5771f0d`), implements this [Plan accepted: owner, 2026-12-15]: the tool accepts `[]`, and S9's
+    report adds `no supporting chunk: N`, the number of `[]` items. That line doesn't change PASS or
+    FAIL (**RP2**).
   - Pass B records its evidence as pass A did (§5).
   - **After S8 and before S9,** the owner commits the mapping, the relabel, `evidence-b.yaml` and the run
     record with pass B's entry added.
@@ -662,14 +662,12 @@ Status on 2026-12-16. Every point keeps its id.
 - **Plan D and each remaining tooling plan** need a reviewed implementation plan and the owner's
   authorisation before anything is built.
 
-**Resolved (design); implementation outstanding** [owner, 2026-12-16]
+**Resolved; implementation built** [designs: owner, 2026-12-15 and 2026-12-16]
 - **RP2, O-4's tooling (before the first S8 relabel of any retrieval set).** O-4's rule is approved
   (2026-12-14). Its tooling is Plan C, whose design the owner accepted on 2026-12-15 [Plan
   accepted]: `[]` is accepted in a relabel only, counts as a disagreement against the non-empty
-  first label, and is counted in S9's report. Outstanding: building Plan C, which needs the owner's
-  separate authorisation (after Plan A, before Plan B) and must be done before S4
-  [Amended: R-3 A1, 2026-12-23]. Until then, a relabel with any `[]` item is refused as a
-  whole.
+  first label, and is counted in S9's report. Built on the owner's separate authorisation, reviewed
+  and committed on 2026-12-23 (`5771f0d`), before S4 as R-3 A1 requires.
 - **RP7, the cross-set check (before this set's S5).** Resolved as a design on 2026-12-15: Plan A
   [Plan accepted] (§6.1; §7, S5, S10 and S11). Built and committed
   (`c4fa67f`). Incomplete coverage of sets that
@@ -703,3 +701,13 @@ and reason (§1).
   - **Not changed:** what supports a question, multi-part questions, conflicting chunks, the scope, the
     snapshot, the target of 40, the floor, the coverage plan, the label, the agreement rule and its 95%
     threshold. No question was edited.
+- **2026-12-23, Plan C built (before S4).** Implementation status only; no labelling rule changed.
+  - **Reason:** the owner authorised Plan C (O-4's tooling), then reviewed and committed it (`5771f0d`).
+  - **O-4's behaviour, now in the tool:** in the second labelling pass (the blind relabel, S8), an empty
+    retrieval relabel (`[]`) is accepted and counts as a disagreement. The agreement report states how
+    many there are.
+  - **Changed:** the header's status row, the plans' status in the source markings and in §7, S8, and RP2
+    with its heading in §9. The header also records that the owner committed R-3 amendment 1
+    (`7f3c722`).
+  - **Not changed:** the 95% agreement threshold and the first-labelling requirements: a first label
+    still needs at least one gold chunk. No question was edited.
