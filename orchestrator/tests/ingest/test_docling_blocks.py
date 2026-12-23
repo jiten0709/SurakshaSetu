@@ -1,6 +1,7 @@
 """The ingest pipeline without the stack: Docling's Markdown output as Blocks, a parse failure that
 names its document, and an unavailable embed route that fails the run before anything is indexed."""
 
+import json
 from io import BytesIO
 from pathlib import Path
 
@@ -9,7 +10,9 @@ from dagster import Failure, materialize
 from docling.datamodel.base_models import DocumentStream, InputFormat
 from docling.document_converter import DocumentConverter
 
+from surakshasetu.eval.evidence import load_corpus
 from surakshasetu.kb.chunker import Block
+from surakshasetu_ingest import __main__ as cli
 from surakshasetu_ingest import assets
 
 MARKDOWN = """# Policy Wording
@@ -101,3 +104,44 @@ def test_an_unavailable_embed_route_fails_before_indexing(
     assert not result.success
     assert "approved" in done
     assert {"vectors", "indexed_snapshot"}.isdisjoint(done)
+
+
+@pytest.mark.usefixtures("restore_logging")
+def test_the_chunk_export_is_read_back_and_never_shown_or_overwritten(
+    tmp_path: Path,
+    tmp_path_factory: pytest.TempPathFactory,
+    monkeypatch: pytest.MonkeyPatch,
+    capfd: pytest.CaptureFixture[str],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    fixture = kb(tmp_path)
+    monkeypatch.setattr(cli.assets, "Kb", lambda: fixture)
+    out = tmp_path_factory.mktemp("session") / "chunks.json"
+    argv = ["chunks", "--collection", "product", "--out"]
+
+    assert cli.main([*argv, str(out)]) == 0
+    shown = capfd.readouterr()
+    raw = json.loads(out.read_text(encoding="utf-8"))
+    corpus = load_corpus(raw, "product", fixture.manifest())
+    assert corpus.documents == {"t:pw"} and len(corpus.chunks) == len(raw["chunks"]) >= 1
+    assert "80%" in "".join(c.text for c in corpus.chunks.values())  # the table, as chunked
+    assert f"{len(corpus.chunks)} chunks from 1 documents" in shown.out
+    everything = shown.out + shown.err + caplog.text
+    assert "DUMMY: " not in everything and "Exclusions" not in everything
+    assert not [c for c in corpus.chunks if c in everything]
+
+    before = out.read_bytes()
+    refused = [
+        [*argv, str(out)],  # it exists
+        [*argv, "chunks.json"],  # relative
+        [*argv, str(assets.REPO / "chunks.json")],  # inside the repository
+        ["chunks", "--collection", "product"],  # one option without the other
+        ["chunks", "--out", str(out.with_name("other.json"))],
+        ["verify", "--collection", "product", "--out", str(out.with_name("other.json"))],
+    ]
+    for call in refused:
+        with pytest.raises(SystemExit) as stopped:
+            cli.main(call)
+        assert stopped.value.code == 2
+    assert out.read_bytes() == before and not out.with_name("other.json").exists()
+    assert not (assets.REPO / "chunks.json").exists()

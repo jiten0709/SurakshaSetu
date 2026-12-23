@@ -7,6 +7,8 @@
   gates, and their append-only record (Plan A; owner, 2026-12-15, 2026-12-16 and 2026-12-23);
 - the blind relabel copy;
 - the Q-2 agreement arithmetic;
+- the evidence checks of the three EF-2c.2 retrieval sets (Plan D; owner, 2026-12-23), which show
+  that evidence is traceable, never that a label is correct;
 - the duplicate lists.
 
 Nothing here scores a set or switches a gate. No other module imports this one, which
@@ -33,6 +35,7 @@ Open owner decisions this module does not settle. Each waits for its ruling:
     python -m surakshasetu.eval.sets record SET STAGE SHA256
     python -m surakshasetu.eval.sets blind SET FILE --copy OUT --mapping OUT [--seed N]
     python -m surakshasetu.eval.sets agree SET FILE --copy FILLED --mapping MAPPING
+    python -m surakshasetu.eval.sets evidence SET A|B|omission|final --chunks EXPORT
     python -m surakshasetu.eval.sets dups SET FILE
     python -m surakshasetu.eval.sets held-out      (make kb-verify-held-out; needs the stack)
 
@@ -64,8 +67,10 @@ from qdrant_client.http.exceptions import ResponseHandlingException, UnexpectedR
 
 from surakshasetu.compose.bundle import phrase
 from surakshasetu.config import Settings
+from surakshasetu.eval import evidence
 from surakshasetu.eval.labels import IntentSet, SlotSet
 from surakshasetu.kb.golden import GoldenSet, UnanswerableSet
+from surakshasetu.kb.manifest import Manifest
 from surakshasetu.logging import configure_logging
 from surakshasetu.retrieval.bm25 import tokenize
 from surakshasetu.retrieval.service import SnapshotMeta, load_snapshot_meta
@@ -820,6 +825,16 @@ def relabel_agreement(
         raise SetError("the copy and the mapping have different seeds")
     ids: dict[str, str] = mapping.get("ids") or {}
     items = {i.id: i for i in load(name, path).items}
+    second = _second_labels(kind, items, copy, ids)
+    result = agreement(kind, {i: items[i].label for i in items}, second)
+    logger.info("agreement: %d of %d", result.agree, result.total)
+    return result
+
+
+def _second_labels(
+    kind: Kind, items: dict[str, Item], copy: dict[str, Any], ids: dict[str, str]
+) -> dict[str, Any]:
+    """The filled copy's labels by item id, each blind id joined through the mapping's `ids`."""
     second: dict[str, Any] = {}
     for row in copy.get("items") or []:
         blind = row.get("id")
@@ -834,9 +849,277 @@ def relabel_agreement(
         second[item.id] = label
     if len(second) != len(ids):
         raise SetError("the copy does not have every item of the mapping")
-    result = agreement(kind, {i: items[i].label for i in items}, second)
-    logger.info("agreement: %d of %d", result.agree, result.total)
-    return result
+    return second
+
+
+# --- the evidence checks (Plan D) -----------------------------------------------------------------
+EVIDENCE_STAGES = ("A", "B", "omission", "final")
+MANIFEST = "content/seed/kb/review-manifest.yaml"
+
+
+class _Inputs:
+    """The files one evidence stage reads, each read once, with the SHA-256 of the bytes used. A
+    refusal names the file and never quotes it."""
+
+    def __init__(self, repo: Path, name: str) -> None:
+        self.repo = repo
+        self.name = name
+        self.hashes: dict[str, str] = {}
+        self.neutral = re.compile(rf"{PREFIX[name]}-en-v[1-9][0-9]*-[0-9]{{4}}")  # D-2
+
+    def path(self, file: str) -> Path:
+        return self.repo / "content" / "eval" / "annotation" / self.name / "v1" / file
+
+    def text(self, path: Path) -> str:
+        try:
+            with path.open("rb") as file:
+                body = file.read()
+        except OSError as exc:
+            raise SetError(f"{path.name}: cannot read ({exc.strerror})") from None
+        inside = path.is_relative_to(self.repo)
+        shown = path.relative_to(self.repo).as_posix() if inside else path.name
+        self.hashes[shown] = hashlib.sha256(body).hexdigest()
+        try:
+            return body.decode("utf-8")
+        except UnicodeDecodeError:
+            raise SetError(f"{path.name}: not UTF-8") from None
+
+    def model[M: BaseModel](self, model: type[M], path: Path) -> M:
+        try:
+            loaded = evidence.parse(model, evidence.load_yaml(self.text(path)))
+        except evidence.EvidenceError as exc:
+            raise SetError(f"{path.name}: {exc}") from None
+        if getattr(loaded, "set", self.name) != self.name:
+            raise SetError(f"{path.name}: for another set")
+        return loaded
+
+    def corpus(self, chunks: Path) -> evidence.Corpus:
+        manifest_path = self.repo / MANIFEST
+        try:
+            manifest = Manifest.model_validate(evidence.load_yaml(self.text(manifest_path)))
+        except ValueError:  # its messages can name documents
+            raise SetError(f"{manifest_path.name}: not a valid review manifest") from None
+        try:
+            raw = json.loads(self.text(chunks))
+        except ValueError:
+            raise SetError(f"{chunks.name}: malformed JSON") from None
+        try:
+            return evidence.load_corpus(raw, self.name.removeprefix("retrieval-"), manifest)
+        except evidence.EvidenceError as exc:
+            raise SetError(f"{chunks.name}: {exc}") from None
+
+    def labels(self, path: Path) -> GoldenSet:
+        golden = self.model(GoldenSet, path)
+        if golden.collection != self.name.removeprefix("retrieval-"):
+            raise SetError(f"{path.name}: for another set")
+        for n, q in enumerate(golden.questions, 1):
+            if not self.neutral.fullmatch(q.id):  # so an id may be printed from here on
+                raise SetError(f"{path.name}: item {n}: not an id of this set")
+        _once(path.name, [q.id for q in golden.questions])
+        return golden
+
+    def stage_evidence(self, file: str, stage: str) -> evidence.Evidence:
+        loaded = self.model(evidence.Evidence, self.path(file))
+        if loaded.stage != stage:
+            raise SetError(f"{file}: for another stage")
+        return loaded
+
+
+def _once(file: str, ids: list[str]) -> None:
+    if len(ids) != len(set(ids)):
+        raise SetError(f"{file}: an id is used twice")
+
+
+def _snapshot(file: str, snapshot_id: str, corpus: evidence.Corpus) -> list[str]:
+    approved = snapshot_id == corpus.snapshot_id
+    return [] if approved else [f"{file}: {evidence.WRONG_SNAPSHOT}"]
+
+
+Checked = tuple[list[str], list[str]]  # problems, then what a sound stage reports
+
+
+def _pass_a(
+    inputs: _Inputs, labels: Path, corpus: evidence.Corpus, rules: set[str]
+) -> tuple[GoldenSet, list[str]]:
+    """Pass A: `labels` is the set file, or at `final` its first-labelled copy."""
+    first = inputs.labels(labels)
+    found = _snapshot(labels.name, first.snapshot_id, corpus)
+    if len(first.questions) < evidence.TARGET:
+        found.append(f"{labels.name}: {len(first.questions)} items, not at least {evidence.TARGET}")
+    file = "evidence-a.yaml"
+    found += [
+        f"{file}: {p}"
+        for p in evidence.problems(
+            inputs.stage_evidence(file, "A"),
+            {q.id: q.question for q in first.questions},
+            corpus,
+            rules,
+            labels={q.id: q.gold_chunk_ids for q in first.questions},
+        )
+    ]
+    return first, found
+
+
+def _pass_b(
+    inputs: _Inputs, corpus: evidence.Corpus, rules: set[str]
+) -> tuple[evidence.Relabel, set[str], list[str]]:
+    """Pass B, from the relabel and its evidence alone: nothing of pass A's and no mapping is
+    opened. Returns the blind ids it flagged as having an unsupported part (PD-5)."""
+    path = inputs.path("relabel.yaml")
+    relabel = inputs.model(evidence.Relabel, path)
+    _once(path.name, [i.id for i in relabel.items])
+    file = "evidence-b.yaml"
+    second = inputs.stage_evidence(file, "B")
+    found = _snapshot(path.name, relabel.snapshot_id, corpus)
+    found += [
+        f"{file}: {p}"
+        for p in evidence.problems(
+            second,
+            {i.id: i.question for i in relabel.items},
+            corpus,
+            rules,
+            labels={i.id: i.gold_chunk_ids for i in relabel.items},
+        )
+    ]
+    return relabel, {i.id for i in second.items if i.unsupported_part}, found
+
+
+@dataclass(frozen=True)
+class _Chain:
+    """Both passes and the omission check, joined on item ids."""
+
+    golden: GoldenSet  # the first labels
+    first: dict[str, set[str]]
+    second: dict[str, set[str]]
+    disputed: dict[str, set[str]]  # what needs adjudication, with its disputed chunks
+    agreed: Agreement
+
+
+def _chain(
+    inputs: _Inputs, labels: Path, corpus: evidence.Corpus, rules: set[str]
+) -> tuple[_Chain | None, list[str]]:
+    """Everything before adjudication, recomputed from the files. None when anything is wrong."""
+    golden, found = _pass_a(inputs, labels, corpus, rules)
+    relabel, flagged, wrong = _pass_b(inputs, corpus, rules)
+    found += wrong
+    mapping = inputs.model(evidence.BlindMapping, inputs.path("mapping.yaml"))
+    omission = inputs.stage_evidence("omission-check.yaml", "omission")
+    source = _questions_file(inputs.repo, inputs.name).relative_to(inputs.repo).as_posix()
+    if mapping.source != source:
+        found.append("mapping.yaml: made from another file")
+    if mapping.source_sha256 != inputs.hashes[labels.relative_to(inputs.repo).as_posix()]:
+        found.append(f"{labels.name}: its SHA-256 is not mapping.yaml's source_sha256")
+    if mapping.seed != relabel.seed:
+        found.append("mapping.yaml: it and relabel.yaml have different seeds")
+    items = {
+        q.id: Item(q.id, q.language, q.question, q.gold_chunk_ids, _shown(q, SHOWN["retrieval"]))
+        for q in golden.questions
+    }
+    try:
+        joined = _second_labels("retrieval", items, relabel.model_dump(), mapping.ids)
+        agreed = agreement("retrieval", {i: items[i].label for i in items}, joined)
+    except SetError as exc:
+        return None, [*found, f"relabel.yaml: {exc}"]
+    if not agreed.passed:
+        found.append(f"agreement: {agreed.agree} of {agreed.total} ({agreed.percent}) is below 95%")
+    first = {i: set(item.label) for i, item in items.items()}
+    second = {i: set(label) for i, label in joined.items()}
+    found += [
+        f"omission-check.yaml: {p}"
+        for p in evidence.problems(
+            omission,
+            {i: item.text for i, item in items.items()},
+            corpus,
+            rules,
+            selected={i: first[i] | second[i] for i in items},
+        )
+    ]
+    if found:
+        return None, found
+    disputed = evidence.to_adjudicate(
+        first,
+        second,
+        {i.id: set(evidence.cited(i)) for i in omission.items},
+        {mapping.ids[b] for b in flagged},
+    )
+    return _Chain(golden, first, second, disputed, agreed), []
+
+
+def _final(inputs: _Inputs, corpus: evidence.Corpus, rules: set[str]) -> Checked:
+    """The final labels derived again from the raw files, against the current set file. No earlier
+    stage's result is read, and a recorded outcome is compared, never used."""
+    adjudication = inputs.model(evidence.Adjudication, inputs.path("adjudication.yaml"))
+    current = inputs.labels(_questions_file(inputs.repo, inputs.name))
+    chain, found = _chain(inputs, inputs.path("first-labels.yaml"), corpus, rules)
+    found += _snapshot("questions.yaml", current.snapshot_id, corpus)
+    if chain is None:
+        return found + _snapshot("adjudication.yaml", adjudication.snapshot_id, corpus), []
+    settled = evidence.settle(
+        chain.first, chain.second, chain.disputed, adjudication, corpus, rules
+    )
+    wrong = list(settled.problems)
+    if found or settled.labels is None:
+        return found + [f"adjudication.yaml: {p}" for p in wrong], []
+    wrong += evidence.limit_problems(
+        adjudication.dropped_before_l, settled.excluded, set(chain.first), inputs.neutral
+    )
+    wrong += evidence.correction_problems(adjudication.corrections, chain.golden, current)
+    found = [f"adjudication.yaml: {p}" for p in wrong]
+    found += [
+        f"questions.yaml: {p}"
+        for p in evidence.set_file_problems(settled.labels, chain.golden, current)
+    ]
+    return found, [
+        f"agreement: {chain.agreed.agree} of {chain.agreed.total}",
+        f"adjudicated: {len(chain.disputed)}, different part counts: {settled.part_counts_differ}",
+        f"dropped before first labelling: {len(adjudication.dropped_before_l)}",
+        f"excluded ({len(settled.excluded)}): {', '.join(settled.excluded) or 'none'}",
+        f"items: {len(settled.labels)}",
+    ]
+
+
+def _evidence_stage(inputs: _Inputs, stage: str, chunks: Path) -> Checked:
+    corpus = inputs.corpus(chunks)
+    rules = evidence.rule_ids(inputs.text(inputs.path("guideline.md")), PREFIX[inputs.name].upper())
+    if stage == "A":
+        first, found = _pass_a(inputs, _questions_file(inputs.repo, inputs.name), corpus, rules)
+        return found, [f"items: {len(first.questions)}"]
+    if stage == "B":
+        relabel, flagged, found = _pass_b(inputs, corpus, rules)
+        return found, [f"items: {len(relabel.items)}, with an unsupported part: {len(flagged)}"]
+    if stage == "final":
+        return _final(inputs, corpus, rules)
+    chain, found = _chain(inputs, _questions_file(inputs.repo, inputs.name), corpus, rules)
+    if chain is None:
+        return found, []
+    return found, [
+        f"agreement: {chain.agreed.agree} of {chain.agreed.total}",
+        f"to adjudicate ({len(chain.disputed)}): {', '.join(sorted(chain.disputed)) or 'none'}",
+    ]
+
+
+def _evidence(repo: Path, name: str, stage: str, chunks: Path) -> int:
+    """One stage of a retrieval set's evidence checks. It writes nothing and repairs nothing. The
+    hashes are printed on a refusal too, so a corrected file's earlier version is on record."""
+    if KINDS[name] != "retrieval":
+        raise SetError(f"{name}: its evidence checks wait on Plan B, whose label schema they need")
+    inputs = _Inputs(repo, name)
+    try:
+        found, report = _evidence_stage(inputs, stage, repo / chunks)
+        for problem in found:
+            print(problem)
+    finally:
+        for file, sha in inputs.hashes.items():
+            print(f"sha256 {file}: {sha}")
+    for line in report:
+        print(line)
+    verdict = f"FAIL, {len(found)} problem(s)" if found else "PASS"
+    logger.info("evidence %s %s: %d problem(s)", name, stage, len(found))
+    print(
+        f"evidence {name} {stage}: {verdict} (mechanical checks only; not proof that any label is"
+        " correct)"
+    )
+    return 1 if found else 0
 
 
 # --- the CLI --------------------------------------------------------------------------------------
@@ -866,6 +1149,10 @@ def main(argv: Sequence[str] | None = None, repo: Path = REPO) -> int:
     lookup.add_argument("stage", choices=["S5", "S10"])
     lookup.add_argument("sha256")
     commands.add_parser("held-out", help="held-out retrieval files against their snapshots")
+    evidenced = commands.add_parser("evidence", help="a retrieval set's evidence checks (Plan D)")
+    evidenced.add_argument("set", choices=sorted(CALIBRATION))
+    evidenced.add_argument("stage", choices=EVIDENCE_STAGES)
+    evidenced.add_argument("--chunks", type=Path, required=True, help="make kb-chunks' export")
     for command in ("blind", "agree", "dups"):
         sub = commands.add_parser(command)
         sub.add_argument("set", choices=sorted(KINDS))
@@ -911,6 +1198,8 @@ def _run(args: argparse.Namespace, repo: Path) -> int:
             return 1
         print(blocks[0], end="")
         return 0
+    if args.command == "evidence":
+        return _evidence(repo, args.set, args.stage, args.chunks)
     path = repo / args.file
     if args.command == "blind":
         seed = args.seed if args.seed is not None else random.SystemRandom().randrange(2**32)

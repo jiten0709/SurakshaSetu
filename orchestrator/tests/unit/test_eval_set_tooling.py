@@ -500,6 +500,8 @@ def test_make_passes_the_gates_arguments_on() -> None:
     # Before Plan A the recipe dropped ARGS, so a gate ran as an ordinary check and could pass.
     assert recipe("eval-sets-check") == "\t@$(SETS_CLI) check $(ARGS)\n"
     assert recipe("eval-sets-record") == "\t@$(SETS_CLI) record $(ARGS)\n"
+    assert recipe("eval-sets-evidence") == "\t@$(SETS_CLI) evidence $(ARGS)\n"
+    assert recipe("kb-chunks") == "\t@$(INGEST) chunks $(ARGS)\n"
 
 
 def test_no_text_label_or_id_reaches_the_record_and_no_text_or_label_the_output(

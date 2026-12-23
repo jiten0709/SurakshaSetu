@@ -39,7 +39,8 @@ TEST_ENV := SS_TEST_PG_DSN_ADMIN="postgresql://postgres:$(POSTGRES_PASSWORD)@127
 	db-migrate seed-catalog contracts contracts-lint contract-test verify-audit gateway-up \
 	gateway-verify kb-ingest kb-verify kb-chunks check-ingest calibrate-retrieval eval-retrieval \
 	bakeoff-embed bakeoff-rerank test-invariants eval eval-live seed-eval e2e-scripted \
-	eval-sets-check eval-sets-record eval-sets-blind eval-sets-agree eval-sets-dups kb-verify-held-out \
+	eval-sets-check eval-sets-record eval-sets-blind eval-sets-agree eval-sets-dups eval-sets-evidence \
+	kb-verify-held-out \
 	timers-once serve local-setup verify-release-gate dossier app-up start ui-deps ui ui-types ui-check \
 	ui-e2e gateway-live-up gateway-live-verify gateway-live-down check-gateway-live \
 	eval-live-self-hosted $(PLACEHOLDERS)
@@ -215,7 +216,10 @@ seed-catalog:
 # comes with docling), which check-py and CI's python job never install. kb-ingest runs the Dagster
 # assets over content/seed/kb into Qdrant and catalog.corpus_snapshot (as catalog_loader);
 # idempotent per snapshot id. kb-verify checks the result and the golden sets. kb-chunks lists the
-# approved chunk ids, for relabelling golden sets deliberately. All need `make up`.
+# approved chunk ids, for relabelling golden sets deliberately. All need `make up`, except kb-chunks,
+# which is offline. With ARGS, kb-chunks exports one collection's chunks with their text to a new file
+# outside the repository, and prints only counts and hashes (Plan D):
+#   make kb-chunks ARGS="--collection tax --out /absolute/path/chunks.json"
 INGEST := cd orchestrator && SS_LOG_FORMAT=text \
 	SS_PG_DSN_CATALOG_LOADER="postgresql://catalog_loader:$(CATALOG_LOADER_PASSWORD)@127.0.0.1:5432/surakshasetu" \
 	uv run --locked --group ingest python -m surakshasetu_ingest
@@ -226,7 +230,7 @@ kb-verify:
 	@$(INGEST) verify
 
 kb-chunks:
-	@$(INGEST) chunks
+	@$(INGEST) chunks $(ARGS)
 
 # mypy on the ingest package, then tests/ingest (the stack-marked one writes to its own Qdrant
 # collections and surakshasetu_test, and cleans up). Needs `make up`.
@@ -379,11 +383,14 @@ seed-eval:
 #   make eval-sets-blind ARGS="retrieval-tax <set file> --copy <copy> --mapping <mapping>"
 #   make eval-sets-agree ARGS="retrieval-tax <set file> --copy <filled copy> --mapping <mapping>"
 #   make eval-sets-dups ARGS="retrieval-tax <set file>"
+#   make eval-sets-evidence ARGS="retrieval-tax A --chunks <export>"   (or B, omission, final)
 # blind writes the relabel copy (labels removed, order shuffled, seed recorded) and its mapping,
 # never over an existing file; agree prints the Q-2 agreement (numerator, denominator, raw
 # percentage; exit 1 below 95%) and, for retrieval, how many relabels are [] (no supporting chunk:
 # each is a disagreement, O-4); dups lists exact and near duplicates (exit 1 on one shared with
-# calibration). Nothing here scores a set or switches a gate. No setup target runs any of them
+# calibration); evidence checks a retrieval set's evidence files against kb-chunks' export (Plan D):
+# mechanical traceability only, never that a label is correct (exit 1 on a problem, 2 on a file it
+# can't use). Nothing here scores a set or switches a gate. No setup target runs any of them
 # (owner, 2026-12-13), so a set file never blocks start or local-setup; check-py's test of the
 # committed tree runs eval-sets-check's checks.
 SETS_CLI := cd orchestrator && SS_LOG_FORMAT=text uv run --locked python -m surakshasetu.eval.sets
@@ -401,6 +408,9 @@ eval-sets-agree:
 
 eval-sets-dups:
 	@$(SETS_CLI) dups $(ARGS)
+
+eval-sets-evidence:
+	@$(SETS_CLI) evidence $(ARGS)
 
 # Every held-out retrieval file (content/eval/sets/retrieval-*/v<N>/), registered/frozen or awaiting
 # freeze, against the snapshot it names. All files not yet frozen are included in validation.
