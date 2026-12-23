@@ -10,14 +10,24 @@
 > owner's rulings on those plans, dated where they apply. The owner approved the
 > guideline as a whole on 2026-12-16.
 
+> **AMENDED on 2026-12-23 by R-3 amendment 1** (R-3 A1; §10). Claude is now the annotator of record for
+> this set, and two isolated Claude passes replace the owner's labelling and the 14-day relabel. This is a
+> **reduction in assurance** that the owner accepted. The result is an **AI-annotated dataset**, not a
+> human-verified gold standard, for engineering evaluation only until a human audit has been completed.
+> The full rule is in `content/eval/evidence-packs/README.md`. What supports a question, the scope, the
+> target, the floor and the coverage plan are unchanged.
+> **Annotation hasn't started.** It waits until this amended text and the required tooling have been
+> separately approved and committed.
+
 | Field | Value |
 |---|---|
 | Set | retrieval-product |
 | Version | v1 |
-| Guideline status | APPROVED by the owner on 2026-12-16. Incorporates the owner's decisions of 2026-12-15 and 2026-12-16. |
+| Guideline status | APPROVED by the owner on 2026-12-16. Incorporates the owner's decisions of 2026-12-15 and 2026-12-16. Amended on 2026-12-23 by R-3 A1; the amended text awaits the owner's review |
 | Approved by the owner on | 2026-12-16 |
 | Target size (items) | **40** [Approved: owner, 2026-12-15]: the intended total number of items in the first-labelled set. Floor 20. Never lowered; see §1 |
-| Drafted by | Claude, 2026-12-14 (R-3 cl.2). Claude is not an annotator. |
+| Drafted by | Claude, 2026-12-14 (R-3 cl.2) |
+| Annotator of record | Claude, in two isolated passes (R-3 A1). No human verifies individual labels |
 
 **Markings:**
 - **[Ruled: source]** restates a settled owner decision or an owner-approved document, such as the
@@ -40,13 +50,17 @@
   2026-12-15: Plan A (the cross-set check), Plan B (step X) and Plan C (O-4's empty relabel),
   recorded in the decision log ("EF-2c.2 tooling plans A, B and C"). Accepting a design doesn't
   build it. Each plan is built only with the owner's separate authorisation, in the order A, C, B,
-  and a command named under this marking doesn't exist until its plan is built.
+  and a command named under this marking doesn't exist until its plan is built. Plan A is built and
+  committed (`c4fa67f`).
+- **[Amended: R-3 A1, 2026-12-23]** marks text changed to apply R-3 amendment 1, which the owner decided
+  on 2026-12-23. An older source tag beside it shows where the rule came from before the amendment.
 - **[Repository: source]** states a fact about the repository as built (code, schema, data, manifest
   or front matter). It is not an owner ruling.
 - **OUTSTANDING** marks an approval or action still needed before a named step. §9 lists
   every review point, resolved or outstanding.
 
 **Sources:**
+- decision log §2, "R-3 amendment 1", and the README's section of that name (owner, 2026-12-23);
 - decision log §2: R-2, R-3, Q-2, D-5 to D-8, O-4 to O-7, D-9, the O-5 clarifications, and "EF-2c.2 plan
   accepted as the planning baseline" (the accepted baseline plan, revision 2, 2026-12-14);
 - `content/eval/evidence-packs/README.md` and `TEMPLATE.md` (owner-approved, `e2c622d`);
@@ -78,7 +92,7 @@
   - **Raising it** is allowed before first labelling is complete, with a dated reason and updated
     coverage counts (§6.2) recorded in this guideline [Directed: owner, 2026-12-14].
   - **D-8 and R-2 cl.8 still govern later changes.** Once first labelling has begun, an addition or
-    edit follows D-8, including restarting the 14-day clock where D-8 requires it [Ruled: D-8.
+    edit follows §7, S7: no 14-day clock applies [Amended: R-3 A1, 2026-12-23] [Ruled: D-8.
     Directed: owner, 2026-12-14]. After freezing, any change is a new version with a new pack
     [Ruled: R-2 cl.8].
   - **If the target can't be reached,** the work stops and the shortfall is reported for a separate
@@ -87,10 +101,11 @@
 - **Changing this guideline after approval** [Approved: owner, 2026-12-15]:
   1. **Before S4:** the owner approves the change, and it is recorded with its date and reason in
      this guideline (§10) and in the decision log. Raising the target is one such change.
-  2. **From S4 to L:** the same, and the owner rechecks every item already labelled before
-     declaring first labelling complete.
-  3. **From L to S8 (the wait):** no change. If one is unavoidable, the set restarts: the guideline
-     is changed, every item is rechecked, and a new L is set (D-8).
+  2. **From S4 to L:** the same, and pass A rechecks every item already labelled before first
+     labelling is declared complete [Amended: R-3 A1, 2026-12-23].
+  3. **From L to the end of S8:** no change. If one is unavoidable, the owner approves it and the set
+     restarts: the guideline is changed, both passes are redone in new sessions, and a new L is set
+     [Amended: R-3 A1, 2026-12-23].
   4. **After S8:** v1 isn't changed. The change applies to the next set version (R-2 cl.8), so the
      first labels and the relabel rest on one guideline.
 - **Snapshot:** `product-2026-09-29` [Baseline: plan §2. Repository: the review manifest].
@@ -102,6 +117,9 @@
 - **Annotation files,** in `content/eval/annotation/retrieval-product/v1/` [Ruled: D-6, O-6a]:
   `guideline.md`, `drafts.yaml` (more drafts in `drafts-2.yaml`, `drafts-3.yaml`, …),
   `blind-copy.yaml`, `mapping.yaml`, `relabel.yaml` and `agreement.txt`.
+- **Annotation record files** [Amended: R-3 A1, 2026-12-23]: `run-record.yaml`, `evidence-a.yaml`,
+  `evidence-b.yaml`, `omission-check.yaml`, `adjudication.yaml` and `first-labels.yaml`, in the same
+  folder (README, R-3 amendment 1).
 - **Evidence pack:** `content/eval/evidence-packs/retrieval-product-v1.md` [Ruled: D-9].
 - **Calibration file:** `content/golden/retrieval/product.yaml`.
   - Its English rows calibrate, and it is never edited. Here it serves only the leakage comparison
@@ -111,34 +129,35 @@
 - **Gates:** the set counts toward a gate only from the owner's approval of its pack [Ruled: R-2
   cl.9]. That approval switches no gate; the switch is D-14 (open) and EF-2d.
 
-## 2. Roles [Ruled: R-3; D-6. Baseline: plan §4]
-- **The owner is the annotator of record.** The owner:
-  - approves this guideline and sets the target size;
-  - may write items, and may rewrite or drop drafted ones;
-  - assigns every first label;
-  - records every duplicate disposition;
-  - decides every borderline O-5 case;
-  - declares first labelling complete, with the date;
-  - does the blind relabel;
-  - adjudicates every disagreement and dispute, and records each ruling;
-  - rules on the next step if agreement fails;
-  - approves the evidence pack;
+## 2. Roles [Ruled: R-3 A1; D-6] [Amended: R-3 A1, 2026-12-23]
+- **The owner:**
+  - approves this guideline, its target size and any change to it;
+  - authorises the tooling, the start of annotation and any Docker use;
+  - rules on a failed agreement, a shortfall, a model substitution and any exception for an unresolved
+    question;
+  - decides on the packs submitted, together or in parts, with a separate record in each evidence pack;
   - makes every commit.
-- **Claude:**
-  - drafted this guideline;
-  - after approval, drafts unlabelled questions (S3);
-  - runs the mechanical checks (S5, S10, S11);
-  - prepares the blind copy (S6);
-  - runs the agreement arithmetic (S9).
-- **Claude never:**
-  - proposes or assigns a label;
-  - adjudicates or relabels;
-  - counts as an annotator;
-  - decides a borderline O-5 case;
-  - opens or shows the mapping;
-  - puts labels in chat;
-  - makes a Git write.
 
+  The owner assigns, reviews and adjudicates no individual label.
+- **Claude is the annotator of record,** in separate sessions isolated from each other:
+  - **pass A** assigns every first label (S4);
+  - **pass B** labels the blind copy (S8);
+  - **the omission check** examines the chunks neither pass selected (S9);
+  - **two adjudicators** each rule on every disagreement and omission finding (S10).
+- **The coordinator, a further Claude session:**
+  - runs the mechanical checks, prepares the blind copy and runs the agreement arithmetic;
+  - decides duplicate dispositions, borderline O-5 cases, borderline English words and restatement
+    classes, and records each one with its reason. When it is uncertain, the item is excluded, or
+    replaced before first labelling is complete;
+  - records coverage, provenance and disputes, and writes the pack and the report;
+  - selects no label.
+- **No Claude session:**
+  - calls the passes independent, or presents its adjudication as proof of correctness;
+  - turns an unresolved question into a label;
+  - gives an annotation session another session's output, the mapping, or drafting or review history;
+  - overrides an explicit ruling the owner has already made;
+  - puts labels in chat or in `docs/`;
+  - makes a Git write.
 ## 3. The corpus in scope
 Only the documents that the review manifest lists as `approved` in the product collection [Baseline:
 plan S2. Repository: the review manifest]. All are effective from 2026-09-01.
@@ -229,7 +248,7 @@ UNA-P2 is PROD-P1 read for D-7.
     Devanagari, or in Hindi written in Latin script (Hinglish), can't be in it. It is rewritten in
     English or dropped before it is first labelled [Directed: owner, 2026-12-14].
   - **An item already labelled is never silently rewritten.** Any change to it follows O-5 (a
-    material rewrite gets a new id) and D-8, including restarting the clock where D-8 requires it.
+    material rewrite gets a new id) and §7, S7 [Amended: R-3 A1, 2026-12-23].
   - **Indian English is English** [Approved: owner, 2026-12-15]. An item is English when its words
     are English, including Indian numbering words (lakh, crore), Indian spellings, and recognised
     Indian-English terms: the English names, terms and abbreviations of Indian law, tax, insurance
@@ -238,7 +257,8 @@ UNA-P2 is PROD-P1 read for D-7.
   - **Code-switching is not English** [Approved: owner, 2026-12-15]. Untranslated Hindi or other
     Indian-language words, in any script, make an item non-English, and the first rule above
     applies.
-  - **Borderline words** are the owner's decision. Claude doesn't decide them.
+  - **Borderline words:** the coordinator decides and records each one. When it is uncertain, the item is
+    excluded or replaced [Amended: R-3 A1, 2026-12-23].
 - **PROD-P6, self-contained questions.** The first three rules are [Approved: owner, 2026-12-15]; the
   last two are [Directed: owner, 2026-12-14]:
   - A question stands alone: it names or describes everything it relies on, and refers to no
@@ -294,7 +314,7 @@ UNA-P2 is PROD-P1 read for D-7.
     - **Effect on items:** a question that names `999N002V01` but not `999A008V01` doesn't reach the
       `999A008V01` rider wording through the named-product rule. A question that names `999A008V01`
       reaches its wording through the named-rider rule, whatever product it also names. Whether a
-      chunk supports the answer stays the owner's labelling decision.
+      chunk supports the answer stays a labelling decision under R-3 A1 [Amended: R-3 A1, 2026-12-23].
     - No catalog data, product row, KB document or runtime behaviour changes. Pack §11 records the
       conflict (RP10).
   - **A difference from production, deferred** [Repository: `retrieval/service.py`;
@@ -313,7 +333,8 @@ UNA-P2 is PROD-P1 read for D-7.
 - **PROD-P10, the coverage plan** [Approved: owner, 2026-12-15]: §6.2.
 
 ## 5. How to find the supporting chunks
-- **What the owner may use** [Baseline: plan S2, S8]: this guideline, the §3 documents in
+- **What pass A, pass B, the omission check and the adjudicators may use** [Baseline: plan S2, S8]
+  [Amended: R-3 A1, 2026-12-23]: this guideline, the §3 documents in
   `content/seed/kb/product/`, and `make kb-chunks`.
 - **`make kb-chunks`** prints every approved chunk id with its breadcrumb.
   - It reads the source files through the review gate. It is a labelling aid, not a check.
@@ -323,14 +344,21 @@ UNA-P2 is PROD-P1 read for D-7.
   - It reads the current sources. These are expected to match the snapshot, because
     `content/seed/kb` is unchanged since Step 11.
 - **`make kb-verify-held-out` is authoritative** for whether a gold id is in the snapshot.
-  - Claude runs it at S5, S10 and S11.
+  - The coordinator runs it
+  at S5, S10 and S11.
   - It needs the stack, and so the owner's Docker approval.
-- **Not allowed before freezing** [Ruled: R-2 cl.7]:
-  - running an item through retrieval, a Qdrant search or a model;
+- **How they receive it** [Amended: R-3 A1, 2026-12-23]: as copies in the session's own folder, `make
+  kb-chunks`' output included. They have no repository, web or retrieval access.
+- **Evidence for every item** [Amended: R-3 A1, 2026-12-23]: a recorded decision for every in-scope
+  document and, for every selected chunk, a verbatim quote and the rule it meets.
+- **Not allowed before freezing** [Ruled: R-2 cl.7]. Annotation under R-3 A1 is not probing [Amended:
+  R-3 A1, 2026-12-23]:
+  - running an item through the application, retrieval, a Qdrant search, a model route or a candidate
+    model;
   - `make eval`, `eval-retrieval`, `calibrate-retrieval` or `eval-live`;
   - choosing, keeping or rewording an item because of its score.
-- **During the blind relabel:** the owner uses only this guideline, the corpus and `make kb-chunks`
-  [Baseline: plan S8].
+- **During pass B,** the same limits apply, and nothing from pass A is available [Baseline: plan S8]
+  [Amended: R-3 A1, 2026-12-23].
 
 ## 6. Writing items (S3 drafts and owner-written items)
 
@@ -354,9 +382,9 @@ UNA-P2 is PROD-P1 read for D-7.
   - No question, normalised as `compose.bundle.phrase` does, appears in more than one of the v1
     sets retrieval-regulatory, retrieval-product, retrieval-tax and unanswerable.
   - Near duplicates across those sets are allowed and need no disposition.
-  - When an exact duplicate is found, the owner decides which set keeps it; in the other set it is
-    reworded (a new id, O-5) or dropped. Claude never chooses. A change to a set in its wait follows
-    D-8.
+  - When an exact duplicate is found, the coordinator decides which set keeps it and records why; in the
+    other set it is reworded (a new id, O-5) or dropped. A change after S6 follows §7, S7
+    [Amended: R-3 A1, 2026-12-23].
   - The check shows only set names, file paths and item ids: never question text, a label or gold
     evidence.
   - **The check** [Plan accepted: owner, 2026-12-15; Plan A]: part of `make eval-sets-check`. It
@@ -365,7 +393,7 @@ UNA-P2 is PROD-P1 read for D-7.
     `complete, 4 of 4` only when all four `v1/questions.yaml` files were read, otherwise
     `incomplete, N of 4`, naming each file not compared and why (missing or unreadable). A set file
     that doesn't exist yet doesn't fail the check. The S5 and S10 gates and their record are in §7
-    (S5, S10 and S11). Building Plan A is outstanding (RP7).
+    (S5, S10 and S11). Plan A is built (`c4fa67f`; RP7).
 - **No translation or paraphrase of any calibration row**, the Hindi and Hinglish rows included
   [Ruled: README leakage controls. Baseline: plan S2 (T-8)].
 - **No probing** (§5) [Ruled: R-2 cl.7].
@@ -379,8 +407,8 @@ UNA-P2 is PROD-P1 read for D-7.
 - **Rows:** each row planned at 1 or more must hold at least one item when first labelling is
   complete. Any other shortfall against a row's count is allowed, provided the row keeps at least
   one item.
-- **Achieved counts:** the owner records each row's achieved count as a total, outside the
-  repository until S8. Pack §2 and §11 disclose them, with every shortfall.
+- **Achieved counts:** the coordinator records each row's achieved count as a total, outside the
+  repository until S8 [Amended: R-3 A1, 2026-12-23]. Pack §2 and §11 disclose them, with every shortfall.
 - **No item-to-row mapping.** No item is mapped to a row, a topic or a document, and drafts carry no
   topic [Baseline: plan §2. Approved: owner, 2026-12-15].
 - **Counting styles:** an item that fits several style rows counts once, in the first that fits in
@@ -440,20 +468,51 @@ In the commands below, `<set file>` is `content/eval/sets/retrieval-product/v1/q
 
 **Tooling prerequisites** [Plan accepted: owner, 2026-12-15]. Each plan is built only with the
 owner's separate authorisation, in the order A, C, B. None of them is needed before S3.
-- **Plan A** (the cross-set gate and its record): before this set's S5 (RP7).
-- **Plan C** (O-4's empty relabel): before the first S8 relabel of any of the three retrieval sets
-  (RP2).
+**R-3 A1 adds** [Amended: R-3 A1, 2026-12-23]: Plans B, C and D are approved as designs in principle
+only, and each implementation plan needs the owner's separate review and authorisation. Annotation
+doesn't start until this amended guideline and the tooling this set needs are approved and committed.
+- **Plan A** (the cross-set gate and its record): before this set's S5 (RP7). Built and committed
+  (`c4fa67f`).
+- **Plan C** (O-4's empty relabel): before S4 [Amended: R-3 A1, 2026-12-23]; it was due before the first
+  S8 relabel (RP2).
+- **Plan D** (the evidence checks: quotes, documents decided, final labels against rulings): before S4
+  [Amended: R-3 A1, 2026-12-23].
 - **Plan B** (step X): before the unanswerable set's S4. This set doesn't use it.
 - **S1**, with the owner's separate Docker approval: before S4 (RP6).
 
 - **S3, drafting (Claude, after approval).** Claude writes `drafts.yaml` from this guideline (§6). Its
   SHA-256 is recorded later in pack §6 [Baseline: plan S3].
-- **S4, first labelling (the owner only)** [Ruled: R-3 cl.1; O-6b; D-6]:
-  - The owner labels in a working copy kept **outside the repository**, using §4 and §5.
-  - The owner may rewrite, drop or add items; O-5 applies (§8).
-  - Once the set is complete, the owner saves it as `<set file>`.
-- **S5, mechanical checks before the clock starts** (Claude; the output goes to the owner, as
-  nothing is blind yet) [Ruled: R-2 cl.5. Baseline: plan S5]:
+- **S4, first labelling (pass A)** [Ruled: R-3 A1; O-6b; D-6] [Amended: R-3 A1, 2026-12-23]:
+  - **Before it starts:** that both approved models can be run is verified, and their exact identifiers
+    are recorded. If one can't be run, the work stops for the owner. Another model is never substituted
+    silently.
+  - Pass A labels every item in its own folder **outside the repository**, by §4 and §5, and records its
+    evidence.
+  - **Pass A doesn't rewrite items.** It reports an item it can't support in every part (PROD-P3). The
+    coordinator decides whether the item is rewritten (below) or dropped, and records the reason. A
+    dropped item's place may be filled from this set's reserves, and that is recorded.
+  - **Material rewrites** [Amended: R-3 A1, 2026-12-23]: only by Opus 5.5, until first labelling is
+    declared complete, and never after it. Later issues follow pass B, the omission check and
+    adjudication.
+    - Each rewrite uses a fresh isolated session. It may receive this guideline, the question being
+      reviewed and the permitted source evidence. It never receives drafting transcripts, calibration
+      labels, pass A's labels or reasoning, pass B material, or evaluation outputs.
+    - Pass A's inability to label may trigger a rewrite. Pass A's reasoning isn't disclosed to Opus 5.5.
+    - A material rewrite gets a new id and provenance, with the exact model identifier and session
+      recorded. A meaning-neutral correction keeps its id (O-5).
+    - Every question changed before first labelling is complete gets a fresh pass A label against its
+      final wording, an S5 reword included.
+  - **Drops and the target** [Amended: R-3 A1, 2026-12-23]: a dropped question counts as one of this
+    set's 4 exclusions (S10). A reserve that fills its place doesn't count as a second. A material
+    rewrite that produces a usable question isn't an exclusion.
+    - The remaining questions may still be labelled. If the set can't have 40 valid questions when first
+      labelling is to be declared complete, the work stops and reports. The target isn't lowered, and
+      nothing is drafted automatically: additional questions need a separately approved drafting
+      procedure.
+  - When the set is complete, the coordinator saves it as
+    `content/eval/sets/retrieval-product/v1/questions.yaml`.
+- **S5, mechanical checks before the blind copy** (the coordinator)
+  [Amended: R-3 A1, 2026-12-23] [Ruled: R-2 cl.5. Baseline: plan S5]:
   - `make eval-sets-check ARGS="--at-s5 retrieval-product"` [Plan accepted: owner, 2026-12-15; Plan
     A]: the whole check, the cross-set check included, with this set's S5 gate. The gate fails
     unless this set's own file, `content/eval/sets/retrieval-product/v1/questions.yaml`, exists and
@@ -470,9 +529,9 @@ owner's separate authorisation, in the order A, C, B. None of them is needed bef
   - **One run per set, stage and file hash** [owner, 2026-12-16]: each S5 and S10 gate is run only once for
     a given file hash. An unchanged file is never rerun at the same stage, so S11's lookup finds
     exactly one matching block.
-- **Dispositions (the owner)** [Ruled: R-2 cl.5; README]:
-  - The owner records a disposition for every flagged pair: keep, reword (a new item with a new id,
-    under O-5), or drop. Three kinds of pair are flagged:
+- **Dispositions (the coordinator)** [Ruled: R-2 cl.5; README] [Amended: R-3 A1, 2026-12-23]:
+  - The coordinator records a disposition, with its reason, for every flagged pair: keep, reword (a new
+    item with a new id, under O-5), or drop. Three kinds of pair are flagged:
     - exact duplicates within the set: two items whose texts are equal once normalised as
       `compose.bundle.phrase` does (§6.1) [Ruled: README];
     - pairs at or above 0.5 token Jaccard on `retrieval.bm25.tokenize` tokens, within the set or
@@ -483,51 +542,57 @@ owner's separate authorisation, in the order A, C, B. None of them is needed bef
     kept: it must be reworded or dropped (§6.1) [Ruled: R-2 cl.5].
   - Each change is re-checked. The last change is the set's **last first label**.
   - **Where dispositions are kept before the pack exists** [Approved: owner, 2026-12-15]:
-    - S5 dispositions go in the owner's external working notes, beside the O-5 links, never in a
-      tracked file before S8.
-    - Claude shows the duplicate-check output in the session only, and writes it to no file. The
-      owner doesn't revisit it during the wait.
+    - S5 dispositions go in the coordinator's working notes outside the repository, beside the O-5
+      links, never in a tracked file before S8 [Amended: R-3 A1, 2026-12-23].
+    - The duplicate-check output stays in the coordinator session and is written to no file. No
+      annotation session sees it [Amended: R-3 A1, 2026-12-23].
     - **The one exception** [Plan accepted: owner, 2026-12-15; Plan A]: the cross-set record (S5,
       above). Its blocks are written only by a passing gate run, so they list no pair, and they hold
       the stage, the coverage line, file paths and hashes: never question text, a label or an item
       id. A failing run's output, which names the duplicate's item ids, stays in the session like
       every other check output.
-    - Between S8 and S11 the owner transfers them into pack §9 and §10. Dispositions made at S10,
+    - Between S8 and S11 the coordinator transfers them into pack §9 and §10. Dispositions made at S10,
       after the relabel, go straight into the pack draft.
     - The reason: a same-gold line names a held-out id and a calibration id, and the calibration
       file shows that id's gold chunks, so a tracked record would reveal the held-out label.
-- **The clock** [Ruled: D-8. Baseline: plan S5]: the owner declares first labelling complete, with
-  the date **L**. That date starts the 14-day clock.
-- **S6, the blind copy (Claude, the same day)** [Ruled: README annotation step 5. Baseline: plan S6]:
+- **First labelling complete (L)** [Amended: R-3 A1, 2026-12-23]: the coordinator declares it, and
+  records the date and time **L** in IST and UTC, the set file's SHA-256 and the S5 record it rests on.
+  Pass A's final output, its evidence file included, is frozen by SHA-256 at the same time. No material
+  rewrite is made after L. L starts no clock.
+- **S6, the blind copy (the coordinator, the same day)** [Ruled: README annotation step 5. Baseline:
+  plan S6]:
   - Command: `make eval-sets-blind ARGS="retrieval-product <set file> --copy <ann>/blind-copy.yaml --mapping <ann>/mapping.yaml"`.
   - **The copy** shows each item's `language` and `question` under a blind id `b-NNNN`, with
     `gold_chunk_ids` empty, in an order shuffled by a recorded seed.
   - **The mapping** holds the blind-to-item ids, the seed, and the source path and SHA-256.
-  - Neither file is ever overwritten. Only the CLI line (item count and seed) reaches the owner.
-- **S7, the wait: at least 14 days** [Ruled: R-3 cl.1; D-8; O-5 clarifications; O-6c.
-  Baseline: plan §4]:
-  - Any edit or addition to the set file restarts the clock.
-  - **The owner doesn't inspect:** the set file, the mapping, any diff or log of either, the
-    comparison of the drafts with the set file, or this set's dispute entries. There are none before
-    S10 (O-7).
-  - **Claude doesn't:** open the mapping, run `kb-verify-held-out` (its output names gold chunks), or
-    put labels in chat.
-  - `mapping.yaml` isn't committed during the wait; it is committed after S8 and before S9. If it is
-    lost, it can be regenerated from the unchanged set file and the seed in `blind-copy.yaml`.
-  - The O-5 old-to-new links stay in the owner's external notes, never in a tracked file.
-  - Only preparation goes on during the wait (D-8, option B).
-- **S8, the blind relabel (the owner, on or after L + 14 days)** [Ruled: R-3 cl.1; D-8; O-4.
-  Baseline: plan S8]:
-  - The owner copies `blind-copy.yaml` to `relabel.yaml` and fills `gold_chunk_ids` for **every**
-    item, using only this guideline, the corpus and `make kb-chunks`.
-  - `id`, `language` and `question` stay unchanged. The tool refuses an altered item and a partial
-    relabel.
-  - **No supporting chunk:** O-4 permits `[]` in the relabel only, counted as a disagreement with
-    the non-empty first label. Plan C builds this [Plan accepted: owner, 2026-12-15]: S9's report
-    then adds `no supporting chunk: N`, the number of `[]` items; that line doesn't change PASS or FAIL.
-    Plan C must be built before the first S8 relabel of any retrieval set; until then the tool
-    refuses the whole copy if any item is `[]` (**RP2**).
-- **S9, agreement (Claude; arithmetic only)** [Ruled: Q-2; R-3 cl.1.
+  - Neither file is ever overwritten. Only the coordinator
+    sees the mapping.
+- **S7, the commit and the isolation check. No waiting period** [Ruled: R-3 A1; Q6; O-6c]
+  [Amended: R-3 A1, 2026-12-23]:
+  - **The owner commits the set file (pass A's labels), the blind copy, the cross-set record,
+    `evidence-a.yaml` and `run-record.yaml` with pass A's entry** after S6 and before pass B starts (Q6).
+    That run record holds no item decision and no old-to-new link: those are added after S8.
+    `mapping.yaml` isn't in that commit. It is committed after S8 and before S9 (O-6c). If it is lost,
+    it can be regenerated from the unchanged set file and the seed in `blind-copy.yaml`.
+  - **That commit holds pass A's labels and evidence,** so pass B must have no repository access. The
+    coordinator confirms and records pass B's folder contents, model, prompt and tools before S8.
+  - **An edit or addition to the set file after S6** voids the blind copy. S5 and S6 run again and need a
+    new Q6 commit, and any pass B work already done is redone in a new session.
+  - The O-5 old-to-new links stay in the coordinator's working notes, never in a tracked file before S8.
+- **S8, the blind relabel (pass B)** [Ruled: R-3 A1; O-4. Baseline: plan S8] [Amended: R-3 A1,
+  2026-12-23]:
+  - Pass B copies `blind-copy.yaml` to `relabel.yaml` and fills in `gold_chunk_ids` for **every** item.
+  - The `id`, `language` and `question` fields stay unchanged: the tool refuses an altered item, and it
+    refuses a partial relabel.
+  - **No supporting chunk:** under O-4, `[]` is permitted in the relabel only, and it counts as a
+    disagreement against the non-empty first label. Plan C builds this [Plan accepted: owner,
+    2026-12-15]: S9's report then adds `no supporting chunk: N`, the number of `[]` items; that line
+    doesn't change PASS or FAIL. Until Plan C is built, the tool refuses the whole copy if any item is
+    `[]` (**RP2**).
+  - Pass B records its evidence as pass A did (§5).
+  - **After S8 and before S9,** the owner commits the mapping, the relabel, `evidence-b.yaml` and the run
+    record with pass B's entry added.
+- **S9, agreement (the coordinator; arithmetic only)** [Ruled: Q-2; R-3 cl.1.
   Baseline: plan correction 4 and S9]:
   - Command: `make eval-sets-agree ARGS="retrieval-product <set file> --copy <ann>/relabel.yaml --mapping <ann>/mapping.yaml" > <ann>/agreement.txt`.
   - **Exact agreement:** the two complete gold chunk-id sets are equal, in any order.
@@ -541,28 +606,39 @@ owner's separate authorisation, in the order A, C, B. None of them is needed bef
   - 19 of 20 passes; 189 of 199 shows 94.97% and fails. Out of n items, at most ⌊n/20⌋ may
     disagree.
   - **On FAIL:** the set doesn't count, and the owner rules on the next step. Nothing is relabelled
-    to pass.
+    to pass. No pass is repeated without the owner's approval [Amended: R-3 A1, 2026-12-23].
   - Agreement measures consistency, not validity.
-- **S10, adjudication (the owner)** [Ruled: R-3 cl.1; D-8; O-7; D-6]:
-  - It needs the relabel and the agreement to be complete.
-  - The owner settles every disagreement and dispute, and records each ruling in
-    `reports/label-disputes.md`, in a new section for this set. Rulings are recorded only now, never
-    during first labelling or the wait.
-  - The owner updates the set file. Claude then re-runs S5's checks, `kb-verify-held-out` included,
-    with the cross-set gate at its S10 stage:
-    `make eval-sets-check ARGS="--at-s10 retrieval-product"` [Plan accepted: owner, 2026-12-15; Plan
-    A]. It passes and fails as the S5 gate does, and a passing run appends a block with the stage
-    `S10`. It runs after each change, and at least once even if adjudication changes nothing, so the
-    file to be frozen always has an S10 block.
-    It is never rerun on an unchanged file (S5).
-  - **A material rewrite at adjudication** [Approved: owner, 2026-12-15]:
-    - At S10 the owner may change any label, and make O-5 corrections that keep the id.
-    - A rewrite that O-5 would give a new id isn't made in v1. The item is dropped, with the reason
-      in pack §6 and §10, and a rewritten version may enter a later set version.
-    - Agreement is computed before adjudication, and drops don't change it.
-    - If drops or label changes leave the set below its floor (20 items), it isn't frozen, and
-      the owner rules on the next step. The target governs the first-labelled set, not the frozen
-      set.
+- **The omission check (an isolated session, after S9 passes)** [Ruled: R-3 A1 cl.5] [Amended: R-3 A1,
+  2026-12-23]:
+  - It examines, for every item, every in-scope chunk that neither pass selected.
+  - Any chunk it finds supportive goes to adjudication. It doesn't change the S9 result.
+- **S10, adjudication (two isolated sessions)** [Ruled: R-3 A1 cl.6 to 9; O-7; D-6] [Amended: R-3 A1,
+  2026-12-23]:
+  - It needs the relabel, the agreement and the omission check to be complete.
+  - Each adjudicator rules on every disagreement and omission finding, from this guideline and the source
+    text. Neither sees the other's rulings, nor which pass proposed what. A ruling cites the rule and a
+    verbatim quote, or states why there is no support.
+  - **Unresolved:** if the two rulings differ, or either adjudicator can't decide, the item is excluded
+    from v1 and listed with its reason. Only the owner's explicit exception admits it. An item left with
+    no supporting chunk, or a part that nothing supports, is excluded too.
+  - The coordinator copies the first-labelled file to `first-labels.yaml`, applies the agreed rulings to
+    the set file, and records every ruling in `adjudication.yaml` and, only now, in
+    `reports/label-disputes.md`, in a new section for this set.
+  - It then re-runs S5's checks, `kb-verify-held-out` included, with the cross-set gate at its S10 stage:
+    `make eval-sets-check ARGS="--at-s10 retrieval-product"` [Plan accepted: owner, 2026-12-15; Plan A]. The
+    gate passes and fails as the S5 gate does, and a passing run appends a block with the stage `S10`. It
+    runs after each change, and at least once even if adjudication changes nothing, so the file to be
+    frozen always has an S10 block. It is never rerun on an unchanged file (S5).
+  - **Limits:**
+    - at most 4 items of this set may be excluded, for any reason, over the whole workflow: drops before
+      L and exclusions here share the same 4. The set can fall to 36 only if nothing was dropped before
+      L [Amended: R-3 A1, 2026-12-23];
+    - above 4, or below the floor (20 items), the set isn't frozen, and the owner rules on the next
+      step. The target governs the first-labelled set, not the frozen set.
+  - **A material rewrite at adjudication** [Approved: owner, 2026-12-15]: a rewrite that O-5 would give a
+    new id isn't made in v1. The item is excluded, with the reason in pack §6 and §10, and a rewritten
+    version may enter a later set version. O-5 corrections that keep the id are allowed.
+  - Agreement is computed before adjudication, and exclusions don't change it.
 - **S11, freeze** [Ruled: R-2 cl.8; D-8; D-3; D-9. Baseline: plan S11]. After adjudication, and before
   the set is first scored:
   - **Live verification again** (Docker approval): `make up`, `make kb-verify` and the read-only
@@ -574,7 +650,11 @@ owner's separate authorisation, in the order A, C, B. None of them is needed bef
       the item count, and the approval (recorded at S12);
     - §6: the drafts hash or hashes, the first-labelled file's hash (`mapping.source_sha256`) and the
       provenance (§8);
-    - §8: L, the relabel date, the agreement figures and the attestations;
+    - §6 to §8, for R-3 A1: the sessions and their exact model identifiers, the omission findings, the
+      rulings, the exclusions against the limit of 4, the replacements made at S4, and the evidence checks
+      [Amended: R-3 A1, 2026-12-23];
+    - §1 and §11: the permitted use and the limitations that R-3 A1 requires;
+    - §8: L, the date of pass B, the agreement figures and the attestations;
     - §9 and §10: the dispositions;
     - §9, the cross-set check [Plan accepted: owner, 2026-12-15; Plan A]: two blocks of the
       cross-set record, quoted verbatim, each found by its stage and file hash with
@@ -594,12 +674,25 @@ owner's separate authorisation, in the order A, C, B. None of them is needed bef
     same change as the pack.
   - **Checks:** `make eval-sets-check` and `make check-py`.
   - A frozen file is never edited. Any change is a new version with a new pack.
-- **S12, pack approval (the owner)** [Ruled: R-2 cl.9. Baseline: plan S12]:
+- **The consolidated report** [Ruled: R-3 A1 cl.10] [Amended: R-3 A1, 2026-12-23]: one report covers the
+  sets submitted: all four, or the three retrieval sets first while unanswerable stays pending. It gives
+  counts and coverage, provenance, agreement, disputes, exclusions, evidence checks, hashes, gate
+  results, risks, and a recommendation for each set (approve, reject or request corrections). The
+  recommendation is Claude's, not an outside opinion.
+- **S12, pack approval (the owner)** [Ruled: R-2 cl.9; R-3 A1 cl.10 and 12. Baseline: plan S12]
+  [Amended: R-3 A1, 2026-12-23]:
+  - The owner may give one decision covering the packs submitted, and may approve the three retrieval
+    packs without waiting for unanswerable. **This pack still gets its own approval
+    record,** with the date, the frozen set file's SHA-256 and the SHA-256 of the pack as submitted.
   - `approved_on` is recorded in the pack, the registry and the decision log; then
-    `make eval-sets-check` runs.
-  - The set counts toward a gate only from this approval, and the approval switches no gate.
+    `make eval-sets-check` is run.
+  - The set counts toward a gate only from this approval, and the approval switches no gate. Its use is
+    limited to engineering evaluation until a human audit has been completed.
+  - Engineering evaluation doesn't establish release readiness. No release-dependent or production claim
+    may rely on this set before an appropriate human audit (README, R-3 A1 cl.12).
 - **Sequencing** [Ruled: D-8]: first labelling for EF-2c.3 (intents) starts only after **all four**
-  EF-2c.2 blind relabels are complete, unanswerable's included. Unanswerable waits on step X.
+  EF-2c.2 blind relabels (now pass B, S8) are complete, unanswerable's included. Unanswerable waits on
+  step X.
 
 ## 8. Ids and provenance
 
@@ -608,27 +701,28 @@ owner's separate authorisation, in the order A, C, B. None of them is needed bef
   question's meaning.
 - **A new neutral id** is given for a rewrite that changes the question's meaning, intent, scope,
   factual premise, answerability or retrieval target.
-- **Borderline cases:** the owner decides each one explicitly. Claude doesn't.
+- **Borderline cases:** the coordinator decides and records each one. When it is uncertain, the item is
+  excluded or replaced [Amended: R-3 A1, 2026-12-23].
 - **When an id is replaced:**
   - the old id is recorded as dropped, with an explicit old-to-new link;
   - both ids are kept;
   - an id is never reused for a materially different question.
 - **The links:**
-  - during the wait, they stay in the owner's external working notes, never in a tracked file and
-    never exposed;
+  - during annotation, in the coordinator's working notes outside the repository, never in a tracked
+    file and never exposed;
   - after S8 and before freeze, they are transferred into the pack's §6.
 
 ### 8.2 Provenance, by item id (pack §6) [Ruled: R-3 cl.5; TEMPLATE §6. Baseline: plan §3]
 
 | Item | Recorded as |
 |---|---|
-| Id and text equal to the drafts | Drafted by Claude, labelled by the owner |
-| Id in the drafts, text corrected without a change of meaning (O-5: id kept) | Drafted by Claude, rewritten by the owner |
+| Id and text equal to the drafts | Drafted by Claude; labelled in two isolated Claude passes; adjudicated by Claude where needed; not verified by a human [Amended: R-3 A1, 2026-12-23] |
+| Id in the drafts, text corrected without a change of meaning (O-5: id kept) | Drafted by Claude; rewritten by Claude or the owner, saying which; labels as above |
 | Id in no drafts file and linked to no dropped id | Written by the owner |
 | Dropped | Listed, with its link if replaced |
-| New id linked to a dropped draft id (an O-5 material rewrite) | Drafted by Claude, rewritten by the owner, with the old-to-new link shown (PROD-P11) [Approved: owner, 2026-12-15] |
+| New id linked to a dropped draft id (an O-5 material rewrite) | Drafted by Claude; rewritten by Claude or the owner, saying which; labels as above, with the old-to-new link shown (PROD-P11) [Approved: owner, 2026-12-15] |
 
-- **One TEMPLATE row, two cases.** The row "Drafted by Claude, rewritten by the owner" covers:
+- **One TEMPLATE row, two cases.** A rewritten item's record covers:
   - a correction that doesn't change the question's meaning, where the item keeps its id (O-5);
   - an O-5 material rewrite, where the item receives a new id (PROD-P11).
 
@@ -649,17 +743,25 @@ Status on 2026-12-16. Every point keeps its id.
   approval. If the snapshot is missing or has been re-ingested, the work stops: a new snapshot means
   a new set version, a relabel and the owner's ruling [R-2 cl.8].
 
+**Outstanding under R-3 A1** [owner, 2026-12-23]
+- **The sessions' models** are ruled (README, R-3 A1 cl.2). That each one can be run, and its exact
+  identifier, must be verified before S4.
+- **The human audit's design** is deferred by the owner (A1-O3). It doesn't block annotation; it limits
+  use (S12).
+- **Plan D and each remaining tooling plan** need a reviewed implementation plan and the owner's
+  authorisation before anything is built.
+
 **Resolved (design); implementation outstanding** [owner, 2026-12-16]
 - **RP2, O-4's tooling (before the first S8 relabel of any retrieval set).** O-4's rule is approved
   (2026-12-14). Its tooling is Plan C, whose design the owner accepted on 2026-12-15 [Plan
   accepted]: `[]` is accepted in a relabel only, counts as a disagreement against the non-empty
   first label, and is counted in S9's report. Outstanding: building Plan C, which needs the owner's
-  separate authorisation (after Plan A, before Plan B) and must be done before the first S8 relabel
-  of any of the three retrieval sets. Until then, a relabel with any `[]` item is refused as a
+  separate authorisation (after Plan A, before Plan B) and must be done before S4
+  [Amended: R-3 A1, 2026-12-23]. Until then, a relabel with any `[]` item is refused as a
   whole.
 - **RP7, the cross-set check (before this set's S5).** Resolved as a design on 2026-12-15: Plan A
-  [Plan accepted] (§6.1; §7, S5, S10 and S11). Outstanding: building it, which needs the owner's
-  separate authorisation and must be done before this set's S5. Incomplete coverage of sets that
+  [Plan accepted] (§6.1; §7, S5, S10 and S11). Built and committed
+  (`c4fa67f`). Incomplete coverage of sets that
   have no file yet doesn't block this set's S5: the coverage is recorded, and the pack states it.
 
 **Deferred: they affect this set but not its labelling**
@@ -682,5 +784,17 @@ Status on 2026-12-16. Every point keeps its id.
 - **RP8, chunks that conflict:** PROD-P4.
 
 ## 10. Revisions after approval
-None. The owner approved this guideline on 2026-12-16; a change after approval is recorded here, with its date
+The owner approved this guideline on 2026-12-16. A change after approval is recorded here, with its date
 and reason (§1).
+- **2026-12-23, R-3 amendment 1 (before S4).**
+  - **Reason:** the owner decided that Claude performs the annotation of the four EF-2c.2 v1 sets, and
+    accepted the reduction in assurance (decision log §2, "R-3 amendment 1").
+  - **Changed:** the header, the change rules in §1, the roles, who decides borderline words, duplicates
+    and rewrites, what the annotation sessions may use, S4 to S12, and the provenance records. Each is
+    marked [Amended: R-3 A1, 2026-12-23]. Plan A is recorded as built.
+  - **Review points ruled the same day:** the sessions' models, pass A's evidence and run record in the Q6
+    commit, approval in parts, the release limit, material rewrites by Opus 5.5 until first labelling is
+    complete, and one cumulative limit of 4 exclusions for the set.
+  - **Not changed:** what supports a question, multi-part questions, conflicting chunks, the scope, the
+    snapshot, the target of 40, the floor, the coverage plan, the label, the agreement rule and its 95%
+    threshold. No question was edited.
