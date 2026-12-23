@@ -16,8 +16,8 @@
 > human-verified gold standard, for engineering evaluation only until a human audit has been completed.
 > The full rule is in `content/eval/evidence-packs/README.md`. What supports a question, the scope, the
 > target, the floor and the coverage plan are unchanged.
-> **Annotation hasn't started.** It waits until this amended text and the required tooling have been
-> separately approved and committed.
+> **Annotation hasn't started.** The owner approved this amended text and committed it (`7f3c722`). S4 still
+> waits for Plan B to be approved, built and committed, the outstanding points in §10 and the owner's go-ahead.
 
 > **Gated by step X.** For this set, only S1 to S3 (preparation) are in the accepted scope. First
 > labelling (S4) and everything after it wait until step X, the held-out unanswerable schema and
@@ -32,7 +32,7 @@
 |---|---|
 | Set | unanswerable |
 | Version | v1 |
-| Guideline status | APPROVED by the owner on 2026-12-16. Incorporates the owner's decisions of 2026-12-15 and 2026-12-16. Amended on 2026-12-23 by R-3 A1; the amended text awaits the owner's review |
+| Guideline status | APPROVED by the owner on 2026-12-16. Incorporates the owner's decisions of 2026-12-15 and 2026-12-16. Amended on 2026-12-23 by R-3 A1; the owner approved the amended text and committed it (`7f3c722`). Updated on 2026-12-23 for the plans' status and RP9 (§11) |
 | Approved by the owner on | 2026-12-16 |
 | Target size (total items, both labels) | **40** [Approved: owner, 2026-12-15]: the intended total number of items in the first-labelled set, whichever their label. Never lowered. Separate floor: at least 10 items labelled `unanswerable` (R-2, D-7); see §1 |
 | Drafted by | Claude, 2026-12-14 (R-3 cl.2) |
@@ -59,7 +59,7 @@
   recorded in the decision log ("EF-2c.2 tooling plans A, B and C"). Accepting a design doesn't
   build it. Each plan is built only with the owner's separate authorisation, in the order A, C, B,
   and a command named under this marking doesn't exist until its plan is built. Plan A is built and
-  committed (`c4fa67f`).
+  committed (`c4fa67f`), and so is Plan C (`5771f0d`), for the retrieval sets. Plan B is still to be built.
 - **[Amended: R-3 A1, 2026-12-23]** marks text changed to apply R-3 amendment 1, which the owner decided
   on 2026-12-23. An older source tag beside it shows where the rule came from before the amendment.
 - **[Repository: source]** states a fact about the repository as built (code, schema, data, manifest
@@ -127,8 +127,8 @@
   be substituted without a separate owner ruling [Ruled: D-7].
   - The ids were checked read-only against the review manifest, the calibration files and
     `content/kb/thresholds.yaml`.
-  - They were **not** checked against the live `catalog.corpus_snapshot` [Repository: D-7's decision-log entry]. See
-    RP9.
+  - They were **not** checked against the live `catalog.corpus_snapshot` then [Repository: D-7's decision-log
+    entry]. S1 checked them live on 2026-12-20: PASS (RP9).
 - **Set file:** `content/eval/sets/unanswerable/v1/questions.yaml`, **only after step X** [Baseline:
   plan §2].
   - Nothing may be saved there before then. Every file in `content/eval/sets/` must be labelled and
@@ -511,14 +511,18 @@ owner's separate authorisation, in the order A, C, B. None of them is needed bef
 **R-3 A1 adds** [Amended: R-3 A1, 2026-12-23]: Plans B, C and D are approved as designs in principle
 only, and each implementation plan needs the owner's separate review and authorisation. Annotation
 doesn't start until this amended guideline and the tooling this set needs are approved and committed.
+**Status corrected** [owner, 2026-12-23]: Plans C and D are built, for the retrieval sets they apply to. This
+set needs neither. Plan B is approved in principle, and its implementation is outstanding.
 - **Plan A** (the cross-set gate and its record): before this set's S5 (RP10). Built and committed
   (`c4fa67f`).
-- **Plan D** (the evidence checks: quotes, documents decided, final labels against rulings): before S4
-  [Amended: R-3 A1, 2026-12-23].
-- **Plan B** (step X): before S4 creates or validates this set's file (RP1).
-- **Plan C** (O-4's empty relabel): not used by this set, whose relabel has no `[]`; it is built
-  before Plan B.
-- **S1**, with the owner's separate Docker approval: before S4 (RP9).
+- **Plan D** (the evidence checks: quotes, documents decided, final labels against rulings): **doesn't apply
+  to this set, and isn't a prerequisite for its S4** [Corrected: owner, 2026-12-23]. It covers only
+  retrieval-regulatory, retrieval-product and retrieval-tax, and is built and committed (`600c7d3`). This
+  set's workflow must not run `make eval-sets-evidence`. What each session records as evidence is unchanged.
+- **Plan B** (step X): its implementation must be approved and built before S4 (RP1). Outstanding.
+- **Plan C** (O-4's empty relabel): not used by this set, whose relabel has no `[]`. Built and committed for
+  the retrieval sets (`5771f0d`).
+- **S1**, with the owner's separate Docker approval: before S4 (RP9). Done: PASS on 2026-12-20.
 
 - **S3, drafting (Claude, after approval). In scope now.**
   - Claude writes `drafts.yaml` from this guideline (§7).
@@ -782,14 +786,18 @@ below are the approved ones. The commands that would carry them out don't suppor
   [Ruled: R-3 cl.5].
 
 ## 10. Owner review points
-Status on 2026-12-16. Every point keeps its id.
+Status on 2026-12-16, updated on 2026-12-23. Every point keeps its id.
 
 **Outstanding before a named step**
-- **RP9, the live snapshots (before S4).** The three snapshot ids haven't been checked against
-  `catalog.corpus_snapshot`. S1's live verification is required before S4 [Approved: owner,
-  2026-12-15], and is repeated before freeze. S1 needs Docker, which is not authorised: it needs the
-  owner's separate approval. A missing or re-ingested snapshot stops the work: a new snapshot means
-  a new set version, a relabel and the owner's ruling [R-2 cl.8].
+- **RP9, the live snapshots: satisfied for S4 (S1, 2026-12-20); to be repeated before freeze.**
+  - **S1, 2026-12-20: PASS.** `make kb-verify` found 0 problems in the live knowledge base. Qdrant held 45
+    chunks from 7 documents for `regulatory-2026-09-29`, 45 from 12 for `product-2026-09-29` and 48 from 9
+    for `tax-2026-09-29`. The catalogue had exactly one active row per collection, each with the snapshot id
+    D-7 names.
+  - S1's live verification is required before S4 [Approved: owner, 2026-12-15], and is repeated before
+    freeze. The repeat needs Docker, and so the owner's separate approval.
+  - A missing or re-ingested snapshot stops the work: a new snapshot means a new set version, a relabel and
+    the owner's ruling [R-2 cl.8].
 
 **Outstanding under R-3 A1** [owner, 2026-12-23]
 - **The sessions' models** are ruled (README, R-3 A1 cl.2). That each one can be run, and its exact
@@ -797,8 +805,10 @@ Status on 2026-12-16. Every point keeps its id.
 - **A1-O6,** deferred to Plan B's implementation plan: how pass B records an item it can't label.
 - **The human audit's design** is deferred by the owner (A1-O3). It doesn't block annotation; it limits
   use (S12).
-- **Plan D and each remaining tooling plan** need a reviewed implementation plan and the owner's
-  authorisation before anything is built.
+- **Plan B** needs a reviewed implementation plan and the owner's authorisation before anything is built,
+  and it must be built before S4 (RP1). Plan D doesn't apply to this set [Corrected: owner, 2026-12-23].
+- **How this set's recorded evidence is checked:** open. S11's pack and the consolidated report name
+  "evidence checks", and Plan D, which provides them for the retrieval sets, doesn't cover this one.
 
 **Resolved (design); implementation outstanding** [owner, 2026-12-16]
 - **RP1, step X (before S4).** Resolved as a design on 2026-12-15: Plan B [Plan accepted] (§2, §4
@@ -847,3 +857,15 @@ and reason (§1).
   - **Not changed:** what supports a question, multi-part questions, conflicting chunks, the scope, the
     snapshot, the target of 40, the floor, the coverage plan, the label, the agreement rule and its 95%
     threshold. No question was edited.
+- **2026-12-23, the status of Plans B, C and D corrected (before S4).**
+  - **Reason:** the owner ruled that Plan D applies only to the three retrieval sets and isn't a prerequisite
+    for this set's S4. This guideline had listed it as one.
+  - **Changed:** the plan status in the markings, §8's tooling prerequisites and §10.
+  - **Not changed:** the annotation rules, what each session records as evidence, the label, the scope, the
+    target, the floor, the agreement rule and its 95% threshold. No question was edited.
+- **2026-12-23, RP9 and the approval status corrected (before S4).**
+  - **Reason:** two statements were out of date. RP9 still read as unchecked, although S1 had passed on
+    2026-12-20. The amended text still read as awaiting the owner's review, although the owner had approved
+    and committed it (`7f3c722`).
+  - **Changed:** the header, the snapshots in §1, S1 in §8, and RP9 in §10.
+  - **Not changed:** every other rule and requirement, Plan B's included. No question was edited.

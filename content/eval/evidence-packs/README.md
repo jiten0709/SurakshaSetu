@@ -3,8 +3,10 @@
 Owner: as CODEOWNERS sets for `/content/eval/`. The design comes from the owner's rulings R-2 (OQ-10,
 the held-out design) and R-3 (annotation) of 2026-12-11, recorded in the decision log §2 ("R-2 and
 R-3 rulings"); from the owner's rulings Q-1 (the existing rows' labels) and Q-2 (exact agreement) of
-2026-12-13, recorded in the decision log §2 ("Q-1 and Q-2 rulings"); and from the English-first TDD
-§2.4 and §5.2.1 (EF-D5); and from the owner's R-3 amendment 1 (2026-12-23), reproduced below. This file
+2026-12-13, recorded in the decision log §2 ("Q-1 and Q-2 rulings"); from the English-first TDD
+§2.4 and §5.2.1 (EF-D5); from the owner's R-3 amendment 1 (2026-12-23), reproduced below; and from the
+owner's Plan D rulings PD-1 to PD-7 and the follow-up rulings of the same day (2026-12-23), under
+"Isolation" and "Evidence checks". This file
 restates those rulings for each set. It changes none of them, and it settles none of the points listed
 as open below.
 
@@ -176,6 +178,11 @@ guidelines, name the chunks labelled as supporting. They claim no human verifica
    every disagreement and every omission finding, from the guideline and source text, without knowing
    which pass proposed what. A ruling cites the rule and a verbatim quote, or states why there is no
    support. If the two rulings differ, or either session can't decide, the question is unresolved.
+   - **Added for the three retrieval sets only (PD-2 and PD-5; owner, 2026-12-23).** Rulings are per disputed
+     chunk, and the chunks both passes selected stand. An item pass B marks as having an unsupported part is
+     adjudicated too, even when both passes selected the same chunks. Both adjudicators assess every part of
+     every adjudicated item, and a part that either finds unsupported or undecided excludes the item. The
+     detail is under "Evidence checks".
 7. **Unresolved questions.** An unresolved question is excluded from v1 and listed with its reason. It
    enters the set only by the owner's explicit exception. No label is assigned by default, majority or
    convenience.
@@ -240,6 +247,11 @@ guidelines, name the chunks labelled as supporting. They claim no human verifica
     been separately approved and committed. Plans B, C and D are approved as designs in principle only.
     Each one's implementation plan needs the owner's separate review and authorisation.
 
+*Status since (2026-12-23), not part of the amendment's text:* the amended documents are committed
+(`7f3c722`), and Plans A, C and D are built and committed (`c4fa67f`, `5771f0d`, `600c7d3`). Plan B is
+approved in principle, and its implementation is outstanding. It must be approved and built before
+unanswerable's S4. Annotation hasn't started.
+
 **R-2 cl.7, for these sets.** Claude reading an item and the corpus under this amendment is annotation,
 not probing. Running an item through the application, its retrieval, its model routes, an evaluation or
 any candidate model stays prohibited before freezing.
@@ -262,6 +274,15 @@ error rate is known.
   commit puts pass A's labels and evidence in Git before pass B runs, so pass B's lack of repository
   access is essential.
 
+**Design requirement: how a session gets the evidence format** (owner, 2026-12-23). *Not designed, built or
+tested yet.* This README stays the canonical specification. The session-isolation design must:
+- give each session an isolated copy of only the evidence instructions and schema that apply to it, in its
+  own folder, beside the files listed above;
+- keep the approved version's text, and record its source and version, or its hash;
+- keep pass A's evidence and outputs from pass B;
+- give the omission check and each adjudicator only the materials they are authorised to have;
+- give no session unrestricted access to a shared evidence directory.
+
 ### Files and commits
 In `content/eval/annotation/<set>/v1/`, beside the files O-6a names:
 
@@ -281,6 +302,227 @@ The owner makes every commit, in this order:
    with pass B's entry added.
 3. **At S11:** the remaining annotation files, the frozen set file, the pack and the registry entry.
 4. **At S12:** the approval records.
+
+### Evidence checks for the three retrieval sets (Plan D)
+Owner's rulings PD-1 to PD-7, 2026-12-23. They cover v1 of retrieval-regulatory, retrieval-product and
+retrieval-tax, and no other set. Plan D doesn't apply to unanswerable and isn't a prerequisite for its S4,
+and that set's workflow never runs `eval-sets-evidence` (owner, 2026-12-23). The tool refuses that set.
+
+**What a PASS means.** It establishes traceability and structural consistency:
+- each quote is in the chunk it cites;
+- each approved document has a decision;
+- both adjudicators ruled wherever they had to;
+- the final labels follow from the recorded rulings.
+
+**What it never shows** is that an annotation is correct. A one-word quote can pass, and so can a wrong label
+with a real quote. The tool can't judge:
+- whether a quote answers the question, or the cited rule really applies;
+- whether a supporting chunk was missed, or a `no_support` or `out_of_scope` decision is right;
+- whether an adjudicator's parts list covers the whole question;
+- whether two related models share a mistake.
+
+Every result line says "mechanical checks only; not proof that any label is correct". Packs and reports may
+cite a PASS only as "evidence and traceability checks".
+
+**The chunk export (PD-1).** `make kb-chunks ARGS="--collection <collection> --out <new file>"` writes one
+collection's approved chunks, text included, to a new file at an absolute path outside the repository.
+- It prints counts and hashes only, and never overwrites a file.
+- It is the source for every quote, because the parser changes some of the source documents' text.
+- It is built from the repository's sources, so it doesn't show what the live stores hold. The coordinator
+  compares its chunk-id hash with the live `meta.chunks_sha256` at S5 and S11.
+- Its SHA-256 goes in the run record.
+- For these three sets, it is the chunk list that "Isolation" puts in each session's folder.
+
+**The stages.** `make eval-sets-evidence ARGS="<set> <stage> --chunks <export>"`. Every stage also reads the
+review manifest and the set's guideline.
+
+| Stage | When | Set files it reads |
+|---|---|---|
+| `A` | S5, before first labelling is declared complete | The set file, `evidence-a.yaml` |
+| `B` | After S8, before the second commit and S9 | `relabel.yaml` and `evidence-b.yaml` only: never pass A's files or the mapping |
+| `omission` | After S9 passes | The set file, `relabel.yaml`, `mapping.yaml`, both evidence files, `omission-check.yaml` |
+| `final` | S10, before the gate, and again at S11 | `first-labels.yaml`, `relabel.yaml`, `mapping.yaml`, both evidence files, `omission-check.yaml`, `adjudication.yaml`, the current set file |
+
+- Every file with a snapshot id must name the snapshot the review manifest approves for the collection. The
+  mapping has none: the first labels' SHA-256 ties it in.
+- `A`, `omission` and `final` need at least 40 first-labelled items. `final` also allows at most 4 drops and
+  exclusions together (PD-7).
+- `final` recomputes everything from the files. It relies on no earlier result, and it compares a recorded
+  outcome with the derived one without ever using it.
+- It exits 0 when clean, 1 with one line per problem, and 2 when a file is missing or unusable. It writes and
+  repairs nothing. Its output never holds a question, quote, chunk id, document id or reason.
+
+**`evidence-a.yaml`, `evidence-b.yaml` and `omission-check.yaml`:**
+```yaml
+set: retrieval-tax
+version: v1
+stage: B                      # A, B or omission
+snapshot_id: tax-2026-09-29
+items:
+  - id: b-0001                # B: the blind id. A and omission: the item id
+    question: "<exactly as in the labels>"
+    unsupported_part: false   # B only, and required there
+    documents:                # every approved document of the collection, once
+      <doc_id>:
+        decision: supports    # supports, no_support or out_of_scope
+        chunks: [{chunk_id: "<id>", rule: TAX-P1, quotes: ["<verbatim>"]}]
+      <doc_id>: {decision: no_support}
+```
+- **Decisions:** `supports` needs at least one chunk; the other two allow none. `out_of_scope` is for
+  retrieval-product only, under PROD-P8 (PD-3).
+- **Quotes:** each is a continuous run of the chunk's `text`. Only whitespace may differ, and the heading path
+  isn't quotable.
+- **Rules:** `rule` names a rule of the set's own guideline.
+- **Passes A and B:** the chunks in the evidence equal the item's label. In pass B, a label of `[]` means no
+  document is `supports`.
+- **`unsupported_part` (PD-5):** pass B states for every item whether any part of the question has no
+  supporting chunk. A missing value fails. `A` and `omission` refuse the field: an item pass A can't support
+  in every part is rewritten or dropped before first labelling is complete.
+- **Omission:** `supports` means a further chunk was found, never one a pass already chose.
+- A key used twice, or a field not shown here, is refused.
+
+**`adjudication.yaml`:**
+```yaml
+set: retrieval-tax
+version: v1
+snapshot_id: tax-2026-09-29
+dropped_before_l: []          # ids dropped before first labelling was complete
+corrections: {}               # id: reason, for O-5 corrections that keep the id
+items:                        # exactly the items that need adjudication
+  - id: tax-en-v1-NNNN
+    adjudicator_1:
+      parts:                  # every part of the question; never empty
+        - {assessment: supported, evidence: [{chunk_id: "<id>", rule: TAX-P3, quotes: ["<verbatim>"]}]}
+        - {assessment: unsupported, reason: "<why>"}      # or undecided, with a reason
+      chunks:                 # every disputed chunk and no other; {} if there is none
+        "<chunk id>": {ruling: supports, rule: TAX-P1, quotes: ["<verbatim>"]}
+        "<chunk id>": {ruling: no_support, reason: "<why>"}   # or undecided, with a reason
+    adjudicator_2: {}         # the same shape as adjudicator_1, filled in the same way
+    outcome: excluded         # labelled or excluded
+    reason: "<why>"           # required when excluded
+```
+- **What needs adjudication (PD-2, PD-5):** an item with a disputed chunk (one that only one pass chose, or an
+  omission finding), and an item pass B marked `unsupported_part: true`, even when both passes chose the same
+  chunks. The mark doesn't change the agreement result.
+- **Chunks (PD-2):** both adjudicators rule on every disputed chunk, and only on those. The chunks both passes
+  chose stand.
+- **Parts (PD-5):** both adjudicators assess the whole question, one entry per part, for every adjudicated
+  item. A supported part cites a chunk both passes chose, or one that adjudicator ruled `supports`. Different
+  part counts are reported and decide nothing.
+- **The final label:** the chunks both passes chose, plus the disputed chunks both adjudicators rule
+  `supports`.
+- **Excluded:** an item is excluded when the two rulings on a chunk differ or either is undecided, when either
+  adjudicator marks a part unsupported or undecided, or when no chunk is left.
+- **No exception field exists (PD-6).** An actual exception stops for the owner's specific ruling.
+
+**Repairs (PD-4).** The coordinator runs the checks and never edits evidence. Fixing a mechanical failure isn't
+a repeated pass, provided that:
+- the same session makes the repair before its output is frozen: pass A before first labelling is declared
+  complete, pass B before S9;
+- that session sees only the checker's lines;
+- the SHA-256 of both versions, before and after, goes in the run record.
+
+The work stops for the owner when:
+- that session is no longer available;
+- the repair changes which chunks were selected. That is a substantive change of label, not a repair.
+
+**Repairs to the omission check's and the adjudicators' output** (owner, 2026-12-23, extending PD-4). The
+rules above for passes A and B are unchanged. For `omission-check.yaml` and each adjudicator's rulings, only
+a mechanical formatting or schema error may be corrected, provided that:
+- the same session corrects it, before that session's output is frozen;
+- that session sees only the checker's lines, and only those about its own output, because these sessions
+  stay isolated from each other and from the passes (R-3 A1 cl.6);
+- the original's and the corrected version's hashes go in the run record;
+- the coordinator edits no evidence.
+
+The work stops for the owner when the original session is unavailable, or when a correction would change:
+- an omission finding;
+- a chunk ruling;
+- a part assessment or a support conclusion.
+
+**When these outputs freeze** (owner, 2026-12-23). A frozen output is never repaired.
+- **The omission check:** when the `omission` stage passes, immediately before adjudication begins.
+- **Each adjudicator:** independently, when that adjudicator's own rulings first pass the checks. If one passes
+  and the other fails, the one that passed stays frozen, and only the other may make a permitted repair.
+- **During a repair,** neither adjudicator sees the other's output or reasoning.
+- **How `final` shows it:** one run checks both adjudicators, and each line about a ruling or a part names the
+  adjudicator. An adjudicator's rulings have passed when the run checked all of them and no line names that
+  adjudicator. Rulings that the run didn't reach haven't passed: it can stop on an earlier file or on an
+  unusable `adjudication.yaml`, or refuse an item before reading its rulings.
+- **Two kinds of hash:**
+  - the combined-file hash: the tool prints the SHA-256 of `adjudication.yaml`, which holds both adjudicators'
+    rulings;
+  - the session-output hashes: the SHA-256 of each adjudicator's own output, original and corrected. The tool
+    doesn't produce these. They are taken separately and recorded in the run record.
+
+**Running `final` at S10: one run, or two** (owner, 2026-12-23).
+1. **Compile.** The coordinator compiles the adjudicators' already-issued rulings into `adjudication.yaml`. It
+   must not change, reinterpret or pre-empt their conclusions. It makes no substantive change to the set file,
+   and no dispute-resolution change in `reports/label-disputes.md`.
+2. **First run: is the compiled evidence valid?** It is validated only if every check other than the set-file
+   comparison passes: evidence, provenance, adjudication, the exclusion limit and all the rest. The only
+   failures allowed are set-file differences mechanically derived from that otherwise-valid evidence.
+   - The tool still prints FAIL and exits 1 for such a run. That overall failure doesn't mean the evidence
+     failed validation: the checks other than the set-file comparison are what must all pass.
+   - In the output, those differences are `questions.yaml:` lines saying that an item's label is not the
+     derived one, or that an item is not a derived item because adjudication excluded it. Any other problem
+     line is another failure, including one about the set file's snapshot or a missing item.
+   - **If the first run passes completely (exit 0),** the evidence is validated, the set file already matches the
+     derived results, and the freeze points are established. No second run is required when no changes are made.
+     The coordinator then records the rulings in `reports/label-disputes.md`.
+3. **Apply, only after a first run with those permitted differences.** Only then may the coordinator apply
+   exactly those derived changes to the set file, and nothing else, and record the rulings in
+   `reports/label-disputes.md`. This is not permission to reinterpret a ruling, choose a label by hand or make
+   any discretionary change. The tool names the items but doesn't print their
+   derived labels. Each one follows from "The final label" rule above, and the second run checks it.
+4. **Second run: does the updated set file match?** It is required only after step 3, to verify the updated set
+   file. It must pass completely, with no exception. If it doesn't, the work stops.
+
+**If the first run has any other failure,** the coordinator stops and follows the applicable repair or
+owner-review rule. It must not change the set file or the dispute record to bypass the failure. If one
+adjudicator's own output fails, only that adjudicator's session may repair it. `final` validates the compiled
+record and establishes each adjudicator's freeze point.
+
+**O-5 wording corrections come before S10** (owner, 2026-12-23). O-5 (2026-12-14) is a rule about ids, not a
+list of corrections: a spelling, punctuation or grammar correction that doesn't change the question's meaning
+keeps its id.
+- **Before first labelling is complete,** the existing rules for S4 and S5 apply unchanged.
+- **After it is complete:**
+  - Only a meaning-preserving spelling, punctuation or grammatical correction may be considered.
+  - The owner approves the exact proposed wording before the question is changed, and before the new wording is
+    shown to an adjudicator.
+  - The id is kept. The original wording, the corrected wording, the approval and the provenance are recorded in
+    the pack and the run record.
+  - The approved correction is applied exactly, before the first `final` run. Because its text then differs from
+    the first labels, it is also listed in `corrections` in `adjudication.yaml`.
+  - **A material rewrite isn't authorised.** If one is wanted, the work stops for a separately approved
+    procedure. R-3 and its amendment 1 aren't bypassed, and the guidelines' S7 rule on edits after S6 is
+    unchanged.
+- An O-5 correction isn't part of the set-file-difference exception. The coordinator can't improvise one, and it
+  permits no other substantive edit.
+- **`prod-en-v1-0029`, approved by the owner on 2026-12-16,** is the only exact correction on record:
+  - **Correction:** "Suraksha critical illness rider" becomes "Suraksha Critical Illness Rider", the rider's
+    official title. The id is kept.
+  - **Where:** only in the S4 first-labelling working copy. The original draft is preserved.
+  - **Record:** the product pack's §6 holds the exact correction and its approval, and that is sufficient
+    (owner, 2026-12-23). It has no entry in `adjudication.yaml`: the first labels will already carry it, and
+    `final` correctly rejects an entry that changes nothing.
+
+**A mistake the coordinator makes while compiling stops for the owner's review** (owner, 2026-12-23). The
+coordinator has no permission to repair it. An adjudicator isn't asked to repair an output that already passed
+its own checks merely to correct the coordinator's transcription.
+
+**Never a mechanical repair at the omission check or adjudication** (owner, 2026-12-23). This rule applies to
+those two stages only, not to pass A or pass B, whose repair rules are above. At those stages, these are
+substantive errors in the evidence, not formatting or schema errors:
+- a misquoted passage, which changes the cited evidence;
+- a wrong rule name, which changes the stated basis for the decision.
+
+Both stop for the owner's review, even if the intended conclusion stays the same. At those stages, PD-4 doesn't
+permit their correction.
+
+The tool can't enforce any of these repair rules. It prints each file's SHA-256 on a failure too, so the
+earlier version's hash is available for the record.
 
 ### Review points under R-3 A1 (owner, 2026-12-23)
 - **A1-O1, authorship of `prod-en-v1-0050`: resolved.** `claude-opus-5-6` is accepted for pass A,
@@ -318,6 +560,12 @@ on an exact match:
   the raw percentage.
 - The check passes only if the numerator is at least 0.95 × the denominator. A percentage below 95%
   is never rounded up to a pass: 189 of 199 is 94.97%, and fails.
+- **An empty retrieval relabel (O-4; Plan C, built and committed as `5771f0d`).** In the second pass only, `[]`
+  records that no chunk supports the question.
+  - It is accepted and counts as a disagreement, because a first label always has at least one chunk.
+  - A missing or null label is still refused: it means the item isn't labelled yet.
+  - The agreement report adds `no supporting chunk: N`, the number of `[]` relabels. That line is information
+    only. The 95% rule alone decides PASS or FAIL, and it is unchanged.
 
 ## Freezing and versions (R-2, clause 8)
 - A set is frozen by the SHA-256 of each file's bytes (`shasum -a 256 <file>`), the same way the

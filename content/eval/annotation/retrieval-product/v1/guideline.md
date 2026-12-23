@@ -16,14 +16,14 @@
 > human-verified gold standard, for engineering evaluation only until a human audit has been completed.
 > The full rule is in `content/eval/evidence-packs/README.md`. What supports a question, the scope, the
 > target, the floor and the coverage plan are unchanged.
-> **Annotation hasn't started.** It waits until this amended text and the required tooling have been
-> separately approved and committed.
+> **Annotation hasn't started.** This amended text and the tooling this set needs (Plans A, C and D) are
+> committed. S4 still waits for the outstanding points in §9 and the owner's go-ahead.
 
 | Field | Value |
 |---|---|
 | Set | retrieval-product |
 | Version | v1 |
-| Guideline status | APPROVED by the owner on 2026-12-16. Incorporates the owner's decisions of 2026-12-15 and 2026-12-16. Amended on 2026-12-23 by R-3 A1; the owner committed the amended text (`7f3c722`) |
+| Guideline status | APPROVED by the owner on 2026-12-16. Incorporates the owner's decisions of 2026-12-15 and 2026-12-16. Amended on 2026-12-23 by R-3 A1; the owner committed the amended text (`7f3c722`). Updated on 2026-12-23 for Plan D and RP6 (§10) |
 | Approved by the owner on | 2026-12-16 |
 | Target size (items) | **40** [Approved: owner, 2026-12-15]: the intended total number of items in the first-labelled set. Floor 20. Never lowered; see §1 |
 | Drafted by | Claude, 2026-12-14 (R-3 cl.2) |
@@ -51,7 +51,10 @@
   recorded in the decision log ("EF-2c.2 tooling plans A, B and C"). Accepting a design doesn't
   build it. Each plan is built only with the owner's separate authorisation, in the order A, C, B,
   and a command named under this marking doesn't exist until its plan is built. Plans A and C are
-  built and committed (`c4fa67f`, `5771f0d`).
+  built and committed (`c4fa67f`, `5771f0d`). Plan D came later, under R-3 A1, and is built and committed
+  too (`600c7d3`).
+- **[Ruled: PD-n]** marks one of the owner's Plan D rulings, PD-1 to PD-7, of 2026-12-23. The README
+  ("Evidence checks") states them, and the decision log records them ("EF-2c.2 Plan D as built").
 - **[Amended: R-3 A1, 2026-12-23]** marks text changed to apply R-3 amendment 1, which the owner decided
   on 2026-12-23. An older source tag beside it shows where the rule came from before the amendment.
 - **[Repository: source]** states a fact about the repository as built (code, schema, data, manifest
@@ -66,6 +69,7 @@
 - `content/eval/evidence-packs/README.md` and `TEMPLATE.md` (owner-approved, `e2c622d`);
 - EF TDD §2.4 and §5.2.1;
 - `orchestrator/src/surakshasetu/eval/sets.py` and `kb/golden.py` as built (`960ede2`);
+- `orchestrator/src/surakshasetu/eval/evidence.py` and `sets.py`'s `evidence` command as built (`600c7d3`);
 - `content/seed/kb/review-manifest.yaml`;
 - `content/seed/catalog/products.yaml` (the product rows) and the owner's Step 11 decision X2
   (`docs/audits/step-11.md`).
@@ -109,8 +113,8 @@
   4. **After S8:** v1 isn't changed. The change applies to the next set version (R-2 cl.8), so the
      first labels and the relabel rest on one guideline.
 - **Snapshot:** `product-2026-09-29` [Baseline: plan §2. Repository: the review manifest].
-  - The Step 11 record gives 45 chunks from 12 documents. The snapshot has not yet been verified
-    against the live `catalog.corpus_snapshot` (see RP6).
+  - The Step 11 record gives 45 chunks from 12 documents. The snapshot has been verified
+    live: S1 on 2026-12-20, and its chunk ids by hash on 2026-12-23 (RP6).
   - The held-out file names the snapshot its gold chunk ids were read from [Ruled: README, R-2 cl.2].
 - **Set file:** `content/eval/sets/retrieval-product/v1/questions.yaml` [Ruled: D-1, D-6.
   Baseline: plan §2].
@@ -341,16 +345,31 @@ UNA-P2 is PROD-P1 read for D-7.
   - A chunk id has the form `<collection>:<doc_id>:<section_id>:<first 6 hex of the chunk text's
     SHA-256>`. Product doc_ids contain a colon themselves. Copy each id exactly as `make kb-chunks`
     prints it.
-  - It reads the current sources. These are expected to match the snapshot, because
-    `content/seed/kb` is unchanged since Step 11.
+  - It reads the current sources, not the live snapshot. On 2026-12-23 its chunk ids matched the live
+    snapshot's by hash (RP6).
+- **The chunk export** [Ruled: PD-1]: `make kb-chunks ARGS="--collection product --out <new file>"` writes
+  every approved chunk, its text included, to a new file outside the repository.
+  - **Quotes come from the export's `text`,** not from the source document: the parser changes some text.
+    The heading path isn't quotable.
+  - The coordinator records the export's SHA-256 in the run record, and compares its chunk-id hash with the
+    live snapshot's `meta.chunks_sha256` at S5 and S11.
 - **`make kb-verify-held-out` is authoritative** for whether a gold id is in the snapshot.
   - The coordinator runs it
   at S5, S10 and S11.
   - It needs the stack, and so the owner's Docker approval.
-- **How they receive it** [Amended: R-3 A1, 2026-12-23]: as copies in the session's own folder, `make
-  kb-chunks`' output included. They have no repository, web or retrieval access.
+- **How they receive it** [Amended: R-3 A1, 2026-12-23]: as copies in the session's own folder, the
+  chunk export included. They have no repository, web or retrieval access.
 - **Evidence for every item** [Amended: R-3 A1, 2026-12-23]: a recorded decision for every in-scope
-  document and, for every selected chunk, a verbatim quote and the rule it meets.
+  document and, for every selected chunk, a verbatim quote and the rule it meets. The file format is in
+  the README ("Evidence checks").
+  - **One decision per §3 document,** none left out:
+    - `supports`: at least one of its chunks is selected;
+    - `no_support`: none is.
+    - `out_of_scope`: PROD-P8 puts the document outside the question's scope. Only this set has this
+      decision, and only under PROD-P8 [Ruled: PD-3].
+  - **A quote** is a continuous run of the cited chunk's text. Only differences in whitespace are ignored.
+  - **The rule** is one of this guideline's `PROD-P` rules, such as `PROD-P1`.
+  - **The chunks in the evidence equal the item's label exactly.**
 - **Not allowed before freezing** [Ruled: R-2 cl.7]. Annotation under R-3 A1 is not probing [Amended:
   R-3 A1, 2026-12-23]:
   - running an item through the application, retrieval, a Qdrant search, a model route or a candidate
@@ -471,14 +490,53 @@ owner's separate authorisation, in the order A, C, B. None of them is needed bef
 **R-3 A1 adds** [Amended: R-3 A1, 2026-12-23]: Plans B, C and D are approved as designs in principle
 only, and each implementation plan needs the owner's separate review and authorisation. Annotation
 doesn't start until this amended guideline and the tooling this set needs are approved and committed.
+*Status since (2026-12-23):* Plans C and D were each reviewed, authorised, built and committed. Plan B isn't
+authorised.
 - **Plan A** (the cross-set gate and its record): before this set's S5 (RP7). Built and committed
   (`c4fa67f`).
 - **Plan C** (O-4's empty relabel): before S4 [Amended: R-3 A1, 2026-12-23]; it was due before the first
   S8 relabel (RP2). Built and committed (`5771f0d`).
 - **Plan D** (the evidence checks: quotes, documents decided, final labels against rulings): before S4
-  [Amended: R-3 A1, 2026-12-23].
+  [Amended: R-3 A1, 2026-12-23]. Built and committed (`600c7d3`).
 - **Plan B** (step X): before the unanswerable set's S4. This set doesn't use it.
-- **S1**, with the owner's separate Docker approval: before S4 (RP6).
+- **S1**, with the owner's separate Docker approval: before S4 (RP6). Done: PASS on 2026-12-20.
+
+**The evidence checks** [Ruled: PD-1 to PD-7]: `make eval-sets-evidence ARGS="retrieval-product <stage> --chunks
+<export>"`, where `<export>` is the absolute path of the chunk export (§5) and `<stage>` is `A` (S5), `B`
+(S8), `omission` (after S9) or `final` (S10 and S11). The coordinator runs them.
+- **A PASS shows traceability and structural consistency only.** It is never evidence that a label is
+  correct: whether a quote answers the question, whether a chunk was missed, and whether a decision or a
+  parts list is right all stay judgements. The pack and the report cite it only as "evidence and
+  traceability checks".
+- **Repairing a mechanical failure** [Ruled: PD-4]. It isn't a repeated pass only when all of these hold:
+  - the same session makes the repair, before its output is frozen: pass A before L, pass B before S9;
+  - that session sees only the checker's lines;
+  - the SHA-256 of both versions, before and after, goes in the run record.
+- **The coordinator never edits evidence.**
+- **The work stops for the owner** if that session is no longer available, or if the repair changes which
+  chunks were selected: that is a change of label, not a repair.
+- **The omission check and the adjudicators** [Ruled: owner, 2026-12-23, extending PD-4]. Only a mechanical
+  formatting or schema error may be corrected:
+  - by the same session, before its output is frozen;
+  - seeing only the checker's lines about its own output;
+  - with the original's and the corrected version's hashes in the run record.
+
+  The work stops for the owner if that session is unavailable, or if the correction would change an omission
+  finding, a chunk ruling, a part assessment or a support conclusion.
+- **Never a mechanical repair at the omission check or adjudication** [Ruled: owner, 2026-12-23]: a misquoted
+  passage or a wrong rule name. The first changes the cited evidence, and the second changes the stated basis
+  for the decision. Both stop for the owner's review, even if the intended conclusion stays the same. This
+  rule doesn't apply to pass A or pass B, whose repair rules above are unchanged.
+- **When those outputs freeze** [Ruled: owner, 2026-12-23]. A frozen output is never repaired.
+  - The omission check's output freezes when its stage passes, immediately before adjudication begins.
+  - Each adjudicator's output freezes independently, when that adjudicator's own rulings first pass the final
+    check. If one passes and the other fails, the one that passed stays frozen, and only the other may make a
+    permitted repair.
+  - Neither adjudicator sees the other's output or reasoning during a repair.
+  - The final check prints one hash for the combined `adjudication.yaml`. It doesn't produce a hash of each
+    adjudicator's session output: those are taken separately and recorded in the run record.
+  - The README ("Evidence checks") says how the final check shows which adjudicator has passed.
+- The tool can't enforce any of the repair rules.
 
 - **S3, drafting (Claude, after approval).** Claude writes `drafts.yaml` from this guideline (§6). Its
   SHA-256 is recorded later in pack §6 [Baseline: plan S3].
@@ -520,6 +578,8 @@ doesn't start until this amended guideline and the tooling this set needs are ap
     coverage of sets that have no file yet is allowed, and the coverage line states it;
   - `make eval-sets-dups ARGS="retrieval-product <set file>"`;
   - `make kb-verify-held-out`, which needs the stack and the owner's Docker approval.
+  - `make eval-sets-evidence ARGS="retrieval-product A --chunks <export>"`, before L [Ruled: PD-7]: pass A's
+    evidence against the set file. It also fails below 40 items.
   - **The cross-set record** [Plan accepted: owner, 2026-12-15; Plan A]: each passing gate run
     appends one block to `content/eval/annotation/retrieval-product/v1/cross-set-record.txt`. A
     failing run appends nothing, and nothing ever rewrites or truncates the file. A block holds the
@@ -589,7 +649,13 @@ doesn't start until this amended guideline and the tooling this set needs are ap
     (`5771f0d`), implements this [Plan accepted: owner, 2026-12-15]: the tool accepts `[]`, and S9's
     report adds `no supporting chunk: N`, the number of `[]` items. That line doesn't change PASS or
     FAIL (**RP2**).
-  - Pass B records its evidence as pass A did (§5).
+  - Pass B records its evidence as pass A did (§5). For an item it labels `[]`, no document is `supports`.
+  - **`unsupported_part`** [Ruled: PD-5]: for every item, pass B also records `true` or `false`: whether any
+    part of the question has no supporting chunk (PROD-P3). A missing value fails the check. `true` sends
+    the item to adjudication even when both passes chose the same chunks. It doesn't change S9.
+  - **The check,** before the commit below:
+    `make eval-sets-evidence ARGS="retrieval-product B --chunks <export>"`. It opens only the relabel, pass B's
+    evidence, this guideline, the review manifest and the export: never pass A's files or the mapping.
   - **After S8 and before S9,** the owner commits the mapping, the relabel, `evidence-b.yaml` and the run
     record with pass B's entry added.
 - **S9, agreement (the coordinator; arithmetic only)** [Ruled: Q-2; R-3 cl.1.
@@ -612,19 +678,76 @@ doesn't start until this amended guideline and the tooling this set needs are ap
   2026-12-23]:
   - It examines, for every item, every in-scope chunk that neither pass selected.
   - Any chunk it finds supportive goes to adjudication. It doesn't change the S9 result.
+  - It records `omission-check.yaml` in the evidence format (§5). There `supports` means a further chunk was
+    found, and `no_support` means none was. A finding is never a chunk that a pass already chose.
+  - **The check:** `make eval-sets-evidence ARGS="retrieval-product omission --chunks <export>"`. It
+    lists the items that need adjudication. A PASS freezes the omission check's output.
 - **S10, adjudication (two isolated sessions)** [Ruled: R-3 A1 cl.6 to 9; O-7; D-6] [Amended: R-3 A1,
   2026-12-23]:
   - It needs the relabel, the agreement and the omission check to be complete.
-  - Each adjudicator rules on every disagreement and omission finding, from this guideline and the source
-    text. Neither sees the other's rulings, nor which pass proposed what. A ruling cites the rule and a
-    verbatim quote, or states why there is no support.
+  - **What goes to adjudication:** every item with a disputed chunk (one that only one pass chose, or an
+    omission finding), and every item pass B marked `unsupported_part: true` [Ruled: PD-2, PD-5].
+  - **Each adjudicator rules on every disputed chunk, and only on those,** from this guideline and the source
+    text. The chunks both passes chose stand [Ruled: PD-2]. Neither adjudicator sees the other's rulings,
+    nor which pass proposed what. A ruling cites the rule and a verbatim quote, or states why there is no
+    support.
+  - **Each adjudicator assesses the whole question,** for every adjudicated item: it lists every part and
+    marks each one `supported` (with a chunk, rule and quote), `unsupported` or `undecided` (with a reason)
+    [Ruled: PD-5]. A one-part question has one entry. The tool can't tell whether a list covers the whole
+    question, so this is the adjudicator's duty. Different part counts are reported and decide nothing.
   - **Unresolved:** if the two rulings differ, or either adjudicator can't decide, the item is excluded
     from v1 and listed with its reason. Only the owner's explicit exception admits it. An item left with
-    no supporting chunk, or a part that nothing supports, is excluded too.
-  - The coordinator copies the first-labelled file to `first-labels.yaml`, applies the agreed rulings to
-    the set file, and records every ruling in `adjudication.yaml` and, only now, in
-    `reports/label-disputes.md`, in a new section for this set.
-  - It then re-runs S5's checks, `kb-verify-held-out` included, with the cross-set gate at its S10 stage:
+    no supporting chunk, or with a part that either adjudicator marks `unsupported` or `undecided`, is
+    excluded too [Ruled: PD-5].
+  - **No exception field exists** [Ruled: PD-6]. The final check fails if an excluded item is in the set
+    file. If an exception is ever needed, the work stops for the owner's specific ruling.
+  - **The final label** is the chunks both passes chose plus the disputed chunks both adjudicators rule
+    `supports`. The check derives it from the labels and rulings, never from the recorded outcome.
+  - **Before the final check** [Ruled: owner, 2026-12-23]: the coordinator copies the first-labelled file to
+    `first-labels.yaml`, and may compile the adjudicators' already-issued rulings into `adjudication.yaml`. It
+    must not change, reinterpret or pre-empt their conclusions. It makes no substantive change to the set
+    file, and no dispute-resolution change in `reports/label-disputes.md`.
+  - **The final check, before the S10 gate:**
+    `make eval-sets-evidence ARGS="retrieval-product final --chunks <export>"`. It recomputes both
+    passes, the agreement, the omission findings, the rulings and the exclusions from the files, then
+    compares the result with the set file. `adjudication.yaml` also lists the ids dropped before L, so
+    that drops and exclusions are counted together (limits, below), and every O-5 correction with its reason.
+    Each adjudicator's output freezes when its own rulings first pass this check.
+  - **One run of the final check, or two** [Ruled: owner, 2026-12-23]:
+    - **First run: is the compiled evidence valid?** It is validated only if every check other than the
+      set-file comparison passes: evidence, provenance, adjudication, the exclusion limit and all the rest.
+      The only failures allowed are set-file differences mechanically derived from that otherwise-valid
+      evidence. The tool still reports FAIL for such a run, but that doesn't mean the evidence failed
+      validation. The README ("Evidence checks") says which output lines are such differences.
+    - **If the first run passes completely (exit 0),** the evidence is validated, the set file already matches
+      the derived results, and the freeze points are established. No second run is required when no changes
+      are made. The coordinator then records the rulings in `reports/label-disputes.md`, as below.
+    - **If the only failures are those permitted differences,** the coordinator applies exactly those derived
+      changes to the set file, and records every ruling in `reports/label-disputes.md`, in a new section for this set. This is not
+      permission to reinterpret a ruling, choose a label by hand or make any discretionary change.
+    - **Second run: does the updated set file match?** It is required only after those changes, to verify the
+      updated set file. It must pass completely, with no exception. If it doesn't, the work stops.
+  - **If the first run has any other failure** [Ruled: owner, 2026-12-23]: the coordinator stops and follows
+    the applicable repair or owner-review rule. It must not change the set file or the dispute record to
+    bypass the failure. If one adjudicator's own output fails, only that adjudicator's session may repair it.
+  - **O-5 wording corrections come before S10** [Ruled: owner, 2026-12-23]:
+    - Before L, the rules in S4 and S5 apply unchanged.
+    - After L, only a meaning-preserving spelling, punctuation or grammatical correction may be considered. The
+      owner approves the exact proposed wording before the question is changed, and before the new wording is
+      shown to an adjudicator. The id is kept.
+    - The original wording, the corrected wording, the approval and the provenance are recorded in the pack and
+      the run record.
+    - The approved correction is applied exactly, before the first run, and listed in `adjudication.yaml`'s
+      `corrections`. A correction made before L isn't listed there: the final check rejects an entry that
+      changes nothing.
+    - A material rewrite after L isn't authorised. If one is wanted, the work stops for a separately approved
+      procedure. R-3 isn't bypassed, and S7's rule on edits after S6 is unchanged.
+    - An O-5 correction isn't part of the set-file-difference exception, the coordinator can't improvise one,
+      and it permits no other substantive edit.
+  - **A mistake the coordinator makes while compiling** stops for the owner's review [Ruled: owner,
+    2026-12-23]. The coordinator has no permission to repair it. An adjudicator isn't asked to repair an
+    output that already passed its own checks merely to correct the coordinator's transcription.
+  - The coordinator then re-runs S5's other checks, `kb-verify-held-out` included, with the cross-set gate at its S10 stage:
     `make eval-sets-check ARGS="--at-s10 retrieval-product"` [Plan accepted: owner, 2026-12-15; Plan A]. The
     gate passes and fails as the S5 gate does, and a passing run appends a block with the stage `S10`. It
     runs after each change, and at least once even if adjudication changes nothing, so the file to be
@@ -637,12 +760,15 @@ doesn't start until this amended guideline and the tooling this set needs are ap
       step. The target governs the first-labelled set, not the frozen set.
   - **A material rewrite at adjudication** [Approved: owner, 2026-12-15]: a rewrite that O-5 would give a
     new id isn't made in v1. The item is excluded, with the reason in pack §6 and §10, and a rewritten
-    version may enter a later set version. O-5 corrections that keep the id are allowed.
+    version may enter a later set version. O-5 corrections that keep the id are allowed
+    within the O-5 limits above.
   - Agreement is computed before adjudication, and exclusions don't change it.
 - **S11, freeze** [Ruled: R-2 cl.8; D-8; D-3; D-9. Baseline: plan S11]. After adjudication, and before
   the set is first scored:
   - **Live verification again** (Docker approval): `make up`, `make kb-verify` and the read-only
     `catalog.corpus_snapshot` query; then `make kb-verify-held-out`.
+  - **The evidence check again:** the `final` stage (S10), on an export whose chunk-id hash matches the live
+    snapshot's.
   - **The hash:** `shasum -a 256 <set file>`.
   - **The pack:** `content/eval/evidence-packs/retrieval-product-v1.md`, from TEMPLATE:
     - the header, with every field R-2 cl.9 requires, laid out as in TEMPLATE's header table: the
@@ -650,6 +776,8 @@ doesn't start until this amended guideline and the tooling this set needs are ap
       the item count, and the approval (recorded at S12);
     - §6: the drafts hash or hashes, the first-labelled file's hash (`mapping.source_sha256`) and the
       provenance (§8);
+    - §6, for each owner-approved O-5 correction: the item id, the original and corrected wording, the approval
+      and its date, and the provenance [Ruled: owner, 2026-12-23];
     - §6 to §8, for R-3 A1: the sessions and their exact model identifiers, the omission findings, the
       rulings, the exclusions against the limit of 4, the replacements made at S4, and the evidence checks
       [Amended: R-3 A1, 2026-12-23];
@@ -734,22 +862,33 @@ doesn't start until this amended guideline and the tooling this set needs are ap
   [Ruled: R-3 cl.5].
 
 ## 9. Owner review points
-Status on 2026-12-16. Every point keeps its id.
+Status on 2026-12-16, updated on 2026-12-23. Every point keeps its id.
 
 **Outstanding before a named step**
-- **RP6, the live snapshot (before S4).** `product-2026-09-29` has been checked only against repository
-  sources. S1's live verification is required before S4 [Approved: owner, 2026-12-15], and is
-  repeated before freeze. S1 needs Docker, which is not authorised: it needs the owner's separate
-  approval. If the snapshot is missing or has been re-ingested, the work stops: a new snapshot means
-  a new set version, a relabel and the owner's ruling [R-2 cl.8].
+- **RP6, the live snapshot: satisfied for S4 (2026-12-23); to be repeated before freeze (S11).**
+  - **S1, 2026-12-20: PASS.** `make kb-verify` found 0 problems in the live knowledge base. For
+    `product-2026-09-29`, Qdrant held 45 chunks from 12 documents. The catalogue had one active row for this
+    collection, with this snapshot id.
+  - **2026-12-23, the chunk export:** it matched the approved snapshot id, with 45 chunks from 12
+    documents. It is built from the repository's sources, not from the live stores.
+  - **2026-12-23, a read-only PostgreSQL query:** `catalog.corpus_snapshot` had exactly one active row for
+    this collection, and its `meta.chunks_sha256` equals the export's chunk-id hash
+    (`5205221fc3adfefaaf5a6495487e1255a8528d97bae5bd413044ac019964994a`).
+  - **Limit:** Qdrant wasn't running on 2026-12-23, so that query says nothing about Qdrant. The Qdrant
+    evidence is S1's.
+  - **If a later check finds the snapshot missing or re-ingested,** the work stops: a new snapshot means a
+    new set version, a relabel and the owner's ruling [R-2 cl.8].
 
 **Outstanding under R-3 A1** [owner, 2026-12-23]
 - **The sessions' models** are ruled (README, R-3 A1 cl.2). That each one can be run, and its exact
   identifier, must be verified before S4.
 - **The human audit's design** is deferred by the owner (A1-O3). It doesn't block annotation; it limits
   use (S12).
-- **Plan D and each remaining tooling plan** need a reviewed implementation plan and the owner's
-  authorisation before anything is built.
+- **Session isolation** (the prompts, clean folders and a dry run on invented text) isn't designed or
+  authorised yet. S4 needs it (README, "Isolation"). The README stays the
+  canonical specification of the evidence format. The design must give each session an isolated copy of only
+  the evidence instructions and schema that apply to it, with the source and version, or the hash, recorded
+  [Ruled: owner, 2026-12-23]. That is a requirement, not something built.
 
 **Resolved; implementation built** [designs: owner, 2026-12-15 and 2026-12-16]
 - **RP2, O-4's tooling (before the first S8 relabel of any retrieval set).** O-4's rule is approved
@@ -761,6 +900,8 @@ Status on 2026-12-16. Every point keeps its id.
   [Plan accepted] (§6.1; §7, S5, S10 and S11). Built and committed
   (`c4fa67f`). Incomplete coverage of sets that
   have no file yet doesn't block this set's S5: the coverage is recorded, and the pack states it.
+- **Plan D, the evidence checks (before S4).** The owner approved revision 2 with PD-1 to PD-7. It is built,
+  reviewed and committed (`600c7d3`, 2026-12-23). See §5 and §7.
 
 **Deferred: they affect this set but not its labelling**
 - **RP9, open decisions:**
@@ -806,3 +947,31 @@ and reason (§1).
     (`7f3c722`).
   - **Not changed:** the 95% agreement threshold and the first-labelling requirements: a first label
     still needs at least one gold chunk. No question was edited.
+- **2026-12-23, Plan D built, and RP6 corrected (before S4).**
+  - **Reason:** the owner approved Plan D with PD-1 to PD-7, then reviewed and committed it (`600c7d3`). RP6
+    still read as outstanding, although S1 had passed on 2026-12-20.
+  - **Changed:** the header; the markings and sources; the snapshot's status in §1; the evidence rules and
+    the chunk export in §5; the evidence checks and the repair rules in §7, with S5, S8, the omission check,
+    S10 and S11; RP6, session isolation and Plan D's status in §9.
+  - **What the new rules add:** pass B states whether any part is unsupported; adjudication is per disputed
+    chunk; both adjudicators assess every part of the question; a mechanical failure is repaired only under
+    PD-4.
+  - **Not changed:** what supports a question, the scope, the snapshot, the target of 40, the limit of 4
+    exclusions, the coverage plan, the label, the agreement rule and its 95% threshold. No question was
+    edited.
+- **2026-12-23, follow-up rulings on Plan D (before S4).**
+  - **Reason:** the owner extended PD-4 to the omission check and the adjudicators, and set a requirement for
+    how each session gets the evidence format.
+  - **Changed:** the repair rules in §7, and session isolation in §9.
+  - **Not changed:** the repair rules for passes A and B, what supports a question, the label, the agreement
+    rule and its 95% threshold. No question was edited.
+- **2026-12-23, freeze points and substantive errors (before S4).**
+  - **Reason:** the owner ruled when the omission check's and each adjudicator's output freezes, and that at
+    those two stages a misquoted passage or a wrong rule name is a substantive error, never a mechanical one.
+    The owner also clarified the adjudication hashes, and ruled when the final check needs a second run, that
+    O-5 corrections are made before S10, with the owner approving the exact wording after L, and that a
+    compiling mistake by the coordinator stops for the owner.
+  - **Changed:** the repair rules in §7 for the omission check and the adjudicators, the omission check,
+    S10's order around the final check, and O-5 corrections in S10 and S11.
+  - **Not changed:** the repair rules for passes A and B, what supports a question, the label, the agreement
+    rule and its 95% threshold. No question was edited.
