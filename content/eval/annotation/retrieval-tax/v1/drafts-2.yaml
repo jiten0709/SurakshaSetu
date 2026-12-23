@@ -1,0 +1,44 @@
+set: retrieval-tax
+version: v1
+drafted_on: 2026-12-20
+drafted_by: Claude (model; unlabelled, R-3 cl.2)
+items:
+  - id: tax-en-v1-0041
+    language: en
+    question: "In FY 2025-26, under the old regime, did contributions to an insurer's unit-linked insurance plan count towards the same deduction as ordinary life insurance premiums?"
+  - id: tax-en-v1-0042
+    language: en
+    question: "In FY 2024-25, could the extra deduction of up to 50,000 rupees for national pension system contributions be claimed on top of the 1.5 lakh rupee limit?"
+  - id: tax-en-v1-0043
+    language: en
+    question: "I paid the single premium on a new life policy in May 2026 and surrendered the policy in February 2027. Can I deduct that premium?"
+  - id: tax-en-v1-0044
+    language: en
+    question: "Old regime: unit-linked insurance plan stopped after four yearly contributions. Are the earlier deductions withdrawn?"
+  - id: tax-en-v1-0045
+    language: en
+    question: "In tax year 2026-27, which deductions can a salaried person still claim under the new default regime?"
+  - id: tax-en-v1-0046
+    language: en
+    question: "Under the new default regime, can someone deduct their health insurance premium, and can they deduct the interest on a loan for the home they live in?"
+  - id: tax-en-v1-0047
+    language: en
+    question: "Was the new tax regime already the default for individuals in FY 2024-25?"
+  - id: tax-en-v1-0048
+    language: en
+    question: "What term does the Income-tax Act 2025 use in place of the previous year and the assessment year of the 1961 Act?"
+  - id: tax-en-v1-0049
+    language: en
+    question: "A non-linked savings plan with a yearly premium above five lakh rupees pays its maturity benefit as monthly instalments instead of a lump sum. Does taking the money as monthly income change how the tax exemption on the maturity proceeds is decided?"
+  - id: tax-en-v1-0050
+    language: en
+    question: "A company received the death benefit from a keyman insurance policy on one of its directors in FY 2025-26. Is that amount exempt from tax?"
+  - id: tax-en-v1-0051
+    language: en
+    question: "When Suraksha Life's insurance assistant doesn't know which tax regime a customer is in, how does it answer a question about the premium deduction?"
+  - id: tax-en-v1-0052
+    language: en
+    question: "Does a health insurance premium count as part of the life insurance premium deduction?"
+  - id: tax-en-v1-0053
+    language: en
+    question: "In FY 2024-25, under the old regime, did deposits in a five-year bank term deposit share the deduction limit with life insurance premiums?"

@@ -1,0 +1,32 @@
+set: retrieval-product
+version: v1
+drafted_on: 2026-12-20
+drafted_by: Claude (model; unlabelled, R-3 cl.2)
+items:
+  - id: prod-en-v1-0041
+    language: en
+    question: "Do the exclusions in the Suraksha Term Shield policy wording also decide what the riders attached to that plan will pay?"
+  - id: prod-en-v1-0042
+    language: en
+    question: "Once a limited-pay Suraksha Term Shield policy is surrendered, how soon is the surrender value paid?"
+  - id: prod-en-v1-0043
+    language: en
+    question: "Someone returned their Suraksha Term Shield policy during the free-look period because one condition worried them, then decided a few weeks later that the plan suited them after all. Can the cancelled policy be put back in force on its original terms?"
+  - id: prod-en-v1-0044
+    language: en
+    question: "If someone with Suraksha Term Shield ROP dies a year before the policy term ends, does the family also get the premiums back on top of the death benefit?"
+  - id: prod-en-v1-0045
+    language: en
+    question: "My Suraksha Term Shield ROP policy matures next year. What will the insurer ask me for before it pays the maturity benefit?"
+  - id: prod-en-v1-0046
+    language: en
+    question: "Accidental death benefit rider: any waiting period before accidents are covered?"
+  - id: prod-en-v1-0047
+    language: en
+    question: "How does someone make a claim under the waiver of premium rider 999A008V01 after a disabling injury, and can the insurer require a medical examination by a doctor it chooses?"
+  - id: prod-en-v1-0048
+    language: en
+    question: "Suraksha Term Shield ROP surrender value: how is it calculated?"
+  - id: prod-en-v1-0049
+    language: en
+    question: "How does the Suraksha Term Shield brochure suggest working out how much cover to take?"

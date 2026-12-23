@@ -1,0 +1,8 @@
+set: retrieval-product
+version: v1
+drafted_on: 2026-12-23
+drafted_by: Claude (model; unlabelled, R-3 cl.2)
+items:
+  - id: prod-en-v1-0050
+    language: en
+    question: "How does someone with the waiver of premium rider 999A008V01 make a claim after a disabling injury, and can the insurer require a medical examination by a doctor it chooses?"

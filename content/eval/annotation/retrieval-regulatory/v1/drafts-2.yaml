@@ -1,0 +1,41 @@
+set: retrieval-regulatory
+version: v1
+drafted_on: 2026-12-20
+drafted_by: Claude (model; unlabelled, R-3 cl.2)
+items:
+  - id: reg-en-v1-0041
+    language: en
+    question: "If I ask an insurer's chat assistant to pass me to a licensed human advisor partway through the conversation, will I have to give my details all over again?"
+  - id: reg-en-v1-0042
+    language: en
+    question: "In which documents must a life insurer show the free-look period?"
+  - id: reg-en-v1-0043
+    language: en
+    question: "If the insured person dies during the grace period, before the overdue premium has been paid, does the insurer still pay the death benefit?"
+  - id: reg-en-v1-0044
+    language: en
+    question: "Under the Master Circular on Protection of Policyholders' Interests 2024, who must review an insurer's decision to reject a death claim?"
+  - id: reg-en-v1-0045
+    language: en
+    question: "Complaint escalated to an insurer's Grievance Redressal Officer: how long until a reply?"
+  - id: reg-en-v1-0046
+    language: en
+    question: "Under the Insurance Ombudsman Rules 2017, how long does an insurer have to comply with an Ombudsman's award?"
+  - id: reg-en-v1-0047
+    language: en
+    question: "Can someone complain to the Data Protection Board about an insurer's handling of their personal data without first taking it up with the insurer?"
+  - id: reg-en-v1-0048
+    language: en
+    question: "Access logs kept to detect unauthorised access to personal data: minimum retention period?"
+  - id: reg-en-v1-0049
+    language: en
+    question: "Can someone use Suraksha Life's insurance assistant without agreeing to the purpose of assessing their needs, and if they don't agree, what can they still do?"
+  - id: reg-en-v1-0050
+    language: en
+    question: "A policyholder named their spouse as the nominee on a policy on their own life and gave no other instruction about who should benefit. After the policyholder dies, is the claim money the spouse's to keep, or does the spouse only collect it on behalf of the other heirs?"
+  - id: reg-en-v1-0051
+    language: en
+    question: "I think Suraksha Life's insurance assistant mis-sold me a policy. Who reviews my complaint, and do they look at the record of my conversation with the assistant?"
+  - id: reg-en-v1-0052
+    language: en
+    question: "Under section 38 of the Insurance Act 1938, what does a valid assignment of a life policy need, and from when does it bind the insurer?"
