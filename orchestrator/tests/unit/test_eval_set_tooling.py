@@ -2,6 +2,7 @@
 - the registry and its hash and pack checks;
 - the layout and neutral ids;
 - the calibration/held-out leakage and isolation tests (R-2 clauses 5 and 6);
+- the cross-set exact-duplicate check, its S5 and S10 gates and their record (Plan A);
 - the Q-2 agreement arithmetic;
 - the blind relabel copy;
 - the duplicate lists;
@@ -244,6 +245,281 @@ def test_a_held_out_question_duplicating_calibration_fails_the_check(repo: Path)
         "retrieval-regulatory/v1/q.yaml: reg-en-v1-0001 duplicates calibration reg-01"
         " (R-2 clause 5)"
     ]
+
+
+# --- the cross-set check, its gates and their record (Plan A) -------------------------------------
+FOUR = list(sets.CALIBRATION)
+S5 = ["check", "--at-s5", "retrieval-regulatory"]
+S10 = ["check", "--at-s10", "retrieval-regulatory"]
+
+
+def questions_path(name: str, version: str = "v1") -> str:
+    return f"content/eval/sets/{name}/{version}/questions.yaml"
+
+
+def ask(repo: Path, name: str, *texts: str, version: str = "v1") -> Path:
+    """One set's file, valid under its own schema, and a calibration file for it."""
+    prefix, collection = sets.PREFIX[name], name.removeprefix("retrieval-")
+    rows = [{"id": f"{prefix}-en-v1-{n:04d}", "language": "en", "question": t}
+            for n, t in enumerate(texts, 1)]  # fmt: skip
+    calibration = [{"id": f"{prefix}-01", "language": "en", "question": f"Seen for {prefix}?"}]
+    if name == "unanswerable":
+        bodies = {"questions": rows}, {"questions": calibration}
+    else:
+        head = {"collection": collection, "snapshot_id": SNAPSHOT}
+        bodies = (
+            head | {"questions": [r | {"gold_chunk_ids": ["gold:a"]} for r in rows]},
+            head | {"questions": [r | {"gold_chunk_ids": ["gold:a"]} for r in calibration]},
+        )
+    dump(repo / sets.CALIBRATION[name], bodies[1])
+    return dump(repo / questions_path(name, version), bodies[0])
+
+
+def record(repo: Path) -> Path:
+    return sets.record_path(repo, "retrieval-regulatory")
+
+
+def test_one_question_in_two_sets_fails_the_check_even_when_coverage_is_incomplete(
+    repo: Path,
+) -> None:
+    ask(repo, "retrieval-regulatory", "Alpha one?", "Is the free-look  period 30 days?")
+    ask(repo, "retrieval-tax", "is the FREE-LOOK period 30 days")
+    expected = (
+        f"cross-set: {questions_path('retrieval-regulatory')} reg-en-v1-0002 duplicates"
+        f" {questions_path('retrieval-tax')} tax-en-v1-0001"
+    )
+    assert sets.check(repo) == [expected]
+    assert "incomplete, 2 of 4" in sets.cross_set(repo).coverage
+
+
+def test_the_unanswerable_set_and_every_file_of_a_version_are_compared(repo: Path) -> None:
+    ask(repo, "unanswerable", "Shared question?")
+    ask(repo, "retrieval-product", "Something else?")
+    more = ask(repo, "retrieval-product", "Shared question")
+    more.rename(more.with_name("more.yaml"))
+    ask(repo, "retrieval-product", "Something else?")
+    (problem,) = sets.cross_set(repo).problems
+    assert "retrieval-product/v1/more.yaml prod-en-v1-0001" in problem
+    assert "unanswerable/v1/questions.yaml una-en-v1-0001" in problem
+
+
+def test_near_same_set_calibration_and_other_version_pairs_are_no_cross_set_problem(
+    repo: Path,
+) -> None:
+    ask(repo, "retrieval-regulatory", "How long is the free-look period?", "Twice?", "twice")
+    ask(repo, "retrieval-product", "How long is the free-look period here?", "Seen for tax?")
+    ask(repo, "retrieval-tax", "Only in tax?")
+    ask(repo, "retrieval-tax", "Twice?", version="v2")
+    assert sets.cross_set(repo).problems == []
+
+
+def test_the_coverage_line_is_exact(repo: Path) -> None:
+    def line() -> str:
+        return sets.cross_set(repo).coverage
+
+    paths = [questions_path(n) for n in FOUR]
+    missing = [f"{p} (missing)" for p in paths]
+    start = "cross-set: incomplete, {} of 4 v1 set files compared; not compared: "
+    assert line() == start.format(0) + ", ".join(missing)
+    for name in FOUR[:2]:
+        ask(repo, name, f"Only in {name}?")
+    assert line() == start.format(2) + ", ".join(missing[2:])
+    assert sets.check(repo) == []  # a missing file is not a problem
+    for name in FOUR[2:]:
+        ask(repo, name, f"Only in {name}?")
+    assert line() == "cross-set: complete, 4 of 4 v1 set files compared"
+    (repo / paths[1]).write_text("questions: [unclosed\n", encoding="utf-8")
+    assert line() == start.format(3) + f"{paths[1]} (unreadable)"
+
+
+def test_a_passing_gate_records_hashes_and_coverage_only(
+    repo: Path, capsys: pytest.CaptureFixture[str], restore_logging: None
+) -> None:
+    own = ask(repo, "retrieval-regulatory", "Alpha one?")
+    other = ask(repo, "retrieval-tax", "Beta two?")
+    assert sets.main(S5, repo) == 0
+    out = capsys.readouterr().out.splitlines()
+    assert out[-1] == "gate S5 retrieval-regulatory: PASS, recorded"
+    lines = record(repo).read_text(encoding="utf-8").splitlines()
+    assert re.fullmatch(r"utc: \d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\+00:00", lines.pop(1))
+    assert lines == [
+        "stage: S5",
+        f"file: {HELD_OUT}",
+        f"sha256: {sets.sha256_file(own)}",
+        sets.cross_set(repo).coverage,
+        f"compared: {questions_path('retrieval-tax')} {sets.sha256_file(other)}",
+        "exact cross-set duplicates: 0",
+        "",
+    ]
+    assert sets.cross_set(repo).coverage in out  # the coverage line, verbatim
+
+
+def test_a_repeated_pass_is_refused_per_stage_and_hash_and_the_record_only_grows(
+    repo: Path, capsys: pytest.CaptureFixture[str], restore_logging: None
+) -> None:
+    path = ask(repo, "retrieval-regulatory", "Alpha one?")
+    ask(repo, "retrieval-tax", "Beta two?")
+    assert sets.main(S5, repo) == 0
+    first = record(repo).read_bytes()
+    ask(repo, "retrieval-tax", "Beta two, reworded?")  # another set's change is no new hash here
+    for _ in range(2):
+        capsys.readouterr()
+        assert sets.main(S5, repo) == 1
+        assert capsys.readouterr().out.splitlines()[-1] == (
+            "gate S5 retrieval-regulatory: REFUSED: this file hash already has an S5 block;"
+            " nothing recorded"
+        )
+        assert record(repo).read_bytes() == first
+    assert sets.main(["check"], repo) == 0  # the ordinary check records and refuses nothing
+    assert record(repo).read_bytes() == first
+    assert sets.main(S10, repo) == 0  # the same hash at the other stage
+    second = record(repo).read_bytes()
+    assert second.startswith(first) and len(second) > len(first)
+    ask(repo, "retrieval-regulatory", "Alpha one, corrected?")  # a new hash at S5
+    assert sets.main(S5, repo) == 0
+    assert record(repo).read_bytes().startswith(second)
+    assert len(sets.recorded(repo, "retrieval-regulatory", "S5", sets.sha256_file(path))) == 1
+
+
+def _break_own(repo: Path) -> None:
+    (repo / HELD_OUT).write_text("questions: [unclosed\n", encoding="utf-8")
+
+
+def _unlabel_own(repo: Path) -> None:  # the working copies' state: readable, but not a set file
+    body = yaml.safe_load((repo / HELD_OUT).read_text(encoding="utf-8"))
+    body["questions"][0]["gold_chunk_ids"] = []
+    dump(repo / HELD_OUT, body)
+
+
+GATE_FAILURES: dict[str, tuple[Callable[[Path], Any], str]] = {
+    "its file is missing": (lambda r: (r / HELD_OUT).unlink(), "is missing or unreadable"),
+    "its file is unreadable": (_break_own, "is missing or unreadable"),
+    "its file is unlabelled": (_unlabel_own, "1 problem(s)"),
+    "a duplicate": (lambda r: ask(r, "retrieval-tax", "alpha ONE"), "1 problem(s)"),
+    "another set's defect": (
+        lambda r: dump(r / questions_path("unanswerable"), {"questions": 1}),
+        "1 problem(s)",
+    ),
+}
+
+
+@pytest.mark.parametrize("defect", sorted(GATE_FAILURES))
+@pytest.mark.parametrize("argv", [S5, S10], ids=["S5", "S10"])
+def test_a_failed_gate_records_nothing_and_can_be_retried(
+    repo: Path, capsys: pytest.CaptureFixture[str], restore_logging: None, defect: str,
+    argv: list[str],
+) -> None:  # fmt: skip
+    plant, reason = GATE_FAILURES[defect]
+    ask(repo, "retrieval-regulatory", "Alpha one?")
+    plant(repo)
+    for _ in range(2):
+        capsys.readouterr()
+        assert sets.main(argv, repo) == 1
+        last = capsys.readouterr().out.splitlines()[-1]
+        assert last.startswith("gate S") and ": FAIL: " in last and reason in last
+        assert last.endswith("; nothing recorded")
+        assert not record(repo).exists()
+    for name in ("retrieval-tax", "unanswerable"):
+        (repo / questions_path(name)).unlink(missing_ok=True)
+    ask(repo, "retrieval-regulatory", "Alpha one?")  # repaired: the same gate now passes
+    assert sets.main(argv, repo) == 0
+    assert record(repo).exists()
+
+
+def test_a_file_that_changes_during_the_check_fails_the_gate(repo: Path) -> None:
+    path = ask(repo, "retrieval-regulatory", "Alpha one?")
+    cross = sets.cross_set(repo)
+    path.write_text(path.read_text(encoding="utf-8") + "# edited\n", encoding="utf-8")
+    refusal = sets.gate(repo, "retrieval-regulatory", "S5", cross, [])
+    assert "changed during the check" in refusal
+    path.unlink()
+    refusal = sets.gate(repo, "retrieval-regulatory", "S5", cross, [])
+    assert "changed during the check" in refusal
+    assert not record(repo).exists()
+
+
+def test_the_lookup_prints_exactly_one_block_of_its_stage_and_hash(
+    repo: Path, capsys: pytest.CaptureFixture[str], restore_logging: None
+) -> None:
+    sha = sets.sha256_file(ask(repo, "retrieval-regulatory", "Alpha one?"))
+
+    def lookup(stage: str, wanted: str = sha) -> tuple[int, str, str]:
+        capsys.readouterr()
+        code = sets.main(["record", "retrieval-regulatory", stage, wanted], repo)
+        shown = capsys.readouterr()
+        return code, shown.out, shown.err
+
+    assert lookup("S5")[0] == 1 and "found none" in lookup("S5")[2]  # no record yet
+    assert sets.main(S5, repo) == 0
+    assert lookup("S10")[0] == 1
+    assert sets.main(S10, repo) == 0
+    for stage in ("S5", "S10"):  # equal hashes: the stage tells the blocks apart
+        code, out, _ = lookup(stage)
+        assert code == 0 and out.startswith(f"stage: {stage}\n") and out.count("stage: ") == 1
+        assert out in record(repo).read_text(encoding="utf-8")
+    assert "found none" in lookup("S5", "0" * 64)[2]
+    # Written by hand, as the tool refuses it: several blocks are never chosen between.
+    text = record(repo).read_text(encoding="utf-8")
+    record(repo).write_text(text * 2, encoding="utf-8")
+    code, out, err = lookup("S5")
+    assert (code, out) == (1, "") and "found several (2)" in err
+
+
+def test_a_damaged_record_is_refused_and_left_as_it_is(
+    repo: Path, capsys: pytest.CaptureFixture[str], restore_logging: None
+) -> None:
+    sha = sets.sha256_file(ask(repo, "retrieval-regulatory", "Alpha one?"))
+    assert sets.main(S5, repo) == 0
+    cut = record(repo).read_bytes()[:-5]
+    record(repo).write_bytes(cut)
+    for argv in (S5, S10, ["record", "retrieval-regulatory", "S5", sha]):
+        assert sets.main(argv, repo) != 0
+    assert record(repo).read_bytes() == cut
+    assert "nothing recorded" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
+    "argv",
+    [
+        ["--at-s5"],
+        ["--at-s5", "slots"],
+        ["--at-s5", "retrieval-taxes"],
+        ["--at-s1", "retrieval-tax"],  # never read as an abbreviated --at-s10
+        ["--at-s7", "retrieval-tax"],
+        ["--at-s5", "retrieval-tax", "--at-s10", "retrieval-tax"],
+        ["retrieval-tax"],
+    ],
+)
+def test_a_mistyped_gate_is_an_error_never_an_ordinary_check(repo: Path, argv: list[str]) -> None:
+    with pytest.raises(SystemExit) as stopped:
+        sets.main(["check", *argv], repo)
+    assert stopped.value.code == 2
+
+
+def test_make_passes_the_gates_arguments_on() -> None:
+    # Before Plan A the recipe dropped ARGS, so a gate ran as an ordinary check and could pass.
+    assert recipe("eval-sets-check") == "\t@$(SETS_CLI) check $(ARGS)\n"
+    assert recipe("eval-sets-record") == "\t@$(SETS_CLI) record $(ARGS)\n"
+
+
+def test_no_text_label_or_id_reaches_the_record_and_no_text_or_label_the_output(
+    repo: Path,
+    caplog: pytest.LogCaptureFixture,
+    capsys: pytest.CaptureFixture[str],
+    restore_logging: None,
+) -> None:
+    caplog.set_level("DEBUG")
+    ask(repo, "retrieval-regulatory", "SENTINEL-QUESTION-1a?")
+    ask(repo, "retrieval-tax", "SENTINEL-QUESTION-2b?")
+    assert sets.main(S5, repo) == 0
+    ask(repo, "retrieval-tax", "SENTINEL-QUESTION-1a?")
+    assert sets.main(S10, repo) == 1  # a duplicate: the output names its ids, not its text
+    shown = capsys.readouterr()
+    everything = shown.out + shown.err + caplog.text
+    assert "tax-en-v1-0001" in everything
+    assert "SENTINEL" not in everything and "gold:a" not in everything
+    text = record(repo).read_text(encoding="utf-8")
+    assert not re.search(r"SENTINEL|gold:a|-en-v1-", text)
 
 
 def items(*texts: str, labels_: list[Any] | None = None) -> list[sets.Item]:

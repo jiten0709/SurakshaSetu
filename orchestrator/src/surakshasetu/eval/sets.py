@@ -3,13 +3,15 @@
 - the registry of frozen set versions;
 - the mechanical checks (layout, schema, neutral ids, hashes, packs, calibration/held-out
   disjointness);
+- the cross-set exact-duplicate check over the four EF-2c.2 held-out sets' v1 files, its S5 and S10
+  gates, and their append-only record (Plan A; owner, 2026-12-15, 2026-12-16 and 2026-12-23);
 - the blind relabel copy;
 - the Q-2 agreement arithmetic;
 - the duplicate lists.
 
 Nothing here scores a set or switches a gate. No other module imports this one, which
-tests/unit/test_eval_set_tooling.py checks. It never proposes a label. Logs carry counts only,
-never an item's text or label.
+tests/unit/test_eval_set_tooling.py checks. It never proposes a label. Logs carry counts, set
+names and file paths only, never an item's text or label.
 
 Pack names follow D-9 (owner, 2026-12-14): content/eval/evidence-packs/<set>-v<N>.md. Not enforced.
 
@@ -27,7 +29,8 @@ Open owner decisions this module does not settle. Each waits for its ruling:
 - D-14 (Q-3e): how a gate switches to a set.
 - Verify-claims (OQ-8): no loader.
 
-    python -m surakshasetu.eval.sets check
+    python -m surakshasetu.eval.sets check [--at-s5 SET | --at-s10 SET]
+    python -m surakshasetu.eval.sets record SET STAGE SHA256
     python -m surakshasetu.eval.sets blind SET FILE --copy OUT --mapping OUT [--seed N]
     python -m surakshasetu.eval.sets agree SET FILE --copy FILLED --mapping MAPPING
     python -m surakshasetu.eval.sets dups SET FILE
@@ -46,8 +49,9 @@ import re
 import sys
 from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass
-from datetime import date
+from datetime import UTC, date, datetime
 from functools import partial
+from itertools import combinations
 from pathlib import Path
 from typing import Annotated, Any, Literal
 
@@ -288,8 +292,9 @@ class Registry(_Strict):
     sets: list[Entry]
 
 
-def check(repo: Path = REPO) -> list[str]:
-    """Every problem with the sets on disk and the registry, one line each; empty means sound."""
+def check(repo: Path = REPO, cross: "CrossSet | None" = None) -> list[str]:
+    """Every problem with the sets on disk and the registry, one line each; empty means sound.
+    `cross` is the cross-set comparison when the caller has already made it."""
     root = sets_root(repo)
     problems: list[str] = []
     registry = None
@@ -321,6 +326,9 @@ def check(repo: Path = REPO) -> list[str]:
                 problems.append(f"registry: {entry.set} {entry.version} listed twice")
             seen.add(key)
             problems += _entry(repo, entry)
+    cross = cross or cross_set(repo)
+    problems += cross.problems
+    logger.info("%s", cross.coverage)
     for problem in problems:
         logger.error("eval-sets: %s", problem)
     logger.info("eval-sets check: %d problem(s)", len(problems))
@@ -406,6 +414,140 @@ def _entry(repo: Path, entry: Entry) -> list[str]:
     if entry.approved_on and entry.approved_on.isoformat() not in text:
         problems.append(f"{where}: the pack does not record the approval of {entry.approved_on}")
     return problems
+
+
+# --- the cross-set check, its gates and their record (Plan A) ---------------------------------
+class _Asked(BaseModel):
+    """What the cross-set check keeps of an item: its id and question. Every other field, the
+    labels included, is discarded here."""
+
+    model_config = ConfigDict(extra="ignore")
+    id: str
+    question: str
+
+
+class _AskedFile(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    questions: list[_Asked]
+
+
+@dataclass(frozen=True)
+class CrossSet:
+    problems: list[str]  # one line per exact duplicate: both paths and both ids, never the text
+    coverage: str
+    files: dict[str, str]  # repository path -> SHA-256 of the bytes that were compared
+
+
+def _questions_file(repo: Path, name: str) -> Path:
+    return sets_root(repo) / name / "v1" / "questions.yaml"
+
+
+def cross_set(repo: Path) -> CrossSet:
+    """Every v1 file of the four EF-2c.2 held-out sets (CALIBRATION's names) against every file of
+    the other three: no question, normalised as `compose.bundle.phrase` does, in two sets. A
+    duplicate is reported, never resolved: the owner decides which set keeps it. Coverage is
+    complete only when all four v1/questions.yaml files were read."""
+    asked: list[tuple[str, str, list[Item]]] = []  # set, repository path, its questions
+    files: dict[str, str] = {}
+    skipped: list[str] = []
+    expected = {_questions_file(repo, name) for name in CALIBRATION}
+    for name in CALIBRATION:
+        own = _questions_file(repo, name)
+        found = {p for p in own.parent.glob("*.yaml") if not p.name.startswith(".")}
+        for path in sorted({own, *found}):
+            rel = path.relative_to(repo).as_posix()
+            try:
+                body = path.read_bytes()
+                loaded = _AskedFile.model_validate(yaml.safe_load(body.decode("utf-8")))
+            except FileNotFoundError:
+                skipped.append(f"{rel} (missing)")
+                continue
+            except (OSError, ValueError, yaml.YAMLError):
+                skipped.append(f"{rel} (unreadable)")
+                continue
+            files[rel] = hashlib.sha256(body).hexdigest()
+            items = [Item(q.id, "", q.question, None, {}) for q in loaded.questions]
+            asked.append((name, rel, items))
+    problems = [
+        f"cross-set: {path_a} {a} duplicates {path_b} {b}"
+        for (set_a, path_a, items_a), (set_b, path_b, items_b) in combinations(asked, 2)
+        if set_a != set_b
+        for a, b in exact_pairs(items_a, items_b)
+    ]
+    read = sum(p.relative_to(repo).as_posix() in files for p in expected)
+    state = "incomplete" if skipped else "complete"
+    coverage = f"cross-set: {state}, {read} of {len(expected)} v1 set files compared"
+    if skipped:
+        coverage += "; not compared: " + ", ".join(skipped)
+    return CrossSet(problems, coverage, files)
+
+
+Stage = Literal["S5", "S10"]
+# One block of a record. The whole file must be such blocks: a cut or edited one is refused.
+BLOCK = re.compile(
+    r"stage: (?P<stage>S5|S10)\nutc: .+\nfile: .+\nsha256: (?P<sha>[0-9a-f]{64})\n"
+    r"cross-set: .+\n(?:compared: .+ [0-9a-f]{64}\n)*exact cross-set duplicates: 0\n\n"
+)
+
+
+def record_path(repo: Path, name: str) -> Path:
+    return repo / "content" / "eval" / "annotation" / name / "v1" / "cross-set-record.txt"
+
+
+def recorded(repo: Path, name: str, stage: str, sha: str) -> list[str]:
+    """The record's blocks for that stage and file hash, verbatim."""
+    path = record_path(repo, name)
+    try:
+        text = path.read_text(encoding="utf-8")
+    except FileNotFoundError:
+        return []
+    except (OSError, ValueError) as exc:
+        raise SetError(f"{path.name}: {type(exc).__name__}") from None
+    blocks, at = [], 0
+    while at < len(text):
+        block = BLOCK.match(text, at)
+        if block is None:
+            raise SetError(f"{path.name}: not a sequence of whole blocks; the owner rules")
+        if (block["stage"], block["sha"]) == (stage, sha):
+            blocks.append(block.group())
+        at = block.end()
+    return blocks
+
+
+def gate(repo: Path, name: str, stage: Stage, cross: CrossSet, problems: Sequence[str]) -> str:
+    """One set's S5 or S10 gate over a finished check: "" once its block is appended, otherwise why
+    nothing was. It passes only when the whole check is clean and the set's own file was read. A
+    file hash that already has a block at this stage is refused, so S11's lookup finds exactly one;
+    a failed run writes nothing and can be repeated."""
+    own = _questions_file(repo, name).relative_to(repo).as_posix()
+    if own not in cross.files:
+        return f"FAIL: {own} is missing or unreadable"
+    if problems:
+        return f"FAIL: {len(problems)} problem(s)"
+    try:
+        changed = [f for f, sha in cross.files.items() if sha256_file(repo / f) != sha]
+    except OSError:
+        changed = [own]
+    if changed:
+        return "FAIL: a set file changed during the check"
+    sha = cross.files[own]
+    # ponytail: no file lock; one operator runs the gates. Lock the record if that ever changes.
+    if recorded(repo, name, stage, sha):
+        return f"REFUSED: this file hash already has an {stage} block"
+    compared = "".join(f"compared: {f} {s}\n" for f, s in cross.files.items() if f != own)
+    block = (
+        f"stage: {stage}\nutc: {datetime.now(UTC).isoformat(timespec='seconds')}\n"
+        f"file: {own}\nsha256: {sha}\n{cross.coverage}\n{compared}"
+        "exact cross-set duplicates: 0\n\n"
+    )
+    path = record_path(repo, name)
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("a", encoding="utf-8") as record:
+            record.write(block)
+    except OSError as exc:
+        raise SetError(f"{path.name}: cannot write ({exc.strerror})") from None
+    return ""
 
 
 # --- held-out retrieval files against the corpus (make kb-verify-held-out) ---------------------
@@ -701,7 +843,18 @@ def _write(path: Path, body: dict[str, Any]) -> None:
 def main(argv: Sequence[str] | None = None, repo: Path = REPO) -> int:
     parser = argparse.ArgumentParser(prog="python -m surakshasetu.eval.sets")
     commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser("check", help="the registry, hashes, packs, layout, ids and disjointness")
+    checking = commands.add_parser(
+        "check",
+        help="the registry, hashes, packs, layout, ids and disjointness",
+        allow_abbrev=False,  # "--at-s1" must never run the S10 gate
+    )
+    stage = checking.add_mutually_exclusive_group()
+    stage.add_argument("--at-s5", choices=sorted(CALIBRATION), help="this set's S5 gate, recorded")
+    stage.add_argument("--at-s10", choices=sorted(CALIBRATION), help="its S10 gate, recorded")
+    lookup = commands.add_parser("record", help="the one record block of a stage and file hash")
+    lookup.add_argument("set", choices=sorted(CALIBRATION))
+    lookup.add_argument("stage", choices=["S5", "S10"])
+    lookup.add_argument("sha256")
     commands.add_parser("held-out", help="held-out retrieval files against their snapshots")
     for command in ("blind", "agree", "dups"):
         sub = commands.add_parser(command)
@@ -739,10 +892,15 @@ def _held_out(settings: Settings, repo: Path) -> int:
 
 def _run(args: argparse.Namespace, repo: Path) -> int:
     if args.command == "check":
-        problems = check(repo)
-        for problem in problems:
-            print(problem)
-        return 1 if problems else 0
+        return _check(repo, args.at_s5, args.at_s10)
+    if args.command == "record":
+        blocks = recorded(repo, args.set, args.stage, args.sha256)
+        if len(blocks) != 1:
+            found = f"several ({len(blocks)})" if blocks else "none"
+            print(f"{args.set} {args.stage}: one block needed, found {found}", file=sys.stderr)
+            return 1
+        print(blocks[0], end="")
+        return 0
     path = repo / args.file
     if args.command == "blind":
         seed = args.seed if args.seed is not None else random.SystemRandom().randrange(2**32)
@@ -760,6 +918,26 @@ def _run(args: argparse.Namespace, repo: Path) -> int:
         print("disagreements: " + (", ".join(result.disagree) or "none"))
         return 0 if result.passed else 1
     return _dups(repo, args.set, path)
+
+
+def _check(repo: Path, at_s5: str | None, at_s10: str | None) -> int:
+    cross = cross_set(repo)
+    problems = check(repo, cross)
+    for problem in problems:
+        print(problem)
+    print(cross.coverage)
+    name = at_s5 or at_s10
+    if name is None:
+        return 1 if problems else 0
+    stage: Stage = "S5" if at_s5 else "S10"
+    try:
+        refusal = gate(repo, name, stage, cross, problems)
+    except SetError as exc:
+        refusal = f"FAIL: {exc}"
+    result = f"{refusal}; nothing recorded" if refusal else "PASS, recorded"
+    logger.info("gate %s %s: %s", stage, name, result)
+    print(f"gate {stage} {name}: {result}")  # last, so it is the line seen
+    return 1 if refusal else 0
 
 
 def _dups(repo: Path, name: str, path: Path) -> int:

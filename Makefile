@@ -39,7 +39,7 @@ TEST_ENV := SS_TEST_PG_DSN_ADMIN="postgresql://postgres:$(POSTGRES_PASSWORD)@127
 	db-migrate seed-catalog contracts contracts-lint contract-test verify-audit gateway-up \
 	gateway-verify kb-ingest kb-verify kb-chunks check-ingest calibrate-retrieval eval-retrieval \
 	bakeoff-embed bakeoff-rerank test-invariants eval eval-live seed-eval e2e-scripted \
-	eval-sets-check eval-sets-blind eval-sets-agree eval-sets-dups kb-verify-held-out \
+	eval-sets-check eval-sets-record eval-sets-blind eval-sets-agree eval-sets-dups kb-verify-held-out \
 	timers-once serve local-setup verify-release-gate dossier app-up start ui-deps ui ui-types ui-check \
 	ui-e2e gateway-live-up gateway-live-verify gateway-live-down check-gateway-live \
 	eval-live-self-hosted $(PLACEHOLDERS)
@@ -369,7 +369,13 @@ seed-eval:
 # EF-2c evaluation sets (content/eval/sets; the owner's rulings D-1 to D-4, 2026-12-13; design in
 # content/eval/evidence-packs/README.md). eval-sets-check: the registry, every frozen file's
 # SHA-256 and its pack, the layout (<set>/v<N>/), neutral English ids, and no held-out question
-# shared with calibration. Offline. The others take ARGS, with paths relative to the repository root:
+# shared with calibration or between the four v1 retrieval and unanswerable sets. Offline. It prints
+# how many of those four it compared. With ARGS it is also one set's S5 or S10 gate, and a pass
+# appends a block to content/eval/annotation/<set>/v1/cross-set-record.txt, once per set, stage and
+# file hash; eval-sets-record prints the one block of a stage and file hash, or fails:
+#   make eval-sets-check ARGS="--at-s5 retrieval-tax"        (or --at-s10)
+#   make eval-sets-record ARGS="retrieval-tax S5 <sha256 of the set file>"
+# The others take ARGS too, with paths relative to the repository root:
 #   make eval-sets-blind ARGS="retrieval-tax <set file> --copy <copy> --mapping <mapping>"
 #   make eval-sets-agree ARGS="retrieval-tax <set file> --copy <filled copy> --mapping <mapping>"
 #   make eval-sets-dups ARGS="retrieval-tax <set file>"
@@ -381,7 +387,10 @@ seed-eval:
 # committed tree runs eval-sets-check's checks.
 SETS_CLI := cd orchestrator && SS_LOG_FORMAT=text uv run --locked python -m surakshasetu.eval.sets
 eval-sets-check:
-	@$(SETS_CLI) check
+	@$(SETS_CLI) check $(ARGS)
+
+eval-sets-record:
+	@$(SETS_CLI) record $(ARGS)
 
 eval-sets-blind:
 	@$(SETS_CLI) blind $(ARGS)
