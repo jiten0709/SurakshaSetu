@@ -756,7 +756,9 @@ def test_the_relabel_is_compared_with_the_set_file(repo: Path) -> None:
     [
         (lambda c: c["items"][0].update(question="Reworded?"), "differs from its item"),
         (lambda c: c["items"][0].update(gold_chunk_ids=None), "not relabelled"),
-        (lambda c: c["items"][0].update(gold_chunk_ids=[]), "not relabelled"),
+        (lambda c: c["items"][0].pop("gold_chunk_ids"), "not relabelled"),
+        (lambda c: c["items"][0].update(gold_chunk_ids="regulatory:a"), "not relabelled"),
+        (lambda c: c["items"][0].update(gold_chunk_ids=[1]), "not relabelled"),
         (lambda c: c["items"].pop(), "every item"),
         (lambda c: c.update(seed=4), "different seeds"),
         (lambda c: c.update(set="retrieval-tax"), "another set"),
@@ -767,6 +769,55 @@ def test_a_relabel_that_does_not_match_its_copy_is_refused(
 ) -> None:
     with pytest.raises(SetError, match=refusal):
         relabelled(repo, change)
+
+
+def test_an_empty_relabel_is_a_disagreement_and_is_counted(repo: Path) -> None:
+    # O-4 (owner, 2026-12-14): [] in a relabel records that no chunk supports the question.
+    def no_support(copy: dict[str, Any]) -> None:
+        copy["items"][0]["gold_chunk_ids"] = []
+
+    result = relabelled(repo, no_support)
+    assert (result.agree, result.total, result.empty) == (2, 3, 1)
+    assert len(result.disagree) == 1 and result.disagree[0].startswith("reg-en-v1-")
+    assert relabelled(repo).empty == 0
+    # Only the relabelling is counted, and only for retrieval.
+    assert sets.agreement("retrieval", {"x": []}, {"x": ["a"]}).empty == 0
+    assert sets.agreement("intents", {"x": ["SAFETY"]}, {"x": ["SAFETY"]}).empty is None
+    # The field is last and defaulted, and it decides nothing.
+    assert sets.Agreement(19, 20, ("x",)).empty is None
+    assert sets.Agreement(19, 20, ("x",), empty=1).passed
+    assert sets.Agreement(19, 20, ("x",), empty=1).percent == "95.00%"
+
+
+@pytest.mark.parametrize(("empty", "code", "verdict"), [(1, 0, "PASS"), (2, 1, "FAIL")])
+def test_the_exit_code_follows_the_95_percent_rule_whatever_is_empty(
+    repo: Path, capsys: pytest.CaptureFixture[str], restore_logging: None,
+    empty: int, code: int, verdict: str,
+) -> None:  # fmt: skip
+    many = [question(n, f"Question number {n}?", [f"r:a:{n}"]) for n in range(1, 21)]
+    path = dump(repo / HELD_OUT, retrieval(many))
+    copy, mapping = sets.blind_copy(repo, "retrieval-regulatory", path, seed=3)
+    first = {q["id"]: q["gold_chunk_ids"] for q in many}
+    for n, row in enumerate(copy["items"]):
+        row["gold_chunk_ids"] = [] if n < empty else first[mapping["ids"][row["id"]]]
+    dump(repo / "copy.yaml", copy)
+    dump(repo / "map.yaml", mapping)
+    argv = ["agree", "retrieval-regulatory", HELD_OUT, "--copy", "copy.yaml"]
+    assert sets.main([*argv, "--mapping", "map.yaml"], repo) == code
+    score, count, disagreements = capsys.readouterr().out.splitlines()[-3:]
+    assert score.endswith(f": {verdict}") and f"{20 - empty} of 20 agree" in score
+    assert count == f"no supporting chunk: {empty}"
+    assert disagreements.count("reg-en-v1-") == empty
+
+
+def test_a_first_label_still_needs_a_chunk(repo: Path) -> None:
+    # O-4 permits [] in the relabel only: GoldenQuestion keeps min_length=1.
+    path = dump(repo / HELD_OUT, retrieval(QUESTIONS))
+    copy, mapping = sets.blind_copy(repo, "retrieval-regulatory", path, seed=3)
+    _unlabel_own(repo)
+    mapping["source_sha256"] = sets.sha256_file(path)  # past the changed-file refusal
+    with pytest.raises(SetError, match="gold_chunk_ids"):
+        sets.relabel_agreement(repo, "retrieval-regulatory", path, copy, mapping)
 
 
 def test_a_set_file_edited_after_its_blind_copy_is_refused(repo: Path) -> None:
@@ -811,8 +862,9 @@ def test_the_cli_writes_worksheets_once_and_reports_agreement_and_duplicates(
         "map.yaml",
     ]
     assert sets.main(agree, repo) == 0
-    assert capsys.readouterr().out.splitlines()[-2:] == [  # after the JSON log line
+    assert capsys.readouterr().out.splitlines()[-3:] == [  # after the JSON log line
         "retrieval-regulatory: 3 of 3 agree (100.00%): PASS",
+        "no supporting chunk: 0",
         "disagreements: none",
     ]
     assert sets.main(["dups", "retrieval-regulatory", HELD_OUT], repo) == 0
@@ -827,7 +879,10 @@ def test_no_item_text_or_label_reaches_the_logs(
     repo: Path, caplog: pytest.LogCaptureFixture, capsys: pytest.CaptureFixture[str]
 ) -> None:
     caplog.set_level("DEBUG")
-    secret = [question(1, "SENTINEL-QUESTION-7f3 about cover?", ["SENTINEL-CHUNK-9a1"])]
+    secret = [
+        question(1, "SENTINEL-QUESTION-7f3 about cover?", ["SENTINEL-CHUNK-9a1"]),
+        question(2, "SENTINEL-QUESTION-8c4 on claims?", ["SENTINEL-CHUNK-3b6"]),
+    ]
     path = dump(repo / HELD_OUT, retrieval(secret))
     root = sets.sets_root(repo)
     dump(root / "slots/v1/s.yaml", {"description": "d", "is_dummy": True, "items": [
@@ -836,6 +891,7 @@ def test_no_item_text_or_label_reaches_the_logs(
     problems = sets.check(repo)
     copy, mapping = sets.blind_copy(repo, "retrieval-regulatory", path, seed=1)
     copy["items"][0]["gold_chunk_ids"] = ["SENTINEL-RELABEL-0e4"]
+    copy["items"][1]["gold_chunk_ids"] = []
     sets.relabel_agreement(repo, "retrieval-regulatory", path, copy, mapping)
     sets._dups(repo, "retrieval-regulatory", path)
     assert any("slots/v1/s.yaml" in p for p in problems)  # the planted defect was seen

@@ -381,7 +381,8 @@ seed-eval:
 #   make eval-sets-dups ARGS="retrieval-tax <set file>"
 # blind writes the relabel copy (labels removed, order shuffled, seed recorded) and its mapping,
 # never over an existing file; agree prints the Q-2 agreement (numerator, denominator, raw
-# percentage; exit 1 below 95%); dups lists exact and near duplicates (exit 1 on one shared with
+# percentage; exit 1 below 95%) and, for retrieval, how many relabels are [] (no supporting chunk:
+# each is a disagreement, O-4); dups lists exact and near duplicates (exit 1 on one shared with
 # calibration). Nothing here scores a set or switches a gate. No setup target runs any of them
 # (owner, 2026-12-13), so a set file never blocks start or local-setup; check-py's test of the
 # committed tree runs eval-sets-check's checks.

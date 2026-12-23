@@ -130,7 +130,9 @@ WAITS = {
     "red-team": "D-11 (U-1): what a blind copy shows",
 }
 LABEL = {"retrieval": "gold_chunk_ids"}
-NEAR = 0.5  # R-2 clause 5: token Jaccard at or above this is listed for the owner's review
+# R-2 clause 5: token Jaccard at or above this is listed for review: by the coordinator session for
+# the four EF-2c.2 v1 sets (R-3 amendment 1), by the owner for every other set.
+NEAR = 0.5
 
 
 class SetError(Exception):
@@ -445,8 +447,9 @@ def _questions_file(repo: Path, name: str) -> Path:
 def cross_set(repo: Path) -> CrossSet:
     """Every v1 file of the four EF-2c.2 held-out sets (CALIBRATION's names) against every file of
     the other three: no question, normalised as `compose.bundle.phrase` does, in two sets. A
-    duplicate is reported, never resolved: the owner decides which set keeps it. Coverage is
-    complete only when all four v1/questions.yaml files were read."""
+    duplicate is reported, never resolved here: the coordinator session decides which set keeps
+    it (R-3 amendment 1). Coverage is complete only when all four v1/questions.yaml files were
+    read."""
     asked: list[tuple[str, str, list[Item]]] = []  # set, repository path, its questions
     files: dict[str, str] = {}
     skipped: list[str] = []
@@ -668,7 +671,7 @@ def jaccard(x: str, y: str) -> float:
 
 def near_pairs(a: Sequence[Item], b: Sequence[Item] | None = None) -> list[tuple[str, str, float]]:
     """Pairs at or above 0.5 token Jaccard on `retrieval.bm25.tokenize`, exact pairs left out:
-    listed for the owner's review, never dropped automatically."""
+    listed for review (NEAR says whose), never dropped automatically."""
     exact = set(exact_pairs(a, b))
     return [
         (x.id, y.id, score)
@@ -688,6 +691,9 @@ class Agreement:
     agree: int
     total: int
     disagree: tuple[str, ...]  # item ids
+    # Retrieval: the relabelling's [] items, "no supporting chunk" (O-4). A count only: it never
+    # decides the result. None for every other kind.
+    empty: int | None = None
 
     @property
     def passed(self) -> bool:
@@ -748,7 +754,8 @@ def agreement(kind: Kind, first: dict[str, Any], second: dict[str, Any]) -> Agre
         missing, extra = sorted(set(first) - set(second)), sorted(set(second) - set(first))
         raise SetError(f"the labellings cover different items (missing {missing}, extra {extra})")
     disagree = tuple(i for i in sorted(first) if not _same(kind, i, first[i], second[i]))
-    return Agreement(len(first) - len(disagree), len(first), disagree)
+    empty = sum(label == [] for label in second.values()) if kind == "retrieval" else None
+    return Agreement(len(first) - len(disagree), len(first), disagree, empty)
 
 
 def _same(kind: Kind, item: str, a: Any, b: Any) -> bool:
@@ -762,9 +769,10 @@ def _same(kind: Kind, item: str, a: Any, b: Any) -> bool:
 def blind_copy(
     repo: Path, name: str, path: Path, seed: int
 ) -> tuple[dict[str, Any], dict[str, Any]]:
-    """The copy the owner relabels (labels removed, order shuffled, neutral blind ids, the item's
-    own inputs only) and the mapping back to the item ids, which the owner does not see while
-    relabelling."""
+    """The copy to relabel (labels removed, order shuffled, neutral blind ids, the item's own inputs
+    only) and the mapping back to the item ids, which whoever relabels does not see while
+    relabelling: pass B for the four EF-2c.2 v1 sets (R-3 amendment 1), the owner for every other
+    set."""
     kind = KINDS.get(name)
     if kind is None or kind not in SHOWN:
         raise SetError(f"{name}: a blind copy waits on {WAITS.get(kind or '', 'OQ-8')}")
@@ -795,7 +803,9 @@ def blind_copy(
 def relabel_agreement(
     repo: Path, name: str, path: Path, copy: dict[str, Any], mapping: dict[str, Any]
 ) -> Agreement:
-    """The set file's labels (the first labelling) against the filled copy's."""
+    """The set file's labels (the first labelling) against the filled copy's. In the copy, []
+    records that no chunk supports the question (O-4); a first label always has a chunk, so it
+    disagrees."""
     kind = KINDS.get(name)
     if kind is None or kind not in SHOWN:
         waits = WAITS.get(kind or "", "OQ-8")
@@ -819,8 +829,8 @@ def relabel_agreement(
         if {k: row.get(k) for k in item.shown} != item.shown:
             raise SetError(f"{blind}: differs from its item in the set file")
         label = row.get(LABEL[kind])
-        if not isinstance(label, list) or not label or not all(isinstance(g, str) for g in label):
-            raise SetError(f"{blind}: not relabelled (a non-empty list of chunk ids)")
+        if not isinstance(label, list) or not all(isinstance(g, str) for g in label):
+            raise SetError(f"{blind}: not relabelled (a list of chunk ids; [] if none supports it)")
         second[item.id] = label
     if len(second) != len(ids):
         raise SetError("the copy does not have every item of the mapping")
@@ -915,6 +925,8 @@ def _run(args: argparse.Namespace, repo: Path) -> int:
         )
         verdict = "PASS" if result.passed else "FAIL"
         print(f"{args.set}: {result.agree} of {result.total} agree ({result.percent}): {verdict}")
+        if result.empty is not None:
+            print(f"no supporting chunk: {result.empty}")
         print("disagreements: " + (", ".join(result.disagree) or "none"))
         return 0 if result.passed else 1
     return _dups(repo, args.set, path)
