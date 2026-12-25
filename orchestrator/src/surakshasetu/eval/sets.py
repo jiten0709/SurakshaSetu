@@ -1102,7 +1102,10 @@ def _evidence(repo: Path, name: str, stage: str, chunks: Path) -> int:
     """One stage of a retrieval set's evidence checks. It writes nothing and repairs nothing. The
     hashes are printed on a refusal too, so a corrected file's earlier version is on record."""
     if KINDS[name] != "retrieval":
-        raise SetError(f"{name}: its evidence checks wait on Plan B, whose label schema they need")
+        raise SetError(
+            f"{name}: Plan D's evidence checks apply to the retrieval sets only; unanswerable v1"
+            " still needs Plan B implemented and approved before S4"
+        )
     inputs = _Inputs(repo, name)
     try:
         found, report = _evidence_stage(inputs, stage, repo / chunks)
