@@ -5,10 +5,10 @@ the held-out design) and R-3 (annotation) of 2026-12-11, recorded in the decisio
 R-3 rulings"); from the owner's rulings Q-1 (the existing rows' labels) and Q-2 (exact agreement) of
 2026-12-13, recorded in the decision log §2 ("Q-1 and Q-2 rulings"); from the English-first TDD
 §2.4 and §5.2.1 (EF-D5); from the owner's R-3 amendment 1 (2026-12-23), reproduced below; and from the
-owner's Plan D rulings PD-1 to PD-7 and the follow-up rulings of the same day (2026-12-23), under
-"Isolation" and "Evidence checks". This file
-restates those rulings for each set. It changes none of them, and it settles none of the points listed
-as open below.
+owner's Plan D rulings PD-1 to PD-7 and the follow-up rulings of the same day (2026-12-23), and from the
+owner's rulings of 2026-12-25 on sessions, corrections and records, under "Isolation", "Files and commits"
+and "Evidence checks". This file restates those rulings for each set. It changes none of them, and it settles
+none of the points listed as open below.
 
 **No set here counts toward a gate yet.** A set counts only from the owner's approval of its evidence
 pack. No held-out set has been built and no pack has been written. The sets are built one sub-stage
@@ -247,7 +247,8 @@ guidelines, name the chunks labelled as supporting. They claim no human verifica
     been separately approved and committed. Plans B, C and D are approved as designs in principle only.
     Each one's implementation plan needs the owner's separate review and authorisation.
 
-*Status since (2026-12-23), not part of the amendment's text:* the amended documents are committed
+*Status since (2026-12-23), not part of the amendment's text; for the isolation design, see "Isolation":* the
+amended documents are committed
 (`7f3c722`), and Plans A, C and D are built and committed (`c4fa67f`, `5771f0d`, `600c7d3`). Plan B is
 approved in principle, and its implementation is outstanding. It must be approved and built before
 unanswerable's S4. Annotation hasn't started.
@@ -264,17 +265,38 @@ error rate is known.
 ### Isolation
 - Each annotation session (pass A, pass B, the omission check and each adjudicator) runs in its own clean
   folder outside the repository. The folder holds only the guideline, the items, the in-scope documents
-  and the chunk list. An adjudicator's folder also holds the anonymised proposals.
+  and the chunk list. Two roles get one thing more (owner, 2026-12-25):
+  - **the omission check:** one combined list per item of the chunks already chosen. It doesn't show which
+    pass chose what;
+  - **an adjudicator:** the anonymised proposals. For each adjudicated item they hold the question, the ids
+    of the chunks both passes chose and the ids of the disputed chunks. They hold no quote, and nothing says
+    who proposed a chunk.
 - Project instructions, memory, plugins and hooks aren't loaded. There is no web, retrieval or repository
   access.
 - **A coordinator session** runs the scripts, takes the item decisions (clause 8) and writes the records
   and the report. It selects no label.
+  - It is a fresh Opus 5.6 session at `high` effort, with hooks, plugins and memory off. It works in
+    the repository, not in a container. Its model and effort are verified before use (owner, 2026-12-25).
+- **The owner starts every session.** Claude runs no Git command, read-only ones included. The launcher's Git
+  check is part of the owner's launch (owner, 2026-12-25).
+- **Refused access attempts** (owner, 2026-12-25). An expected, harmless refusal may be recorded without
+  failing the output. The work stops for the owner on:
+  - any unexpected refusal;
+  - a refusal that affects a required input or operation;
+  - any evidence of access beyond the permitted boundary.
+- **Private records** (owner, 2026-12-25). Raw outputs and transcripts are kept privately, with restricted
+  access and their hashes, until the human audit. When they are deleted is a separate decision, still open.
 - A session that has seen drafting history, or another session's output, doesn't annotate or adjudicate.
 - Until a set has been scored, development sessions don't open its set file or annotation files. The Q6
   commit puts pass A's labels and evidence in Git before pass B runs, so pass B's lack of repository
   access is essential.
 
-**Design requirement: how a session gets the evidence format** (owner, 2026-12-23). *Not designed, built or
+**The design** (owner, 2026-12-25). Annotation sessions run in a container that reaches the network only
+through a relay. This is approved in principle, conditional on a successful isolation dry run. *Not built or
+tested yet.* Its tooling, prompts included, belongs in `tools/annotation/`, and must be reviewed, approved and
+committed before the dry run. Each stage needs the owner's separate authorisation.
+
+**Design requirement: how a session gets the evidence format** (owner, 2026-12-23). *Not built or
 tested yet.* This README stays the canonical specification. The session-isolation design must:
 - give each session an isolated copy of only the evidence instructions and schema that apply to it, in its
   own folder, beside the files listed above;
@@ -288,11 +310,17 @@ In `content/eval/annotation/<set>/v1/`, beside the files O-6a names:
 
 | File | Contents |
 |---|---|
-| `run-record.yaml` | Pass A's entry is committed before pass B starts and never changed; later entries are added. Item decisions, old-to-new links and rewriting sessions are added only after S8. For each session: the exact model identifier, effort, Claude Code version, prompt, session id, UTC times, tools, and the SHA-256 of every input and output; the snapshot ids; Claude's item decisions |
+| `run-record.yaml` | Pass A's entry is committed before pass B starts and never changed; later entries are added. Item decisions, old-to-new links and rewriting sessions are added only after S8. For each session: the exact model identifier, effort, Claude Code version, prompt, session id, UTC times, tools, and the SHA-256 of every input and output; the snapshot ids; Claude's item decisions. Also the mapping's SHA-256, recorded before pass B starts |
 | `evidence-a.yaml`, `evidence-b.yaml` | Each pass's decision per document, with its quotes and rules |
 | `omission-check.yaml` | The omission check's findings |
 | `adjudication.yaml` | Both adjudicators' rulings, and the outcome |
 | `first-labels.yaml` | A byte-for-byte copy of the first-labelled set file |
+
+**The item-decision ledger** (owner, 2026-12-25). Until S8, the coordinator keeps a private
+`item-decisions.yaml` outside the repository. It records every old-to-new id link and the approval that
+applies. A successful rewrite's old id is recorded as **replaced**, not dropped, and isn't an exclusion
+(clause 9). For a rewrite, the approval is the owner's of 2026-12-23 (clause 8): the owner doesn't approve
+each new wording.
 
 The owner makes every commit, in this order:
 1. **After S6, before S7 and S8 (Q6):** together, for the sets that have completed S6: the set files,
@@ -302,6 +330,9 @@ The owner makes every commit, in this order:
    with pass B's entry added.
 3. **At S11:** the remaining annotation files, the frozen set file, the pack and the registry entry.
 4. **At S12:** the approval records.
+
+If an approved O-5 correction repeats S6 ("O-5 wording corrections", below), commits 1 and 2 are made again
+for the new files, with the same exclusion of the mapping from the first.
 
 ### Evidence checks for the three retrieval sets (Plan D)
 Owner's rulings PD-1 to PD-7, 2026-12-23. They cover v1 of retrieval-regulatory, retrieval-product and
@@ -386,8 +417,8 @@ items:
 set: retrieval-tax
 version: v1
 snapshot_id: tax-2026-09-29
-dropped_before_l: []          # ids dropped before first labelling was complete
-corrections: {}               # id: reason, for O-5 corrections that keep the id
+dropped_before_l: []          # ids dropped before first labelling was complete, never a replaced id
+corrections: {}               # id: reason, only where the wording differs from first-labels.yaml
 items:                        # exactly the items that need adjudication
   - id: tax-en-v1-NNNN
     adjudicator_1:
@@ -413,6 +444,15 @@ items:                        # exactly the items that need adjudication
   `supports`.
 - **Excluded:** an item is excluded when the two rulings on a chunk differ or either is undecided, when either
   adjudicator marks a part unsupported or undecided, or when no chunk is left.
+- **Outcomes and exclusion reasons (owner, 2026-12-25).** The compiler may derive both mechanically from
+  the adjudicators' rulings. It never invents or alters a conclusion. They stay provisional until `final`
+  validates the rulings, and `final` must recompute both independently and reject any difference. *Not built
+  yet:* today `final` recomputes the outcome, but only refuses an empty reason.
+- **Adjudication isn't fully blind** (owner, 2026-12-25). Adjudicators aren't told which items pass B marked
+  `unsupported_part: true`, but they can infer it from the agreed and disputed chunks: an item with no
+  disputed chunk is there only because of the mark. Each applicable pack discloses this, and
+  no pack or report describes the process as fully blind. This point is left out of the adjudicators' copy of
+  the evidence format.
 - **No exception field exists (PD-6).** An actual exception stops for the owner's specific ruling.
 
 **Repairs (PD-4).** The coordinator runs the checks and never edits evidence. Fixing a mechanical failure isn't
@@ -425,6 +465,14 @@ a repeated pass, provided that:
 The work stops for the owner when:
 - that session is no longer available;
 - the repair changes which chunks were selected. That is a substantive change of label, not a repair.
+
+**Missing content in pass A's or pass B's output** (owner, 2026-12-25). The repairs above are unchanged. Of
+content that is missing, only one kind may be added: a mechanically required `no_support` decision.
+- The original session adds it, before its output is frozen, from the checker's feedback only. The SHA-256 of
+  both versions goes in the run record.
+- Nothing else that is missing may be added: no `out_of_scope` decision, evidence, quote, explanation, rule,
+  chunk or substantive conclusion. The work stops for the owner.
+- The work also stops if that session is unavailable, or if the document turns out to support the question.
 
 **Repairs to the omission check's and the adjudicators' output** (owner, 2026-12-23, extending PD-4). The
 rules above for passes A and B are unchanged. For `omission-check.yaml` and each adjudicator's rulings, only
@@ -475,6 +523,8 @@ The work stops for the owner when the original session is unavailable, or when a
    `reports/label-disputes.md`. This is not permission to reinterpret a ruling, choose a label by hand or make
    any discretionary change. The tool names the items but doesn't print their
    derived labels. Each one follows from "The final label" rule above, and the second run checks it.
+   - These derived label changes and exclusions don't void the blind copy, and pass B isn't repeated (owner,
+     2026-12-25). No other change to the set file is covered.
 4. **Second run: does the updated set file match?** It is required only after step 3, to verify the updated set
    file. It must pass completely, with no exception. If it doesn't, the work stops.
 
@@ -493,8 +543,26 @@ keeps its id.
     shown to an adjudicator.
   - The id is kept. The original wording, the corrected wording, the approval and the provenance are recorded in
     the pack and the run record.
-  - The approved correction is applied exactly, before the first `final` run. Because its text then differs from
-    the first labels, it is also listed in `corrections` in `adjudication.yaml`.
+  - The approved correction is applied exactly, before the first `final` run.
+  - **S5 and S6 run after it** (owner, 2026-12-25). After S6, any wording edit voids the blind copy, with no
+    exception: S5 and S6 are repeated, the owner makes a new first commit, and pass B is repeated in a new
+    session.
+  - **When pass B is repeated, so is everything built on it** (owner, 2026-12-25): S9, the omission check and
+    adjudication, with the evidence and final checks that apply. The omission check and both adjudicators run in
+    fresh sessions the owner authorises. No result derived from the old pass B output is reused.
+  - If a required repeat can't be completed, the work stops for the owner.
+  - **`corrections` in `adjudication.yaml`** (owner, 2026-12-25). After that repeat, `first-labels.yaml` already
+    has the corrected wording, so the correction isn't listed there: `final` rejects an entry that changes
+    nothing. If the wording still differs from `first-labels.yaml`, keep the entry that `final` requires.
+  - **Pass A's files after an approved correction made after L** (owner, 2026-12-25). Both of pass A's files,
+    its labels and `evidence-a.yaml`, hold the question's wording and were frozen at L. The repeated S5 checks
+    that they match. This is a narrow exception to that freeze:
+    - The original pass A session changes only that question's wording, to the approved wording, in both
+      files. No label, chunk, quote, rule or decision changes.
+    - The original frozen files are kept unchanged, with the hashes recorded at L. The corrected files are new
+      versions with their own hashes. The run record holds both sets of hashes.
+    - A comparison of the original and corrected files must show that nothing else changed.
+    - If that session is unavailable, or the comparison shows any other change, the work stops for the owner.
   - **A material rewrite isn't authorised.** If one is wanted, the work stops for a separately approved
     procedure. R-3 and its amendment 1 aren't bypassed, and the guidelines' S7 rule on edits after S6 is
     unchanged.
@@ -600,6 +668,9 @@ on an exact match:
   - any tooling beyond EF-2c.1's, each part on its own approval (EF-2c, EF-2d).
 - **R-3 amendment 1:** the human audit's design (A1-O3), deferred by the owner; and A1-O6, deferred
   to Plan B's implementation plan.
+- **For the EF-2c.2 v1 sets (2026-12-25):**
+  - the effort setting for the annotation and rewriting sessions, and whether Fable 5.2 may use paid credits;
+  - when the private records are deleted after the human audit.
 - **What counts as agreement for verify-claims:** unresolved (Q-2).
 - **Ruled elsewhere or still open:**
   - R-4 (Hindi and Hinglish rows), R-5 to R-7;

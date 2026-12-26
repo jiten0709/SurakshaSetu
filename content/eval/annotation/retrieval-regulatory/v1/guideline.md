@@ -23,7 +23,7 @@
 |---|---|
 | Set | retrieval-regulatory |
 | Version | v1 |
-| Guideline status | APPROVED by the owner on 2026-12-16. Incorporates the owner's decisions of 2026-12-15 and 2026-12-16. Amended on 2026-12-23 by R-3 A1; the owner committed the amended text (`7f3c722`). Updated on 2026-12-23 for Plan D and RP6 (§10) |
+| Guideline status | APPROVED by the owner on 2026-12-16. Incorporates the owner's decisions of 2026-12-15 and 2026-12-16. Amended on 2026-12-23 by R-3 A1; the owner committed the amended text (`7f3c722`). Updated on 2026-12-23 for Plan D and RP6, and for the owner's rulings of 2026-12-25 (§10) |
 | Approved by the owner on | 2026-12-16 |
 | Target size (items) | **40** [Approved: owner, 2026-12-15]: the intended total number of items in the first-labelled set. Floor 20. Never lowered; see §1 |
 | Drafted by | Claude, 2026-12-14 (R-3 cl.2) |
@@ -137,7 +137,7 @@
   - rules on a failed agreement, a shortfall, a model substitution and any exception for an unresolved
     question;
   - decides on the packs submitted, together or in parts, with a separate record in each evidence pack;
-  - makes every commit.
+  - makes every commit, and starts every session [Ruled: owner, 2026-12-25].
 
   The owner assigns, reviews and adjudicates no individual label.
 - **Claude is the annotator of record,** in separate sessions isolated from each other:
@@ -158,7 +158,7 @@
   - gives an annotation session another session's output, the mapping, or drafting or review history;
   - overrides an explicit ruling the owner has already made;
   - puts labels in chat or in `docs/`;
-  - makes a Git write.
+  - runs a Git command, read-only ones included [Ruled: owner, 2026-12-25].
 ## 3. The corpus in scope
 Only the documents the review manifest lists as `approved` in the regulatory collection
 [Baseline: plan S2. Repository: the review manifest]:
@@ -421,6 +421,10 @@ authorised.
   - the same session makes the repair, before its output is frozen: pass A before L, pass B before S9;
   - that session sees only the checker's lines;
   - the SHA-256 of both versions, before and after, goes in the run record.
+- **A missing decision in pass A or pass B** [Ruled: owner, 2026-12-25]. Of content that is missing, only a
+  mechanically required `no_support` decision may be added: by the original session, before its output is
+  frozen, from the checker's feedback only, with both hashes in the run record. Anything else missing
+  stops the work for the owner. So does a document that turns out to support the question.
 - **The coordinator never edits evidence.**
 - **The work stops for the owner** if that session is no longer available, or if the repair changes which
   chunks were selected: that is a change of label, not a repair.
@@ -537,6 +541,8 @@ authorised.
   - The mapping holds the blind-to-item ids, the seed, and the source path and SHA-256.
   - Neither file is ever overwritten. Only the coordinator
     sees the mapping.
+  - The coordinator records the mapping's SHA-256 in the run record before pass B starts [Ruled: owner,
+    2026-12-25].
 - **S7, the commit and the isolation check. No waiting period** [Ruled: R-3 A1; Q6; O-6c]
   [Amended: R-3 A1, 2026-12-23]:
   - **The owner commits the set file (pass A's labels), the blind copy, the cross-set record,
@@ -548,6 +554,14 @@ authorised.
     coordinator confirms and records pass B's folder contents, model, prompt and tools before S8.
   - **An edit or addition to the set file after S6** voids the blind copy. S5 and S6 run again and need a
     new Q6 commit, and any pass B work already done is redone in a new session.
+  - **An approved O-5 correction gets no exception** [Ruled: owner, 2026-12-25]. If pass B is repeated because
+    of one, S9, the omission check and adjudication are repeated too, from the new pass B output, with the
+    evidence and final checks that apply. The omission check and both adjudicators run in fresh sessions the
+    owner authorises. Nothing derived from the old output is reused. If the repeat can't be completed, the work
+    stops for the owner.
+  - **S10's derived changes don't void the blind copy** and don't repeat pass B [Ruled: owner, 2026-12-25]: only
+    the label changes and exclusions that follow mechanically from validated rulings, through S10's one or two
+    runs of the final check. No other change to the set file is covered.
   - The O-5 old-to-new links stay in the coordinator's working notes, never in a tracked file before S8.
 - **S8, the blind relabel (pass B)** [Ruled: R-3 A1; O-4. Baseline: plan S8] [Amended: R-3 A1,
   2026-12-23]:
@@ -587,7 +601,8 @@ authorised.
   - Agreement measures consistency, not validity.
 - **The omission check (an isolated session, after S9 passes)** [Ruled: R-3 A1 cl.5] [Amended: R-3 A1,
   2026-12-23]:
-  - It examines, for every item, every in-scope chunk that neither pass selected.
+  - It examines, for every item, every in-scope chunk that neither pass selected. It gets one combined list per
+    item of the chunks already chosen, which doesn't show which pass chose what [Ruled: owner, 2026-12-25].
   - Any chunk it finds supportive goes to adjudication. It doesn't change the S9 result.
   - It records `omission-check.yaml` in the evidence format (§5). There `supports` means a further chunk was
     found, and `no_support` means none was. A finding is never a chunk that a pass already chose.
@@ -602,6 +617,9 @@ authorised.
     text. The chunks both passes chose stand [Ruled: PD-2]. Neither adjudicator sees the other's rulings,
     nor which pass proposed what. A ruling cites the rule and a verbatim quote, or states why there is no
     support.
+  - **What each adjudicator gets** [Ruled: owner, 2026-12-25]: for each item, the question, the ids of the
+    chunks both passes chose and the ids of the disputed chunks. It gets no quote, and nothing says who
+    proposed a chunk.
   - **Each adjudicator assesses the whole question,** for every adjudicated item: it lists every part and
     marks each one `supported` (with a chunk, rule and quote), `unsupported` or `undecided` (with a reason)
     [Ruled: PD-5]. A one-part question has one entry. The tool can't tell whether a list covers the whole
@@ -622,8 +640,13 @@ authorised.
     `make eval-sets-evidence ARGS="retrieval-regulatory final --chunks <export>"`. It recomputes both
     passes, the agreement, the omission findings, the rulings and the exclusions from the files, then
     compares the result with the set file. `adjudication.yaml` also lists the ids dropped before L, so
-    that drops and exclusions are counted together (limits, below), and every O-5 correction with its reason.
+    that drops and exclusions are counted together (limits, below). It lists an O-5 correction, with its reason,
+    only where the wording differs from `first-labels.yaml`.
     Each adjudicator's output freezes when its own rulings first pass this check.
+  - **Outcomes and exclusion reasons** [Ruled: owner, 2026-12-25] may be derived mechanically from the rulings
+    when they are compiled, without inventing or altering a conclusion. They are provisional until the final
+    check validates the rulings, and it must recompute both independently and reject any difference. The README
+    ("Evidence checks") says what the tool checks today.
   - **One run of the final check, or two** [Ruled: owner, 2026-12-23]:
     - **First run: is the compiled evidence valid?** It is validated only if every check other than the
       set-file comparison passes: evidence, provenance, adjudication, the exclusion limit and all the rest.
@@ -648,9 +671,18 @@ authorised.
       shown to an adjudicator. The id is kept.
     - The original wording, the corrected wording, the approval and the provenance are recorded in the pack and
       the run record.
-    - The approved correction is applied exactly, before the first run, and listed in `adjudication.yaml`'s
-      `corrections`. A correction made before L isn't listed there: the final check rejects an entry that
-      changes nothing.
+    - The approved correction is applied exactly, before the first run, and S5 and S6 run after it. After S6, S7
+      applies in full [Ruled: owner, 2026-12-25].
+    - It isn't listed in `adjudication.yaml`'s `corrections` once `first-labels.yaml` has the corrected wording:
+      the final check rejects an entry that changes nothing. The same holds for a correction made before L. If
+      the wording still differs from `first-labels.yaml`, keep the entry that the final check requires
+      [Ruled: owner, 2026-12-25].
+    - **Pass A's files, for a correction after L** [Ruled: owner, 2026-12-25], a narrow exception to the freeze
+      at L: the original pass A session changes only that question's wording, to the approved wording, in both
+      its labels and `evidence-a.yaml`. The original frozen files are kept unchanged with their hashes, and the
+      corrected files are new versions with their own. The run record holds both sets of hashes. A comparison
+      must show that nothing else changed. If that session is unavailable, or anything else changed, the work
+      stops for the owner.
     - A material rewrite after L isn't authorised. If one is wanted, the work stops for a separately approved
       procedure. R-3 isn't bypassed, and S7's rule on edits after S6 is unchanged.
     - An O-5 correction isn't part of the set-file-difference exception, the coordinator can't improvise one,
@@ -693,6 +725,8 @@ authorised.
       rulings, the exclusions against the limit of 4, the replacements made at S4, and the evidence checks
       [Amended: R-3 A1, 2026-12-23];
     - §1 and §11: the permitted use and the limitations that R-3 A1 requires;
+    - §11: also the limitation on adjudication that the README requires ("Evidence checks") [Ruled: owner,
+      2026-12-25];
     - §8: L, the date of pass B, the agreement figures and the attestations;
     - §9 and §10: the dispositions;
     - §9, the cross-set check [Plan accepted: owner, 2026-12-15; Plan A]: two blocks of the
@@ -701,7 +735,8 @@ authorised.
       prints a block only when exactly one block has that stage and file hash, and otherwise fails,
       saying whether it found none or several [owner, 2026-12-16]:
       - the **first-labelling block**: the `S5` block whose file hash is the first-labelled
-        file's hash (`mapping.source_sha256`), written on or before L;
+        file's hash (`mapping.source_sha256`), written on or before L or, after an approved O-5
+        correction, at the repeated S5. The original L record and its `S5` block are kept unchanged;
       - the **frozen block**: the `S10` block whose file hash is the frozen file's hash.
 
       When the two hashes are equal, the stage tells the blocks apart. Coverage is stated as
@@ -743,12 +778,14 @@ authorised.
 - **Borderline cases:** the coordinator decides and records each one. When it is uncertain, the item is
   excluded or replaced [Amended: R-3 A1, 2026-12-23].
 - **When an id is replaced:**
-  - the old id is recorded as dropped, with an explicit old-to-new link;
+  - the old id is recorded as replaced, with an explicit old-to-new link. It isn't a drop and doesn't count as
+    an exclusion [Ruled: owner, 2026-12-25];
   - both ids are preserved;
   - an id is never reused for a materially different question.
 - **Where the links are kept:**
-  - During annotation, in the coordinator's working notes outside the repository. They are never put in a
-    tracked file and never exposed.
+  - During annotation, in the coordinator's private `item-decisions.yaml` and working notes, outside
+    the repository. They are never put in a tracked file and never exposed.
+  - The ledger records every link and the approval that applies [Ruled: owner, 2026-12-25].
   - After S8 and before freeze, they are transferred into the pack's §6.
 
 ### 8.2 Provenance, by item id (pack §6) [Ruled: R-3 cl.5; TEMPLATE §6. Baseline: plan §3]
@@ -757,9 +794,10 @@ authorised.
 |---|---|
 | Id and text equal to the drafts | Drafted by Claude; labelled in two isolated Claude passes; adjudicated by Claude where needed; not verified by a human [Amended: R-3 A1, 2026-12-23] |
 | Id in the drafts, text corrected without a change of meaning (O-5: the id stays) | Drafted by Claude; rewritten by Claude or the owner, saying which; labels as above |
-| Id in no drafts file and linked to no dropped id | Written by the owner |
-| Dropped | Listed, with its link if it was replaced |
-| New id linked to a dropped draft id (an O-5 material rewrite) | Drafted by Claude; rewritten by Claude or the owner, saying which; labels as above, with the old-to-new link shown (REG-P9) [Approved: owner, 2026-12-15] |
+| Id in no drafts file and linked to no replaced id | Written by the owner |
+| Dropped | Listed |
+| Replaced by an O-5 material rewrite | Listed, with its link. Not a drop [Ruled: owner, 2026-12-25] |
+| New id linked to a replaced draft id (an O-5 material rewrite) | Drafted by Claude; rewritten by Claude or the owner, saying which; labels as above, with the old-to-new link shown (REG-P9) [Approved: owner, 2026-12-15] |
 
 - **One TEMPLATE row, two cases.** A rewritten item's record covers:
   - a correction that doesn't change the question's meaning, where the item keeps its id (O-5);
@@ -772,7 +810,8 @@ authorised.
   [Ruled: R-3 cl.5].
 
 ## 9. Owner review points
-Status on 2026-12-16, updated on 2026-12-23. Every point keeps its id.
+Status on 2026-12-16, updated on 2026-12-23 and for the rulings of 2026-12-25. Every point keeps
+its id.
 
 **Outstanding before a named step**
 - **RP6, the live snapshot: satisfied for S4 (2026-12-23); to be repeated before freeze (S11).**
@@ -794,8 +833,9 @@ Status on 2026-12-16, updated on 2026-12-23. Every point keeps its id.
   identifier, must be verified before S4.
 - **The human audit's design** is deferred by the owner (A1-O3). It doesn't block annotation; it limits
   use (S12).
-- **Session isolation** (the prompts, clean folders and a dry run on invented text) isn't designed or
-  authorised yet. S4 needs it (README, "Isolation"). The README stays the
+- **Session isolation** (the prompts, clean folders and a dry run on invented text): the design is approved in
+  principle, conditional on a successful dry run [Ruled: owner, 2026-12-25]. It isn't built or tested, and
+  each stage needs its own authorisation. S4 needs it (README, "Isolation"). The README stays the
   canonical specification of the evidence format. The design must give each session an isolated copy of only
   the evidence instructions and schema that apply to it, with the source and version, or the hash, recorded
   [Ruled: owner, 2026-12-23]. That is a requirement, not something built.
@@ -879,3 +919,14 @@ and reason (§1).
     S10's order around the final check, and O-5 corrections in S10 and S11.
   - **Not changed:** the repair rules for passes A and B, what supports a question, the label, the agreement
     rule and its 95% threshold. No question was edited.
+- **2026-12-25, rulings on sessions, corrections and records (before S4).**
+  - **Reason:** the owner ruled on the points still open in the session procedure (decision log §2, the entries
+    of 2026-12-25).
+  - **Changed:** who starts sessions and runs Git, in §2; in §7, the one missing decision that passes A and B
+    may add, the mapping's hash, what repeats after an O-5 correction, how pass A's files take one after L,
+    S10's derived changes, what the omission check and the adjudicators get, compiled outcomes and reasons, when
+    a correction is listed in `corrections`, and two pack items in S11; in §8, a rewritten item's old id is
+    replaced, not dropped; in §9, session isolation.
+  - **Not changed:** what supports a question, multi-part questions, conflicting chunks, the scope, the
+    snapshot, the target of 40, the limit of 4 exclusions, the coverage plan, the label, the agreement rule and
+    its 95% threshold. No question was edited.
