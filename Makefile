@@ -40,7 +40,7 @@ TEST_ENV := SS_TEST_PG_DSN_ADMIN="postgresql://postgres:$(POSTGRES_PASSWORD)@127
 	gateway-verify kb-ingest kb-verify kb-chunks check-ingest calibrate-retrieval eval-retrieval \
 	bakeoff-embed bakeoff-rerank test-invariants eval eval-live seed-eval e2e-scripted \
 	eval-sets-check eval-sets-record eval-sets-blind eval-sets-agree eval-sets-dups eval-sets-evidence \
-	kb-verify-held-out \
+	eval-sets-unanswerable kb-verify-held-out \
 	timers-once serve local-setup verify-release-gate dossier app-up start ui-deps ui ui-types ui-check \
 	ui-e2e gateway-live-up gateway-live-verify gateway-live-down check-gateway-live \
 	eval-live-self-hosted $(PLACEHOLDERS)
@@ -384,6 +384,14 @@ seed-eval:
 #   make eval-sets-agree ARGS="retrieval-tax <set file> --copy <filled copy> --mapping <mapping>"
 #   make eval-sets-dups ARGS="retrieval-tax <set file>"
 #   make eval-sets-evidence ARGS="retrieval-tax A --chunks <export>"   (or B, omission, final)
+# The unanswerable set (Plan B, content/eval/annotation/unanswerable/tooling-plan.md): agree also needs
+# --evidence <evidence-b.yaml>, and it has its own checks, with the three exports in this order:
+#   make eval-sets-unanswerable ARGS="A --chunks <regulatory> <product> <tax>"      (or B)
+#   make eval-sets-unanswerable ARGS="omission --chunks ... --chosen <new file>"    (the session's input)
+#   make eval-sets-unanswerable ARGS="omission --chunks ... --proposals <new file>"
+#   make eval-sets-unanswerable ARGS="adjudicator --chunks ... --proposals <file> --rulings <file>"
+#   make eval-sets-unanswerable ARGS="adjudication --chunks ... --proposals <file> --rulings <1> <2>"
+#   (or final, with the same arguments; no --rulings when nothing needed adjudication)
 # blind writes the relabel copy (labels removed, order shuffled, seed recorded) and its mapping,
 # never over an existing file; agree prints the Q-2 agreement (numerator, denominator, raw
 # percentage; exit 1 below 95%) and, for retrieval, how many relabels are [] (no supporting chunk:
@@ -411,6 +419,9 @@ eval-sets-dups:
 
 eval-sets-evidence:
 	@$(SETS_CLI) evidence $(ARGS)
+
+eval-sets-unanswerable:
+	@$(SETS_CLI) unanswerable $(ARGS)
 
 # Every held-out retrieval file (content/eval/sets/retrieval-*/v<N>/), registered/frozen or awaiting
 # freeze, against the snapshot it names. All files not yet frozen are included in validation.

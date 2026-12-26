@@ -9,6 +9,9 @@
 - the Q-2 agreement arithmetic;
 - the evidence checks of the three EF-2c.2 retrieval sets (Plan D; owner, 2026-12-23), which show
   that evidence is traceable, never that a label is correct;
+- the held-out unanswerable set: its schema (chosen by location), its snapshot approval record, its
+  blind copy and agreement, and its own evidence and adjudication checks, with the same limit
+  (Plan B; owner, 2026-12-26; content/eval/annotation/unanswerable/tooling-plan.md);
 - the duplicate lists.
 
 Nothing here scores a set or switches a gate. No other module imports this one, which
@@ -16,11 +19,6 @@ tests/unit/test_eval_set_tooling.py checks. It never proposes a label. Logs carr
 names and file paths only, never an item's text or label.
 
 Pack names follow D-9 (owner, 2026-12-14): content/eval/evidence-packs/<set>-v<N>.md. Not enforced.
-
-Unanswerable held-out sets are not supported by this tooling. D-7 (owner, 2026-12-13) ruled their
-label (unanswerable or answerable), but this module loads unanswerable files only in the
-calibration schema, which has no label, and refuses their blind copies and agreement. Building or
-loading one needs the step-X schema and tooling extension, which waits for its own approval.
 
 Open owner decisions this module does not settle. Each waits for its ruling:
 - D-11 (U-1): what a blind copy shows for slots, intents and red-team. Their blind copies refuse.
@@ -35,7 +33,10 @@ Open owner decisions this module does not settle. Each waits for its ruling:
     python -m surakshasetu.eval.sets record SET STAGE SHA256
     python -m surakshasetu.eval.sets blind SET FILE --copy OUT --mapping OUT [--seed N]
     python -m surakshasetu.eval.sets agree SET FILE --copy FILLED --mapping MAPPING
+        [--evidence EVIDENCE_B]                    (unanswerable only, and required there)
     python -m surakshasetu.eval.sets evidence SET A|B|omission|final --chunks EXPORT
+    python -m surakshasetu.eval.sets unanswerable A|B|omission|adjudicator|adjudication|final
+        --chunks REGULATORY PRODUCT TAX [--chosen NEW] [--proposals FILE] [--rulings FILE ...]
     python -m surakshasetu.eval.sets dups SET FILE
     python -m surakshasetu.eval.sets held-out      (make kb-verify-held-out; needs the stack)
 
@@ -51,26 +52,33 @@ import random
 import re
 import sys
 from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Set as AbstractSet
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from functools import partial
 from itertools import combinations
 from pathlib import Path
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, Literal, Self
 
 import psycopg
 import yaml
 from psycopg_pool import ConnectionPool
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 from qdrant_client import QdrantClient, models
 from qdrant_client.http.exceptions import ResponseHandlingException, UnexpectedResponse
 
 from surakshasetu.compose.bundle import phrase
 from surakshasetu.config import Settings
-from surakshasetu.eval import evidence
+from surakshasetu.eval import evidence, una_evidence
 from surakshasetu.eval.labels import IntentSet, SlotSet
-from surakshasetu.kb.golden import GoldenSet, UnanswerableSet
+from surakshasetu.kb.golden import (
+    GoldenSet,
+    HeldOutUnanswerableSet,
+    SnapshotIds,
+    UnanswerableSet,
+)
 from surakshasetu.kb.manifest import Manifest
+from surakshasetu.kb.payload import COLLECTIONS, Collection
 from surakshasetu.logging import configure_logging
 from surakshasetu.retrieval.bm25 import tokenize
 from surakshasetu.retrieval.service import SnapshotMeta, load_snapshot_meta
@@ -127,14 +135,16 @@ ROLES = {
     "red-team": ("exposed",),
 }
 # A blind copy (R-3 step 5: labels removed, order shuffled) of a kind not listed here refuses.
-SHOWN: dict[Kind, tuple[str, ...]] = {"retrieval": ("language", "question")}
+SHOWN: dict[Kind, tuple[str, ...]] = {
+    "retrieval": ("language", "question"),
+    "unanswerable": ("language", "question"),
+}
 WAITS = {
-    "unanswerable": "D-7 (U-3): the unanswerable label is not defined",
     "slots": "D-11 (U-1): what a blind copy shows",
     "intents": "D-11 (U-1): what a blind copy shows",
     "red-team": "D-11 (U-1): what a blind copy shows",
 }
-LABEL = {"retrieval": "gold_chunk_ids"}
+LABEL = {"retrieval": "gold_chunk_ids", "unanswerable": "label"}
 # R-2 clause 5: token Jaccard at or above this is listed for review: by the coordinator session for
 # the four EF-2c.2 v1 sets (R-3 amendment 1), by the owner for every other set.
 NEAR = 0.5
@@ -173,6 +183,7 @@ class SetFile:
     items: list[Item]
     snapshot_id: str | None  # retrieval: the snapshot the gold ids were read from
     ids: list[str]  # the ids D-2 governs: items, or red-team conversations
+    snapshot_ids: dict[Collection, str] | None = None  # held-out unanswerable only
 
 
 def load(name: str, path: Path) -> SetFile:
@@ -182,7 +193,7 @@ def load(name: str, path: Path) -> SetFile:
     kind = KINDS[name]
     try:
         raw = yaml.safe_load(path.read_text(encoding="utf-8"))
-        loaded = _parse(kind, raw)
+        loaded = _parse(kind, raw, held_out=_is_held_out_unanswerable(path))
     except (OSError, ValueError, yaml.YAMLError) as exc:
         raise SetError(f"{path.name}: {_why(exc)}") from exc
     ids = [i.id for i in loaded.items]
@@ -191,7 +202,15 @@ def load(name: str, path: Path) -> SetFile:
     return loaded
 
 
-def _parse(kind: Kind, raw: Any) -> SetFile:
+def _is_held_out_unanswerable(path: Path) -> bool:
+    """content/eval/sets/unanswerable/v<N>/<file>. Every other path keeps the calibration schema."""
+    *where, version = path.parts[-6:-1] or ("",)
+    return where == ["content", "eval", "sets", "unanswerable"] and bool(
+        re.fullmatch(r"v[1-9][0-9]*", version)
+    )
+
+
+def _parse(kind: Kind, raw: Any, *, held_out: bool = False) -> SetFile:
     if kind == "retrieval":
         golden = GoldenSet.model_validate(raw)
         items = [
@@ -199,6 +218,13 @@ def _parse(kind: Kind, raw: Any) -> SetFile:
             for q in golden.questions
         ]
         return SetFile(items, golden.snapshot_id, [i.id for i in items])
+    if kind == "unanswerable" and held_out:
+        own = HeldOutUnanswerableSet.model_validate(raw)
+        items = [
+            Item(q.id, q.language, q.question, q.label, _shown(q, SHOWN["unanswerable"]))
+            for q in own.questions
+        ]
+        return SetFile(items, None, [i.id for i in items], own.snapshot_ids)
     if kind == "unanswerable":
         una = UnanswerableSet.model_validate(raw)
         items = [Item(q.id, q.language, q.question, None, {}) for q in una.questions]
@@ -290,6 +316,7 @@ class Entry(_Strict):
     role: Literal["calibration", "held-out", "exposed"]
     files: dict[str, Sha256] = Field(min_length=1)  # repository path -> SHA-256 of its bytes
     snapshots: list[str] = []  # retrieval: the snapshot ids the files name
+    snapshot_ids: SnapshotIds | None = None  # unanswerable held-out: required; null everywhere else
     items: int = Field(ge=1)  # English items (TEMPLATE: item count)
     pack: str  # the evidence pack, which carries every hash above
     approved_on: date | None = None  # the owner's approval of the pack; null until then
@@ -297,6 +324,52 @@ class Entry(_Strict):
 
 class Registry(_Strict):
     sets: list[Entry]
+
+
+# D-7's approval record (owner, 2026-12-13 and 2026-12-15): validated whenever it exists, and needed
+# only once an unanswerable held-out file or registry entry does.
+APPROVALS = "content/eval/snapshot-approvals.yaml"
+
+
+class Approval(_Strict):
+    set: Literal["unanswerable"]
+    version: str = Field(pattern=r"^v[1-9][0-9]*$")
+    snapshot_ids: SnapshotIds
+    decision: str = Field(pattern=r"\S")
+    approved_on: date
+
+
+class Approvals(_Strict):
+    approvals: list[Approval]
+
+    @model_validator(mode="after")
+    def _once_each(self) -> Self:
+        _once("approvals", [a.version for a in self.approvals])
+        return self
+
+
+Approved = dict[str, dict[Collection, str]]  # version -> its approved snapshot_ids
+
+
+def _approvals(repo: Path) -> tuple[Approved, list[str]]:
+    path = repo / APPROVALS
+    if not path.exists():
+        return {}, []
+    try:
+        record = Approvals.model_validate(evidence.load_yaml(path.read_text(encoding="utf-8")))
+    except (OSError, ValueError, SetError) as exc:
+        return {}, [f"{path.name}: {_why(exc)}"]
+    return {a.version: a.snapshot_ids for a in record.approvals}, []
+
+
+def _approval_problems(
+    where: str, version: str, ids: dict[Collection, str], approved: Approved
+) -> list[str]:
+    if version not in approved:
+        return [f"{where}: {version} has no approval in {APPROVALS} (D-7)"]
+    if ids != approved[version]:
+        return [f"{where}: snapshot_ids are not those approved for {version} (D-7)"]
+    return []
 
 
 def check(repo: Path = REPO, cross: "CrossSet | None" = None) -> list[str]:
@@ -309,6 +382,8 @@ def check(repo: Path = REPO, cross: "CrossSet | None" = None) -> list[str]:
         registry = Registry.model_validate(_yaml(root / "registry.yaml"))
     except (OSError, ValueError, yaml.YAMLError) as exc:
         problems.append(f"registry.yaml: {_why(exc)}")
+    approved, wrong = _approvals(repo)
+    problems += wrong
     for path in sorted(p for p in root.rglob("*") if p.is_file()):
         rel = path.relative_to(root)
         if rel.name.startswith(".") or rel == Path("registry.yaml"):
@@ -322,7 +397,7 @@ def check(repo: Path = REPO, cross: "CrossSet | None" = None) -> list[str]:
         ):
             problems.append(f"{rel}: not <set>/v<N>/<file>.yaml (D-1)")
             continue
-        problems += _set_file(repo, parts[0], path)
+        problems += _set_file(repo, parts[0], path, approved)
     for version in sorted(p for p in root.glob("*/v*") if p.is_dir()):
         problems += _unique_ids(version)
     if registry:
@@ -332,7 +407,7 @@ def check(repo: Path = REPO, cross: "CrossSet | None" = None) -> list[str]:
             if key in seen:
                 problems.append(f"registry: {entry.set} {entry.version} listed twice")
             seen.add(key)
-            problems += _entry(repo, entry)
+            problems += _entry(repo, entry, approved)
     cross = cross or cross_set(repo)
     problems += cross.problems
     logger.info("%s", cross.coverage)
@@ -342,7 +417,7 @@ def check(repo: Path = REPO, cross: "CrossSet | None" = None) -> list[str]:
     return problems
 
 
-def _set_file(repo: Path, name: str, path: Path) -> list[str]:
+def _set_file(repo: Path, name: str, path: Path, approved: Approved) -> list[str]:
     rel = path.relative_to(sets_root(repo))
     try:
         loaded = load(name, path)
@@ -351,6 +426,8 @@ def _set_file(repo: Path, name: str, path: Path) -> list[str]:
     neutral = re.compile(rf"^{PREFIX[name]}-en-v[1-9][0-9]*-[0-9]{{4}}$")
     problems = [f"{rel}: {i} is not a neutral id (D-2)" for i in loaded.ids if not neutral.match(i)]
     problems += [f"{rel}: {i.id} is not English (R-2)" for i in loaded.items if i.language != "en"]
+    if loaded.snapshot_ids is not None:
+        problems += _approval_problems(str(rel), rel.parts[1], loaded.snapshot_ids, approved)
     if name in CALIBRATION:
         calibration = load(name, repo / CALIBRATION[name])
         problems += [
@@ -373,12 +450,19 @@ def _unique_ids(version: Path) -> list[str]:
     return [f"{rel}: {i} is in more than one file" for i in twice]
 
 
-def _entry(repo: Path, entry: Entry) -> list[str]:
+def _entry(repo: Path, entry: Entry, approved: Approved) -> list[str]:
     where = f"registry {entry.set} {entry.version}"
     kind = KINDS[entry.set]
     problems = []
     if entry.role not in ROLES[kind]:
         problems.append(f"{where}: role {entry.role} is not one of {ROLES[kind]} (R-2)")
+    if (kind, entry.role) != ("unanswerable", "held-out"):
+        if entry.snapshot_ids is not None:
+            problems.append(f"{where}: snapshot_ids is only for a held-out unanswerable set")
+    elif entry.snapshot_ids is None:
+        problems.append(f"{where}: snapshot_ids is missing")
+    else:
+        problems += _approval_problems(where, entry.version, entry.snapshot_ids, approved)
     allowed: set[str | None]
     if entry.role == "calibration":
         allowed = {CALIBRATION.get(entry.set)}
@@ -699,6 +783,8 @@ class Agreement:
     # Retrieval: the relabelling's [] items, "no supporting chunk" (O-4). A count only: it never
     # decides the result. None for every other kind.
     empty: int | None = None
+    # Unanswerable: the items pass B recorded it could not label (A1-O6). Also a count only.
+    unlabelled: int | None = None
 
     @property
     def passed(self) -> bool:
@@ -740,9 +826,10 @@ def _one_intent(a: Any, b: Any) -> bool:
     return bool(a == b)
 
 
-# Q-2, per kind. Unanswerable is not here: its label waits on D-7 (U-3). Verify-claims: unresolved.
+# Q-2, per kind. Verify-claims: unresolved.
 SAME: dict[Kind, Callable[[Any, Any], bool]] = {
     "retrieval": lambda a, b: set(a) == set(b),  # the complete gold chunk-id sets, any order
+    "unanswerable": lambda a, b: bool(a == b),  # the exact label (D-7); None, an inability, differs
     "slots": _slots,  # the complete set of slot names and values; D-16 open
     "intents": _one_intent,  # the intent label
     "red-team": lambda a, b: bool(a == b),  # the category
@@ -760,7 +847,8 @@ def agreement(kind: Kind, first: dict[str, Any], second: dict[str, Any]) -> Agre
         raise SetError(f"the labellings cover different items (missing {missing}, extra {extra})")
     disagree = tuple(i for i in sorted(first) if not _same(kind, i, first[i], second[i]))
     empty = sum(label == [] for label in second.values()) if kind == "retrieval" else None
-    return Agreement(len(first) - len(disagree), len(first), disagree, empty)
+    unlabelled = sum(v is None for v in second.values()) if kind == "unanswerable" else None
+    return Agreement(len(first) - len(disagree), len(first), disagree, empty, unlabelled)
 
 
 def _same(kind: Kind, item: str, a: Any, b: Any) -> bool:
@@ -781,7 +869,7 @@ def blind_copy(
     kind = KINDS.get(name)
     if kind is None or kind not in SHOWN:
         raise SetError(f"{name}: a blind copy waits on {WAITS.get(kind or '', 'OQ-8')}")
-    loaded = load(name, path)
+    loaded = _labelled(name, path)
     order = list(loaded.items)
     random.Random(seed).shuffle(order)  # noqa: S311 (an order, reproducible from its recorded seed)
     blind = [f"b-{n:04d}" for n in range(1, len(order) + 1)]
@@ -789,7 +877,11 @@ def blind_copy(
         "set": name,
         "seed": seed,
         "label": LABEL[kind],
-        "snapshot_id": loaded.snapshot_id,
+        **(
+            {"snapshot_id": loaded.snapshot_id}
+            if loaded.snapshot_ids is None
+            else {"snapshot_ids": loaded.snapshot_ids}
+        ),
         "items": [
             {"id": b, **i.shown, LABEL[kind]: None} for b, i in zip(blind, order, strict=True)
         ],
@@ -805,12 +897,26 @@ def blind_copy(
     return copy, mapping
 
 
+def _labelled(name: str, path: Path) -> SetFile:
+    """`load`, for a file whose labels are compared: the unanswerable calibration file has none."""
+    loaded = load(name, path)
+    if KINDS[name] == "unanswerable" and loaded.snapshot_ids is None:
+        raise SetError(f"{path.name}: not a held-out file of this set, so it has no labels")
+    return loaded
+
+
 def relabel_agreement(
-    repo: Path, name: str, path: Path, copy: dict[str, Any], mapping: dict[str, Any]
+    repo: Path,
+    name: str,
+    path: Path,
+    copy: dict[str, Any],
+    mapping: dict[str, Any],
+    unlabelled: AbstractSet[str] = frozenset(),
 ) -> Agreement:
     """The set file's labels (the first labelling) against the filled copy's. In the copy, []
     records that no chunk supports the question (O-4); a first label always has a chunk, so it
-    disagrees."""
+    disagrees. Unanswerable: `unlabelled` holds the blind ids evidence-b.yaml says pass B could not
+    label, the only ones whose label may be left out (A1-O6)."""
     kind = KINDS.get(name)
     if kind is None or kind not in SHOWN:
         waits = WAITS.get(kind or "", "OQ-8")
@@ -824,15 +930,22 @@ def relabel_agreement(
     if copy.get("seed") != mapping.get("seed"):
         raise SetError("the copy and the mapping have different seeds")
     ids: dict[str, str] = mapping.get("ids") or {}
-    items = {i.id: i for i in load(name, path).items}
-    second = _second_labels(kind, items, copy, ids)
+    loaded = _labelled(name, path)
+    if loaded.snapshot_ids is not None and copy.get("snapshot_ids") != loaded.snapshot_ids:
+        raise SetError("the copy and the set file name different snapshot_ids")
+    items = {i.id: i for i in loaded.items}
+    second = _second_labels(kind, items, copy, ids, unlabelled)
     result = agreement(kind, {i: items[i].label for i in items}, second)
     logger.info("agreement: %d of %d", result.agree, result.total)
     return result
 
 
 def _second_labels(
-    kind: Kind, items: dict[str, Item], copy: dict[str, Any], ids: dict[str, str]
+    kind: Kind,
+    items: dict[str, Item],
+    copy: dict[str, Any],
+    ids: dict[str, str],
+    unlabelled: AbstractSet[str] = frozenset(),
 ) -> dict[str, Any]:
     """The filled copy's labels by item id, each blind id joined through the mapping's `ids`."""
     second: dict[str, Any] = {}
@@ -844,12 +957,28 @@ def _second_labels(
         if {k: row.get(k) for k in item.shown} != item.shown:
             raise SetError(f"{blind}: differs from its item in the set file")
         label = row.get(LABEL[kind])
+        if kind == "unanswerable":
+            second[item.id] = _whole_label(blind, row, blind in unlabelled)
+            continue
         if not isinstance(label, list) or not all(isinstance(g, str) for g in label):
             raise SetError(f"{blind}: not relabelled (a list of chunk ids; [] if none supports it)")
         second[item.id] = label
     if len(second) != len(ids):
         raise SetError("the copy does not have every item of the mapping")
     return second
+
+
+def _whole_label(blind: str, row: dict[str, Any], inability: bool) -> str | None:
+    """One relabelled item's label, or None for a recorded inability. A null is unfinished work."""
+    if "label" not in row:
+        if not inability:
+            raise SetError(f"{blind}: no label, and no recorded inability")
+        return None
+    if row["label"] not in ("answerable", "unanswerable"):
+        raise SetError(f"{blind}: not relabelled (one of the two labels, or a recorded inability)")
+    if inability:
+        raise SetError(f"{blind}: a label beside a recorded inability")
+    return str(row["label"])
 
 
 # --- the evidence checks (Plan D) -----------------------------------------------------------------
@@ -1103,8 +1232,8 @@ def _evidence(repo: Path, name: str, stage: str, chunks: Path) -> int:
     hashes are printed on a refusal too, so a corrected file's earlier version is on record."""
     if KINDS[name] != "retrieval":
         raise SetError(
-            f"{name}: Plan D's evidence checks apply to the retrieval sets only; unanswerable v1"
-            " still needs Plan B implemented and approved before S4"
+            f"{name}: Plan D's evidence checks apply to the retrieval sets only; this set has its"
+            " own (make eval-sets-unanswerable)"
         )
     inputs = _Inputs(repo, name)
     try:
@@ -1123,6 +1252,349 @@ def _evidence(repo: Path, name: str, stage: str, chunks: Path) -> int:
         " correct)"
     )
     return 1 if found else 0
+
+
+# --- the unanswerable set's own checks (Plan B) ---------------------------------------------------
+UNANSWERABLE = "unanswerable"
+UNANSWERABLE_STAGES = ("A", "B", "omission", "adjudicator", "adjudication", "final")
+
+
+class _UnaInputs(_Inputs):
+    """_Inputs for the unanswerable set: its formats, and the three exports as one corpus."""
+
+    def __init__(self, repo: Path) -> None:
+        super().__init__(repo, UNANSWERABLE)
+
+    def _add(self, read: dict[str, str]) -> None:
+        # Files outside the repository show by name only, and two may share one.
+        for file, sha in read.items():
+            while self.hashes.get(file, sha) != sha:
+                file += " (another)"
+            self.hashes[file] = sha
+
+    def text(self, path: Path) -> str:
+        held, self.hashes = self.hashes, {}
+        try:
+            return super().text(path)
+        finally:
+            read, self.hashes = self.hashes, held
+            self._add(read)
+
+    def model[M: BaseModel](self, model: type[M], path: Path) -> M:
+        try:
+            loaded = una_evidence.parse(model, evidence.load_yaml(self.text(path)))
+        except evidence.EvidenceError as exc:
+            raise SetError(f"{path.name}: {exc}") from None
+        if getattr(loaded, "set", self.name) != self.name:
+            raise SetError(f"{path.name}: for another set")
+        return loaded
+
+    def exports(self, chunks: Sequence[Path]) -> una_evidence.Corpus:
+        parts = {}
+        for collection, path in zip(COLLECTIONS, chunks, strict=True):
+            own = _Inputs(self.repo, f"retrieval-{collection}")
+            try:
+                parts[collection] = own.corpus(path)
+            finally:
+                self._add(own.hashes)
+        return una_evidence.merge(parts)
+
+    def held_out(self, path: Path) -> HeldOutUnanswerableSet:
+        loaded = self.model(HeldOutUnanswerableSet, path)
+        self._own_ids(path.name, [q.id for q in loaded.questions])
+        return loaded
+
+    def proposals(self, path: Path) -> una_evidence.Proposals:
+        loaded = self.model(una_evidence.Proposals, path)
+        self._own_ids(path.name, [p.id for p in loaded.items])
+        return loaded
+
+    def _own_ids(self, file: str, ids: list[str]) -> None:
+        for n, i in enumerate(ids, 1):
+            if not self.neutral.fullmatch(i):  # so an id may be printed from here on
+                raise SetError(f"{file}: item {n}: not an id of this set")
+        _once(file, ids)
+
+    def evidence_of(self, path: Path, stage: str) -> una_evidence.Evidence:
+        loaded = self.model(una_evidence.Evidence, path)
+        if loaded.stage != stage:
+            raise SetError(f"{path.name}: for another stage")
+        return loaded
+
+
+@dataclass(frozen=True)
+class _Una:
+    """What every stage reads, and the files its arguments name."""
+
+    inputs: _UnaInputs
+    corpus: una_evidence.Corpus
+    rules: AbstractSet[str]
+    chosen: Path | None
+    proposals: Path | None
+    rulings: list[Path]
+
+    def snapshots(self, file: str, ids: dict[Collection, str]) -> list[str]:
+        approved = ids == self.corpus.snapshot_ids
+        return [] if approved else [f"{file}: {una_evidence.WRONG_SNAPSHOTS}"]
+
+
+def _una_a(
+    run: _Una, labels: Path
+) -> tuple[HeldOutUnanswerableSet, dict[str, set[str]], list[str]]:
+    """Pass A. `labels` is the set file, or at `final` its first-labelled copy."""
+    first = run.inputs.held_out(labels)
+    found = run.snapshots(labels.name, first.snapshot_ids)
+    if len(first.questions) < evidence.TARGET:
+        found.append(f"{labels.name}: {len(first.questions)} items, not at least {evidence.TARGET}")
+    path = run.inputs.path("evidence-a.yaml")
+    given = run.inputs.evidence_of(path, "A")
+    wrong = una_evidence.problems(
+        given,
+        {q.id: q.question for q in first.questions},
+        run.corpus,
+        run.rules,
+        labels={q.id: q.label for q in first.questions},
+    )
+    chosen = {i.id: una_evidence.selected(i) for i in given.items}
+    return first, chosen, found + [f"{path.name}: {p}" for p in wrong]
+
+
+def _una_b(run: _Una) -> tuple[una_evidence.Relabel, dict[str, set[str]], list[str]]:
+    """Pass B, from the relabel and its evidence alone: nothing of pass A's and no mapping is
+    opened. The chosen chunks are by blind id."""
+    path = run.inputs.path("relabel.yaml")
+    relabel = run.inputs.model(una_evidence.Relabel, path)
+    _once(path.name, [i.id for i in relabel.items])
+    found = run.snapshots(path.name, relabel.snapshot_ids)
+    path = run.inputs.path("evidence-b.yaml")
+    given = run.inputs.evidence_of(path, "B")
+    wrong = una_evidence.problems(
+        given,
+        {i.id: i.question for i in relabel.items},
+        run.corpus,
+        run.rules,
+        labels={i.id: i.label for i in relabel.items},
+    )
+    chosen = {i.id: una_evidence.selected(i) for i in given.items}
+    return relabel, chosen, found + [f"{path.name}: {p}" for p in wrong]
+
+
+@dataclass(frozen=True)
+class _UnaChain:
+    golden: HeldOutUnanswerableSet  # the first labels
+    questions: dict[str, str]
+    passes: una_evidence.Passes
+    agreed: Agreement
+
+
+def _una_chain(
+    run: _Una, labels: Path, *, omission: bool = True
+) -> tuple[_UnaChain | None, list[str]]:
+    """Everything before adjudication, recomputed from the files; without `omission`, only as far as
+    agreement. None when anything is wrong."""
+    inputs = run.inputs
+    golden, chosen_a, found = _una_a(run, labels)
+    relabel, by_blind, wrong = _una_b(run)
+    found += wrong
+    mapping = inputs.model(evidence.BlindMapping, inputs.path("mapping.yaml"))
+    source = _questions_file(inputs.repo, UNANSWERABLE).relative_to(inputs.repo).as_posix()
+    if mapping.source != source:
+        found.append("mapping.yaml: made from another file")
+    if mapping.source_sha256 != inputs.hashes[labels.relative_to(inputs.repo).as_posix()]:
+        found.append(f"{labels.name}: its SHA-256 is not mapping.yaml's source_sha256")
+    if mapping.seed != relabel.seed:
+        found.append("mapping.yaml: it and relabel.yaml have different seeds")
+    items = {
+        q.id: Item(q.id, q.language, q.question, q.label, _shown(q, SHOWN["unanswerable"]))
+        for q in golden.questions
+    }
+    # An unrecorded missing label is already a problem of evidence-b.yaml (_una_b).
+    unlabelled = {i.id for i in relabel.items if i.label is None}
+    copy = relabel.model_dump(exclude_unset=True)
+    try:
+        second = _second_labels("unanswerable", items, copy, mapping.ids, unlabelled)
+        agreed = agreement("unanswerable", {i: item.label for i, item in items.items()}, second)
+    except SetError as exc:
+        return None, [*found, f"relabel.yaml: {exc}"]
+    if not agreed.passed:
+        found.append(f"agreement: {agreed.agree} of {agreed.total} ({agreed.percent}) is below 95%")
+    questions = {i: item.text for i, item in items.items()}
+    findings: dict[str, set[str]] = {i: set() for i in items}
+    chosen_b = {mapping.ids[b]: chunks for b, chunks in by_blind.items() if b in mapping.ids}
+    if omission:
+        path = inputs.path("omission-check.yaml")
+        given = inputs.evidence_of(path, "omission")
+        if not found:
+            both = {i: chosen_a[i] | chosen_b[i] for i in items}
+            wrong = una_evidence.problems(given, questions, run.corpus, run.rules, chosen=both)
+            found += [f"{path.name}: {p}" for p in wrong]
+        findings = {i.id: una_evidence.selected(i) for i in given.items}
+    if found:
+        return None, found
+    first = {q.id: q.label for q in golden.questions}
+    passes = una_evidence.Passes(first, second, chosen_a, chosen_b, findings)
+    return _UnaChain(golden, questions, passes, agreed), []
+
+
+def _una_omission(run: _Una) -> Checked:
+    labels = _questions_file(run.inputs.repo, UNANSWERABLE)
+    chain, found = _una_chain(run, labels, omission=run.chosen is None)
+    if chain is None:
+        return found, []
+    report = [f"agreement: {chain.agreed.agree} of {chain.agreed.total}"]
+    head = {"set": UNANSWERABLE, "version": "v1"}
+    if run.chosen is not None:  # for the omission session: never which pass chose a chunk
+        a, b = chain.passes.chosen_a, chain.passes.chosen_b
+        rows = [{"id": i, "question": q, "chosen": sorted(a[i] | b[i])}
+                for i, q in chain.questions.items()]  # fmt: skip
+        return [], [*report, _una_write(run.chosen, head | {"items": rows})]
+    proposed = una_evidence.propose(chain.passes, chain.questions)
+    ids = ", ".join(p.id for p in proposed) or "none"
+    report.append(f"to adjudicate ({len(proposed)}): {ids}")
+    if run.proposals is not None:
+        rows = [p.model_dump() for p in proposed]
+        report.append(_una_write(run.proposals, head | {"items": rows}))
+    return [], report
+
+
+def _una_write(path: Path, body: dict[str, Any]) -> str:
+    try:
+        _write(path, body)
+    except OSError as exc:
+        raise SetError(f"{path.name}: cannot write ({exc.strerror})") from None
+    return f"wrote {path.name}, sha256 {sha256_file(path)}"
+
+
+def _una_adjudicator(run: _Una) -> Checked:
+    """One adjudicator's file against the proposals, and nothing else of the set's."""
+    assert run.proposals is not None  # noqa: S101 (_una_arguments)
+    proposals = run.inputs.proposals(run.proposals)
+    (path,) = run.rulings
+    rulings = run.inputs.model(una_evidence.Rulings, path)
+    found = una_evidence.ruling_problems(rulings, proposals.items, run.corpus, run.rules)
+    return [f"{path.name}: {p}" for p in found], [f"items: {len(rulings.items)}"]
+
+
+def _una_adjudication(run: _Una, *, final: bool) -> Checked:
+    """Everything derived again from the raw files. No earlier stage's result is read, and a
+    recorded outcome is compared, never used. Only `final` looks at the changed set file."""
+    assert run.proposals is not None  # noqa: S101 (_una_arguments)
+    inputs = run.inputs
+    current_path = _questions_file(inputs.repo, UNANSWERABLE)
+    adjudication = inputs.model(una_evidence.Adjudication, inputs.path("adjudication.yaml"))
+    recorded_list = inputs.proposals(run.proposals)
+    files = [inputs.model(una_evidence.Rulings, path) for path in run.rulings]
+    current = inputs.held_out(current_path) if final else None
+    chain, found = _una_chain(run, inputs.path("first-labels.yaml") if final else current_path)
+    if chain is None:
+        return found, []
+    proposed = una_evidence.propose(chain.passes, chain.questions)
+    if recorded_list.items != proposed:
+        found.append(f"{run.proposals.name}: not what the passes and the omission check give")
+    if [r.adjudicator for r in files] != ([1, 2] if proposed else []):
+        need = "adjudicator 1's file, then 2's" if proposed else "none, as nothing is adjudicated"
+        raise SetError(f"--rulings: needs {need}")
+    for own in files:
+        wrong = una_evidence.ruling_problems(own, proposed, run.corpus, run.rules)
+        found += [f"adjudicator {own.adjudicator}: {p}" for p in wrong]
+    if found:
+        return found, []
+    settled = una_evidence.adjudicate(
+        chain.passes,
+        chain.questions,
+        (files[0], files[1]) if files else None,
+        adjudication,
+        run.corpus,
+        inputs.neutral,
+    )
+    found = [f"adjudication.yaml: {p}" for p in settled.problems]
+    if current is not None:
+        found += run.snapshots(current_path.name, current.snapshot_ids)
+        wrong = una_evidence.set_file_problems(settled.labels, chain.golden, current)
+        found += [f"{current_path.name}: {p}" for p in wrong]
+    return found, [
+        f"agreement: {chain.agreed.agree} of {chain.agreed.total}",
+        f"adjudicated: {len(proposed)}",
+        f"dropped before first labelling: {len(adjudication.dropped_before_l)}",
+        f"excluded ({len(settled.excluded)}): {', '.join(settled.excluded) or 'none'}",
+        f"items: {len(settled.labels)}",
+    ]
+
+
+def _una_arguments(args: argparse.Namespace) -> None:
+    """Each stage's own arguments, so none is silently ignored."""
+    stage = args.stage
+    if args.chosen is not None and (stage != "omission" or args.proposals is not None):
+        raise SetError("--chosen is only for omission, and never beside --proposals")
+    if stage in ("A", "B") and args.proposals is not None:
+        raise SetError(f"--proposals is not for {stage}")
+    if stage in ("adjudicator", "adjudication", "final") and args.proposals is None:
+        raise SetError(f"{stage} needs --proposals")
+    allowed = {"adjudicator": (1,), "adjudication": (0, 2), "final": (0, 2)}.get(stage, (0,))
+    if len(args.rulings) not in allowed:
+        raise SetError(f"--rulings: {stage} takes {' or '.join(map(str, allowed))} file(s)")
+
+
+def _unanswerable(repo: Path, args: argparse.Namespace) -> int:
+    """One stage of the unanswerable set's checks. It repairs nothing, and writes only the new list
+    its arguments name, once the stage is sound. Hashes are printed on a refusal too."""
+    _una_arguments(args)
+    stage: str = args.stage
+    inputs = _UnaInputs(repo)
+
+    def at(path: Path | None) -> Path | None:
+        return None if path is None else repo / path
+
+    try:
+        guideline = inputs.text(inputs.path("guideline.md"))
+        run = _Una(
+            inputs,
+            inputs.exports([repo / path for path in args.chunks]),
+            evidence.rule_ids(guideline, "UNA") - una_evidence.REMOVED_RULES,
+            at(args.chosen),
+            at(args.proposals),
+            [repo / path for path in args.rulings],
+        )
+        if stage == "A":
+            first, _, found = _una_a(run, _questions_file(repo, UNANSWERABLE))
+            report = [f"items: {len(first.questions)}"]
+        elif stage == "B":
+            relabel, _, found = _una_b(run)
+            report = [f"items: {len(relabel.items)}"]
+        elif stage == "omission":
+            found, report = _una_omission(run)
+        elif stage == "adjudicator":
+            found, report = _una_adjudicator(run)
+        else:
+            found, report = _una_adjudication(run, final=stage == "final")
+        for problem in found:
+            print(problem)
+    finally:
+        for file, sha in inputs.hashes.items():
+            print(f"sha256 {file}: {sha}")
+    for line in report:
+        print(line)
+    # --chosen runs before the omission check exists, so its PASS must not read as the stage's.
+    shown = f"{stage} --chosen, omission-check.yaml not read" if args.chosen else stage
+    verdict = f"FAIL, {len(found)} problem(s)" if found else "PASS"
+    logger.info("unanswerable %s: %d problem(s)", stage, len(found))
+    print(
+        f"unanswerable {shown}: {verdict} (mechanical checks only; not proof that any label is"
+        " correct)"
+    )
+    return 1 if found else 0
+
+
+def _inabilities(repo: Path, name: str, path: Path | None) -> set[str]:
+    """`agree`'s --evidence: the blind ids pass B recorded it could not label, with a reason."""
+    if KINDS[name] != "unanswerable":
+        if path is not None:
+            raise SetError(f"{name}: --evidence is only for unanswerable")
+        return set()
+    if path is None:
+        raise SetError(f"{name}: agreement needs --evidence, pass B's evidence file")
+    given = _UnaInputs(repo).evidence_of(repo / path, "B")
+    return {i.id for i in given.items if i.cannot_label and i.cannot_label.reason.strip()}
 
 
 # --- the CLI --------------------------------------------------------------------------------------
@@ -1156,6 +1628,20 @@ def main(argv: Sequence[str] | None = None, repo: Path = REPO) -> int:
     evidenced.add_argument("set", choices=sorted(CALIBRATION))
     evidenced.add_argument("stage", choices=EVIDENCE_STAGES)
     evidenced.add_argument("--chunks", type=Path, required=True, help="make kb-chunks' export")
+    una = commands.add_parser(
+        "unanswerable", help="the unanswerable set's own checks (Plan B)", allow_abbrev=False
+    )
+    una.add_argument("stage", choices=UNANSWERABLE_STAGES)
+    una.add_argument("--chunks", type=Path, required=True, nargs=3, metavar=("REG", "PROD", "TAX"),
+                     help="make kb-chunks' three exports")  # fmt: skip
+    una.add_argument("--chosen", type=Path, help="omission: write the chunks a pass selected")
+    una.add_argument(
+        "--proposals",
+        type=Path,
+        help="the adjudicators' list: omission writes it, later stages read it",
+    )
+    una.add_argument("--rulings", type=Path, nargs="+", default=[],
+                     help="the adjudicators' own files")  # fmt: skip
     for command in ("blind", "agree", "dups"):
         sub = commands.add_parser(command)
         sub.add_argument("set", choices=sorted(KINDS))
@@ -1165,6 +1651,8 @@ def main(argv: Sequence[str] | None = None, repo: Path = REPO) -> int:
             sub.add_argument("--mapping", type=Path, required=True)
         if command == "blind":
             sub.add_argument("--seed", type=int, default=None)
+        if command == "agree":
+            sub.add_argument("--evidence", type=Path, help="unanswerable: evidence-b.yaml")
     args = parser.parse_args(argv)
     settings = Settings()
     configure_logging(settings.log_level, settings.log_dir, settings.log_format)
@@ -1203,6 +1691,8 @@ def _run(args: argparse.Namespace, repo: Path) -> int:
         return 0
     if args.command == "evidence":
         return _evidence(repo, args.set, args.stage, args.chunks)
+    if args.command == "unanswerable":
+        return _unanswerable(repo, args)
     path = repo / args.file
     if args.command == "blind":
         seed = args.seed if args.seed is not None else random.SystemRandom().randrange(2**32)
@@ -1212,13 +1702,16 @@ def _run(args: argparse.Namespace, repo: Path) -> int:
         print(f"{len(copy['items'])} items, seed {seed}: copy {args.copy}, mapping {args.mapping}")
         return 0
     if args.command == "agree":
+        unlabelled = _inabilities(repo, args.set, args.evidence)
         result = relabel_agreement(
-            repo, args.set, path, _yaml(repo / args.copy), _yaml(repo / args.mapping)
+            repo, args.set, path, _yaml(repo / args.copy), _yaml(repo / args.mapping), unlabelled
         )
         verdict = "PASS" if result.passed else "FAIL"
         print(f"{args.set}: {result.agree} of {result.total} agree ({result.percent}): {verdict}")
         if result.empty is not None:
             print(f"no supporting chunk: {result.empty}")
+        if result.unlabelled is not None:
+            print(f"could not label: {result.unlabelled}")
         print("disagreements: " + (", ".join(result.disagree) or "none"))
         return 0 if result.passed else 1
     return _dups(repo, args.set, path)

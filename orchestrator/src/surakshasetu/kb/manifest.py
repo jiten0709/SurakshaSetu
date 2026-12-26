@@ -29,6 +29,12 @@ class _Strict(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
 
+def check_snapshot_prefix(collection: str, snapshot_id: str) -> None:
+    """A snapshot id names its own collection. The held-out unanswerable schema uses it too."""
+    if not snapshot_id.startswith(f"{collection}-"):
+        raise ValueError(f"snapshot {snapshot_id} must start with {collection}-")
+
+
 class SnapshotRelease(_Strict):
     """A collection release: the snapshot id sessions pin, and who approved it."""
 
@@ -66,8 +72,7 @@ class Manifest(_Strict):
             if doc.collection not in self.snapshots:
                 raise ValueError(f"{doc.doc_id}: no snapshot release for {doc.collection}")
         for collection, release in self.snapshots.items():
-            if not release.snapshot_id.startswith(f"{collection}-"):
-                raise ValueError(f"snapshot {release.snapshot_id} must start with {collection}-")
+            check_snapshot_prefix(collection, release.snapshot_id)
         return self
 
 

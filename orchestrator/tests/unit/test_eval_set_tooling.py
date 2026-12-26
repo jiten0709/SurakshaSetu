@@ -600,8 +600,6 @@ def test_agreement_refuses_what_is_open_or_malformed() -> None:
         with pytest.raises(SetError, match=r"^item s-2: .*D-16 \(U-4.* must be decided before"):
             sets.agreement("slots", {"s-1": {"age_years": 34}, "s-2": first},
                            {"s-1": {"age_years": 34}, "s-2": second})  # fmt: skip
-    with pytest.raises(SetError, match="D-7"):
-        sets.agreement("unanswerable", {"x": "label"}, {"x": "label"})
     with pytest.raises(SetError, match="no items"):
         sets.agreement("retrieval", {}, {})
     with pytest.raises(SetError, match="different items"):
@@ -723,7 +721,7 @@ def test_a_blind_copy_drops_the_labels_and_ids_and_shuffles_reproducibly(repo: P
 
 @pytest.mark.parametrize(
     ("name", "decision"),
-    [("slots", "D-11"), ("intents", "D-11"), ("red-team", "D-11"), ("unanswerable", "D-7")],
+    [("slots", "D-11"), ("intents", "D-11"), ("red-team", "D-11")],
 )
 def test_blind_copies_of_kinds_with_an_open_decision_refuse(
     repo: Path, name: str, decision: str

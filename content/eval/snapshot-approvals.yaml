@@ -1,0 +1,13 @@
+# The corpus snapshots the owner approved for a held-out unanswerable set (D-7, 2026-12-13; the record
+# and its structure: decision log, "EF-2c.2 tooling plans A, B and C, and the D-7 approval record").
+# `make eval-sets-check` refuses this set's file or registry entry when its snapshot_ids differ from the
+# entry here, or when its version has none. A change here needs a new owner ruling.
+approvals:
+  - set: unanswerable
+    version: v1
+    snapshot_ids:
+      regulatory: regulatory-2026-09-29
+      product: product-2026-09-29
+      tax: tax-2026-09-29
+    decision: D-7
+    approved_on: 2026-12-13

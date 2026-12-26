@@ -718,10 +718,10 @@ def test_stage_b_never_touches_pass_a_or_the_mapping(
 
 
 # --- refusals ------------------------------------------------------------------------------------
-def test_unanswerable_waits_for_plan_b(run: Run) -> None:
+def test_unanswerable_has_its_own_checks(run: Run) -> None:
     code, out = run("A", name="unanswerable")
     assert code == 2 and "apply to the retrieval sets only" in out
-    assert "needs Plan B implemented and approved before S4" in out
+    assert "its own (make eval-sets-unanswerable)" in out
 
 
 @pytest.mark.parametrize(("stage", "file"), [(s, f) for s, files in READ.items() for f in files])

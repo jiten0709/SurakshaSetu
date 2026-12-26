@@ -752,6 +752,9 @@ items:                               # exactly the items in proposals.yaml
     its own `why`. None of its chunks is `supports`.
 - **Every agreed or disputed chunk** appears under its own document with a decision.
 - **The ruling** covers the whole question and follows from the documents, by the rule above.
+- **Only the fields shown are valid.** Any unexpected field fails the check and stops for the owner's review. For
+  example, `why` on a `supports` chunk, or `rule` or `quotes` on a `no_support` chunk, is invalid. A misspelled
+  field name may be corrected in the same session only before that session's output freezes.
 
 **From two rulings to a label.** Two matching decisive rulings (`answerable` or `unanswerable`) set the label.
 If the rulings differ, or either is `undecided`, the item is excluded, within the limit of 4 (clause 9).
