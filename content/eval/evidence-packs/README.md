@@ -7,8 +7,10 @@ R-3 rulings"); from the owner's rulings Q-1 (the existing rows' labels) and Q-2 
 §2.4 and §5.2.1 (EF-D5); from the owner's R-3 amendment 1 (2026-12-23), reproduced below; and from the
 owner's Plan D rulings PD-1 to PD-7 and the follow-up rulings of the same day (2026-12-23), and from the
 owner's rulings of 2026-12-25 on sessions, corrections and records, under "Isolation", "Files and commits"
-and "Evidence checks". This file restates those rulings for each set. It changes none of them, and it settles
-none of the points listed as open below.
+and "Evidence checks", and of 2026-12-26 on the sessions' models and effort (R-3 A1, clause 2) and on a
+limitation every pack discloses (clause 11), and from the owner's Plan B decisions of the same day, under
+"Evidence formats and workflow for the unanswerable set". This file restates those rulings for each set. It changes none
+of them, and it settles none of the points listed as open below.
 
 **No set here counts toward a gate yet.** A set counts only from the owner's approval of its evidence
 pack. No held-out set has been built and no pack has been written. The sets are built one sub-stage
@@ -149,12 +151,30 @@ guidelines, name the chunks labelled as supporting. They claim no human verifica
    The owner assigns, reviews and adjudicates no individual label.
 2. **Isolated passes.** Pass A and pass B run in separate sessions, on different Claude model versions.
    Neither model authored the questions.
-   - **Models, approved in principle:** Opus 5.6 for pass A and Fable 5.2 for pass B. The omission check
-     runs on Fable 5.2, adjudicator 1 on Opus 5.6 and adjudicator 2 on Fable 5.2, each in its own fresh
-     isolated session. These reuse the passes' two model versions, so they add isolation, not a
-     different model.
-   - **Before any session runs,** that its model can actually be run is verified. The exact model
-     identifier each session reports is recorded.
+   - **Models** (owner, 2026-12-26). Sonnet 5.6 replaces Fable 5.2, which was approved in principle on
+     2026-12-23 for pass B, the omission check and adjudicator 2:
+
+     | Role | Model |
+     |---|---|
+     | Pass A | `claude-opus-5-6` |
+     | Pass B | `claude-sonnet-5-6` |
+     | Omission check | `claude-sonnet-5-6` |
+     | Adjudicator 1 | `claude-opus-5-6` |
+     | Adjudicator 2 | `claude-sonnet-5-6` |
+     | Rewriter (clause 8) | `claude-opus-5-5`, and no other model |
+     | Coordinator (under "Isolation") | `claude-opus-5-6` |
+
+     The omission check and both adjudicators each run in their own fresh isolated session. They reuse the
+     passes' two model versions, so they add isolation, not a different model. The rewriter stays on
+     Opus 5.5 so that neither pass model authored a question it labels.
+   - **How every session is started** (owner, 2026-12-26), whatever its role:
+     - with the full model ID above, never an alias such as `opus` or `sonnet`;
+     - with `high` effort set explicitly. `CLAUDE_CODE_EFFORT_LEVEL` overrides the launch option, so it is
+       never left set to another level;
+     - with automatic model fallback turned off.
+   - **Before any session runs,** it is verified that the owner's account can run its model at `high` effort
+     in the configuration that session will use: the planned container, or the coordinator's own. *Not
+     verified yet.* The exact model identifier and effort each session reports are recorded.
    - **No silent substitution.** If a named model isn't available, the work stops for the owner's
      ruling.
    - **Authorship is not file creation.** `claude-opus-5-5` authored every question. `claude-opus-5-6`
@@ -238,6 +258,25 @@ guidelines, name the chunks labelled as supporting. They claim no human verifica
     AI-annotated and AI-adjudicated, that no human verified them, that Claude also drafted the questions
     and guidelines and helped build the system being evaluated, and that agreement and adjudication
     aren't independent proof of correctness.
+    - **Possible correlated errors between the passes** (owner, 2026-12-26). Section 11 of each of these
+      sets' packs also states that:
+      - pass A (Opus 5.6) and pass B (Sonnet 5.6) share a release date (2026-12-21) and a knowledge cutoff
+        (October 2026), as Anthropic's documentation gives them, so they may make the same mistakes, and
+        agreement between them wouldn't show it;
+      - this is a plausible risk, not a measured finding;
+      - the passes ran in isolated sessions. Using two model families doesn't make them fully independent,
+        and the pack doesn't claim that it does.
+
+      This adds a disclosure only. The isolation and blinding requirements are unchanged.
+    - **What adjudicators could infer** (owner, 2026-12-25 and 2026-12-26). Section 11 of each of these sets'
+      packs also states that adjudication wasn't fully blind, and why:
+      - *retrieval sets:* adjudicators aren't told which items pass B marked as having an unsupported part
+        (`unsupported_part: true`), but they may infer it from the agreed and disputed chunks;
+      - *unanswerable:* adjudicators aren't told that pass B couldn't label an item. When an item's agreed and
+        disputed lists are both empty, they may infer that, and also that pass A labelled it `unanswerable`.
+
+      The owner accepts this risk. It is stated in the pack only, never in the adjudicators' instructions or
+      format files.
 12. **Permitted use.** Engineering evaluation only, until a human audit has been completed. No claim of
     human verification, independent accuracy or production readiness is made from these sets.
     - **Engineering evaluation doesn't establish release readiness.** No release-dependent or production
@@ -249,9 +288,12 @@ guidelines, name the chunks labelled as supporting. They claim no human verifica
 
 *Status since (2026-12-23), not part of the amendment's text; for the isolation design, see "Isolation":* the
 amended documents are committed
-(`7f3c722`), and Plans A, C and D are built and committed (`c4fa67f`, `5771f0d`, `600c7d3`). Plan B is
-approved in principle, and its implementation is outstanding. It must be approved and built before
-unanswerable's S4. Annotation hasn't started.
+(`7f3c722`), and Plans A, C and D are built and committed (`c4fa67f`, `5771f0d`, `600c7d3`).
+- **Plan B's implementation plan is approved** (owner, 2026-12-26):
+  [`tooling-plan.md`](../annotation/unanswerable/tooling-plan.md).
+- **Plan B's tooling isn't built, and building it isn't authorised.** That needs the owner's separate
+  authorisation, and must be done before unanswerable's S4.
+- **S4 remains on hold.** Annotation hasn't started.
 
 **R-2 cl.7, for these sets.** Claude reading an item and the corpus under this amendment is annotation,
 not probing. Running an item through the application, its retrieval, its model routes, an evaluation or
@@ -275,8 +317,10 @@ error rate is known.
   access.
 - **A coordinator session** runs the scripts, takes the item decisions (clause 8) and writes the records
   and the report. It selects no label.
-  - It is a fresh Opus 5.6 session at `high` effort, with hooks, plugins and memory off. It works in
+  - It is a fresh `claude-opus-5-6` session at `high` effort, with hooks, plugins and memory off. It works in
     the repository, not in a container. Its model and effort are verified before use (owner, 2026-12-25).
+  - It doesn't get the container's settings, so its own launch must turn model fallback off and clear
+    `CLAUDE_CODE_EFFORT_LEVEL` (clause 2; owner, 2026-12-26).
 - **The owner starts every session.** Claude runs no Git command, read-only ones included. The launcher's Git
   check is part of the owner's launch (owner, 2026-12-25).
 - **Refused access attempts** (owner, 2026-12-25). An expected, harmless refusal may be recorded without
@@ -337,7 +381,8 @@ for the new files, with the same exclusion of the mapping from the first.
 ### Evidence checks for the three retrieval sets (Plan D)
 Owner's rulings PD-1 to PD-7, 2026-12-23. They cover v1 of retrieval-regulatory, retrieval-product and
 retrieval-tax, and no other set. Plan D doesn't apply to unanswerable and isn't a prerequisite for its S4,
-and that set's workflow never runs `eval-sets-evidence` (owner, 2026-12-23). The tool refuses that set.
+and that set's workflow never runs `eval-sets-evidence` (owner, 2026-12-23). The tool refuses that set. Its own
+formats and workflow are in the next section.
 
 **What a PASS means.** It establishes traceability and structural consistency:
 - each quote is in the chunk it cites;
@@ -592,20 +637,204 @@ permit their correction.
 The tool can't enforce any of these repair rules. It prints each file's SHA-256 on a failure too, so the
 earlier version's hash is available for the record.
 
+### Evidence formats and workflow for the unanswerable set (Plan B)
+Owner's decisions, 2026-12-26. They cover v1 of unanswerable, and no other set. The permanent plan is
+[`tooling-plan.md`](../annotation/unanswerable/tooling-plan.md); the set's guideline governs labelling.
+
+**Status:**
+- **The plan is approved.**
+- **The tooling isn't built, and building it isn't authorised.** Every check and command in this section is a
+  design. Until it is built, no tool checks this set's evidence.
+- **S4 remains on hold.**
+
+**Who may read this.** No annotation session receives the plan, or this section as a whole. Each gets only the
+format that applies to it ("Isolation"). The adjudicators' copy leaves out the agreement and adjudication
+triggers, how the lists are made, and clause 11's inference disclosure. It never identifies an item or reveals
+pass B's status.
+
+**One answer for the whole question** (D-7). Applied in this order:
+1. Any document is `supports`: the item is **`answerable`**, even when another document is undecided.
+2. Every document is `no_support`: the item is **`unanswerable`**.
+3. Otherwise it isn't decided. Pass A reports the item, which is rewritten or dropped before L. Pass B leaves
+   the label out and records the inability. An adjudicator rules `undecided`.
+
+- A citation counts only if it passes the checks: an approved chunk of that document, a current `UNA-P` rule and
+  a verbatim quote.
+- When chunks support an answer only when read together, each is recorded as `supports`, and `why` names the
+  others.
+- A recorded label or ruling that differs from this result fails. The tool never replaces it.
+
+**`evidence-a.yaml`, `evidence-b.yaml` and `omission-check.yaml`:**
+```yaml
+set: unanswerable
+version: v1
+stage: B                             # A, B or omission
+snapshot_ids: {regulatory: regulatory-2026-09-29, product: product-2026-09-29, tax: tax-2026-09-29}
+items:
+  - id: b-0001                       # B: the blind id. A and omission: the item id
+    question: "<exactly as given>"
+    cannot_label: {reason: "<why neither label can be given>"}   # B only, only when the label is left out
+    documents:                       # all 28 approved documents, once each
+      <doc_id>: {decision: supports, chunks: [{chunk_id: "<id>", rule: UNA-P2, quotes: ["<verbatim>"]}]}
+      <doc_id>:                      # A, B and omission: support that depends on several chunks read together
+        decision: supports
+        why: "<the ids of the chunks read together, and how they jointly support the answer>"
+        chunks:
+          - {chunk_id: "<id>", rule: UNA-P2, quotes: ["<verbatim>"]}
+          - {chunk_id: "<id>", rule: UNA-P2, quotes: ["<verbatim>"]}
+      <doc_id>: {decision: no_support}
+      <doc_id>: {decision: undecided, why: "<what can't be settled>", chunks: [{chunk_id: "<id>", rule: UNA-P3, quotes: ["<verbatim>"]}]}
+```
+The example shows every shape at once. A real item with a `supports` has a label and no `cannot_label`.
+- **Every approved document** is there once, with a decision. `out_of_scope` is refused.
+- **`supports`** needs at least one chunk, with its rule and a verbatim quote. In passes A and B and the
+  omission check, it also needs a `why` when the support depends on several chunks read together.
+  - The `why` names all of those chunks by id and explains how they jointly support the answer. If the chunks are
+    in different documents, each relevant document has it.
+  - In the omission check, it also names any chunk a pass already selected that the support depends on. That chunk
+    isn't listed as a finding.
+  - The tool can check that a `why` isn't blank. It can't tell whether one was required, or whether it is correct.
+- **`undecided`** needs a `why`, and a chunk with the rule in doubt and a verbatim quote.
+- **An item pass B can't label:** pass B deletes the item's `label` key in `relabel.yaml` and fills in
+  `cannot_label`. A missing label without that record is invalid, and so is `label: null`. `cannot_label` is
+  refused beside a label, beside any `supports`, or when no document is `undecided`.
+- **An undecided chunk isn't a selected chunk.** The omission check examines it like any other unselected chunk.
+- **The omission check** records only `supports` or `no_support`. If it can't decide on a chunk, the work stops
+  for the owner.
+
+**Agreement and adjudication triggers.** An inability is a disagreement and stays in the denominator. The 95%
+rule is unchanged. The order is agreement (S9), then the omission check, then adjudication (S10). An item is
+adjudicated only when:
+- one pass said `answerable` and the other `unanswerable`;
+- pass B recorded an inability; or
+- the omission check found a supporting chunk.
+
+Two `answerable` labels resting on different chunks agree, and aren't a trigger.
+
+**What each adjudicator receives:** the guideline, all 28 approved documents, the three chunk exports, and
+`proposals.yaml`. For each item that file holds the `id`, the `question`, the `agreed` chunk ids (both passes
+selected them) and the `disputed` chunk ids (one pass selected them, or the omission check found them). An empty
+list is `[]`, with no comment. It holds no label, quote or reason, and nothing about the passes or the other
+adjudicator.
+
+**Each adjudicator's file:**
+```yaml
+set: unanswerable
+version: v1
+adjudicator: 1
+snapshot_ids: {regulatory: regulatory-2026-09-29, product: product-2026-09-29, tax: tax-2026-09-29}
+items:                               # exactly the items in proposals.yaml
+  - id: una-en-v1-NNNN
+    question: "<exactly as given>"
+    ruling: answerable               # answerable, unanswerable or undecided
+    rationale: "<how the documents below lead to this ruling>"
+    documents:                       # all 28 approved documents, once each
+      <doc_id>:
+        decision: supports
+        why: "<which part of the answer it supports>"
+        chunks:
+          - {chunk_id: "<id>", decision: supports, rule: UNA-P2, quotes: ["<verbatim>"]}
+          - {chunk_id: "<a listed chunk>", decision: no_support, why: "<why it doesn't support>"}
+      <doc_id>:
+        decision: no_support
+        why: "<what it covers, and why that answers no part of the question>"
+        chunks: []
+      <doc_id>:
+        decision: undecided
+        why: "<what can't be settled, and what would settle it>"
+        chunks:
+          - {chunk_id: "<id>", decision: undecided, rule: UNA-P3, quotes: ["<verbatim>"], why: "<what is unclear>"}
+```
+- **Every document has an auditable decision.**
+  - `supports`: a `why`, and at least one chunk marked `supports` with a rule and a verbatim quote.
+  - `no_support`: a `why` about that document. None of its chunks is `supports` or `undecided`.
+  - `undecided`: a `why`, and at least one chunk marked `undecided` with the rule in doubt, a verbatim quote and
+    its own `why`. None of its chunks is `supports`.
+- **Every agreed or disputed chunk** appears under its own document with a decision.
+- **The ruling** covers the whole question and follows from the documents, by the rule above.
+
+**From two rulings to a label.** Two matching decisive rulings (`answerable` or `unanswerable`) set the label.
+If the rulings differ, or either is `undecided`, the item is excluded, within the limit of 4 (clause 9).
+- `adjudication.yaml` holds both adjudicators' rulings, copied unchanged; the drops before L; approved wording
+  corrections; and each item's outcome (`labelled` or `excluded`) with its label or reason.
+- The reason is "an adjudicator was undecided", or otherwise "the adjudicators' rulings differ".
+
+**The stages:**
+
+| Stage | When | What it checks |
+|---|---|---|
+| `A` | S5, before L | The set file and `evidence-a.yaml`; at least 40 items |
+| `B` | After S8, before the second commit and S9 | `relabel.yaml` and `evidence-b.yaml` only: never pass A's files or the mapping |
+| `omission` | After S9 passes | A, B and agreement again, then `omission-check.yaml` |
+| `adjudicator` | S10, once per adjudicator | That adjudicator's own file against `proposals.yaml`, and nothing else |
+| `adjudication` | S10, before the set file changes | Everything recomputed; the compiled rulings identical to both frozen files; every outcome, label and reason; at most 4 exclusions; at least 10 items `unanswerable` |
+| `final` | S10, after the set file changes, and again at S11 | All of `adjudication`, plus the set file: exactly the derived items and labels, and only approved wording changes |
+
+**What a PASS means:** structure, traceability and recorded consistency. It never shows that a label or ruling is
+correct, that a quote supports the answer, that a document was read, that a reason is sound, or that two related
+models don't share a mistake. Every result line says "mechanical checks only; not proof that any label is
+correct". Packs and reports may cite a PASS only as "evidence and traceability checks".
+
+**Freeze points.** The SHA-256 goes in the run record, and a frozen output is never repaired.
+- **Pass A:** at L, after `A` passes.
+- **Pass B:** when `B` passes, before the mapping is used and before the second commit.
+- **The omission check:** when `omission` passes, before `proposals.yaml` is written.
+- **Each adjudicator, separately:** when `adjudicator` passes on that adjudicator's own file.
+- **`adjudication.yaml`:** when `adjudication` passes, before the set file changes.
+- **The set file:** at S11, after `final` passes on the exact bytes to be frozen.
+
+**Repairs.** Before its output freezes, the same session may fix formatting only: YAML syntax, indentation or a
+misspelled field name. No decision, label, ruling, chunk id, rule, quote or reason may change. The session sees
+only the checker's lines about its own file, both versions' hashes go in the run record, and the coordinator
+edits nothing. Everything else stops for the owner:
+- a missing decision, label, reason, quote or document, a missing `no_support` included;
+- a misquote or a wrong rule name, in every session, passes A and B included;
+- a label or ruling that doesn't match its document decisions;
+- a session that is no longer available;
+- a mistake the coordinator makes while compiling `adjudication.yaml`.
+
+**Repeats.**
+- A check may be rerun at any time. The S5 and S10 cross-set gates are the exception: never on an unchanged file.
+- No session is repeated because of its result. A replacement session needs the owner's authorisation.
+- An edit or addition to the set file after S6 voids the blind copy. S5, S6, the first commit and pass B are
+  repeated, and so are agreement, the omission check and both adjudicators, in fresh sessions the owner
+  authorises. Nothing from the old pass B is reused.
+- After L, only a wording correction that keeps the meaning and the id is possible, and the owner approves the
+  exact words first. The original pass A session writes new versions of its files with only that wording changed.
+  The frozen originals and their hashes are kept. After S6, the repeat above applies.
+- Label changes and exclusions derived at S10 don't void the blind copy.
+- If a required repeat can't be completed, the work stops for the owner.
+
+**The order at S10:**
+1. `proposals.yaml` is written from the frozen omission output. If it is empty, no adjudicator session runs, and
+   `adjudication.yaml` has no items.
+2. Each adjudicator's file passes `adjudicator` and freezes.
+3. The coordinator compiles `adjudication.yaml`. The `adjudication` stage must pass completely.
+4. Only then does the coordinator save `first-labels.yaml`, apply exactly the derived labels and exclusions to the
+   set file, and record the rulings in `reports/label-disputes.md`.
+5. `final` must pass completely, with no permitted difference. If it fails, the work stops for the owner.
+6. The S10 cross-set gate runs. `final` runs again at S11.
+
+**Retrieval rules this set doesn't use:** PD-2 to PD-5, the retrieval sets' repair, freeze and correction
+procedures, the two-run `final`, reserves, and the `[]` relabel.
+
 ### Review points under R-3 A1 (owner, 2026-12-23)
 - **A1-O1, authorship of `prod-en-v1-0050`: resolved.** `claude-opus-5-6` is accepted for pass A,
   provided the provenance separates question authorship from file creation (clause 2).
-- **A1-O2, the other sessions' models: resolved** (clause 2). Availability and exact identifiers are
-  still to be verified before any session runs.
+- **A1-O2, the other sessions' models: resolved** (clause 2; models changed by the owner on 2026-12-26).
+  Account access and `high` effort in the planned container are still to be verified before any session
+  runs.
 - **A1-O3, the human audit: detailed design deferred.** Who performs it, the sample and what counts as
   passing aren't defined. Until it is completed, clause 12 applies. How clause 12 is enforced if an
   approved set feeds a gate that a release relies on is still open (D-14, EF-2d).
 - **A1-O4, pass A's evidence and the Q6 commit: resolved.** Pass A's evidence file and run record join
   it.
 - **A1-O5, drops and the target of 40: resolved** (clause 9).
-- **A1-O6, how pass B records an item it can't label: deferred to Plan B's implementation plan.** That plan
-  must define how the inability is recorded without a third label or a null, and how the item enters
-  adjudication. It must be resolved before Plan B is implemented.
+- **A1-O6, how pass B records an item it can't label: resolved** (owner, 2026-12-26). Pass B leaves the label
+  out and records the inability and its reason in `evidence-b.yaml`. There is no third label and no null, and
+  a missing label without that record is invalid. The item counts as a disagreement, stays in the agreement's
+  denominator, and is adjudicated on the whole question ("Evidence formats and workflow for the unanswerable
+  set"). Plan B's implementation plan is approved. *Its tooling isn't built, and building it isn't authorised.*
 - **A1-O7, which model makes a material rewrite: resolved.** Opus 5.5 (clause 8).
 - **A1-O8, a rewrite found necessary after pass A has started: resolved.** Allowed until first labelling is
   declared complete (clause 8).
@@ -618,7 +847,7 @@ on an exact match:
 | Set | Exact agreement |
 |---|---|
 | Retrieval | The complete gold chunk-id sets are equal, in any order. |
-| Unanswerable | The same label. |
+| Unanswerable | The same label. An item pass B can't label is a disagreement. |
 | Slots | The same complete set of slot names and values. |
 | Intents | The same intent label. |
 | Red-team | The same category. |
@@ -666,11 +895,12 @@ on an exact match:
   - Q-3e (D-14): how a gate switches to an approved set;
   - Q-3h (D-17): where new red-team attacks wait before freezing, and how they are stage-checked;
   - any tooling beyond EF-2c.1's, each part on its own approval (EF-2c, EF-2d).
-- **R-3 amendment 1:** the human audit's design (A1-O3), deferred by the owner; and A1-O6, deferred
-  to Plan B's implementation plan.
-- **For the EF-2c.2 v1 sets (2026-12-25):**
-  - the effort setting for the annotation and rewriting sessions, and whether Fable 5.2 may use paid credits;
-  - when the private records are deleted after the human audit.
+- **R-3 amendment 1:** the human audit's design (A1-O3), deferred by the owner. A1-O6 is
+  resolved, and Plan B's implementation plan is approved (2026-12-26). Building Plan B still needs the owner's
+  authorisation.
+- **For the EF-2c.2 v1 sets (2026-12-25):** when the private records are deleted after the human audit.
+  The effort setting is ruled, and whether Fable 5.2 may use paid credits no longer applies (owner,
+  2026-12-26; clause 2).
 - **What counts as agreement for verify-claims:** unresolved (Q-2).
 - **Ruled elsewhere or still open:**
   - R-4 (Hindi and Hinglish rows), R-5 to R-7;

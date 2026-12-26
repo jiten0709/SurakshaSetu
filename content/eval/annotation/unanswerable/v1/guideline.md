@@ -170,7 +170,8 @@ until step X is approved for implementation and built.
 **Step X's minimal scope, approved in principle** [Approved: owner, 2026-12-15]:
 - a held-out schema with `snapshot_ids` and `label`;
 - a blind copy showing only each item's language and question;
-- a relabel that accepts exactly the two labels;
+- a relabel that accepts exactly the two labels, or a label left out with a recorded inability (S8)
+  [Ruled: A1-O6, owner, 2026-12-26];
 - exact-label agreement over every item;
 - the registry's snapshot check for this set.
 
@@ -191,7 +192,8 @@ or validates this set's file. Plan B adds:
   change.
 - **The blind copy:** each item's `language` and `question` under a blind id, with `label: null`,
   and the file's `snapshot_ids` mapping in the header as provenance.
-- **The relabel and agreement:** exactly `unanswerable` or `answerable` for every item; exact-label
+- **The relabel and agreement:** exactly `unanswerable` or `answerable` for every item, or a label left
+  out with a recorded inability (S8) [Ruled: A1-O6, owner, 2026-12-26]; exact-label
   agreement over every item, with the Q-2 pass rule.
 
 ## 3. Roles [Ruled: R-3 A1; D-6] [Amended: R-3 A1, 2026-12-23]
@@ -512,7 +514,8 @@ owner's separate authorisation, in the order A, C, B. None of them is needed bef
 only, and each implementation plan needs the owner's separate review and authorisation. Annotation
 doesn't start until this amended guideline and the tooling this set needs are approved and committed.
 **Status corrected** [owner, 2026-12-23]: Plans C and D are built, for the retrieval sets they apply to. This
-set needs neither. Plan B is approved in principle, and its implementation is outstanding.
+set needs neither. Plan B's implementation plan is approved, but building its tooling isn't authorised. The build
+must be completed before S4 [owner, 2026-12-26].
 - **Plan A** (the cross-set gate and its record): before this set's S5 (RP10). Built and committed
   (`c4fa67f`).
 - **Plan D** (the evidence checks: quotes, documents decided, final labels against rulings): **doesn't apply
@@ -632,15 +635,17 @@ below are the approved ones. The commands that would carry them out don't suppor
   - The O-5 old-to-new links stay in the coordinator's working notes, never in a tracked file before S8.
 - **S8, the blind relabel (pass B)** [Ruled: R-3 A1; D-7. Baseline: plan S8] [Amended: R-3 A1,
   2026-12-23]:
-  - **Every** item gets exactly one of `unanswerable` or `answerable`.
-  - Under Plan B (§2), the tool accepts only the exact strings `unanswerable` and `answerable`, for
-    every item, and refuses any other value, an empty one included: O-4's `[]` applies to retrieval
-    relabels only.
-  - Pass B records its evidence as pass A did (§6).
-  - **An item pass B can't label** is never guessed. It counts as a disagreement and goes to
-    adjudication (S10); if it stays unresolved, it is excluded within the limit of 4. How it is
-    recorded, without a third label or a null, and how it enters adjudication are deferred to Plan B's
-    implementation plan, and must be resolved before Plan B is implemented (README, A1-O6).
+  - **Every** item gets exactly one of `unanswerable` or `answerable`, unless pass B can't label it. Pass B
+    never guesses. There is no third label and no null [Ruled: A1-O6, owner, 2026-12-26].
+  - **An item pass B can't label** [Ruled: A1-O6, owner, 2026-12-26]: pass B leaves the `label` field out,
+    and records the inability and its reason in `evidence-b.yaml`. A missing label without that record is
+    invalid. The item counts as a disagreement and stays in S9's denominator. If S9 passes and the omission
+    check is complete, the item proceeds to S10 adjudication.
+  - Under Plan B (§2), the tool accepts only the exact strings `unanswerable` and `answerable`, or a label
+    left out with that record. It refuses any other value, an empty one or a null included: O-4's `[]`
+    applies to retrieval relabels only.
+  - Pass B records its evidence as pass A did (§6). At least one supporting document makes an item
+    `answerable`, even when another document is undecided (D-7).
   - **After S8 and before S9,** the owner commits the mapping, the relabel, `evidence-b.yaml` and the run
     record with pass B's entry added.
 - **S9, agreement (the coordinator; arithmetic only)** [Ruled: D-7; Q-2; R-3 cl.1]:
@@ -658,20 +663,28 @@ below are the approved ones. The commands that would carry them out don't suppor
 - **The omission check (an isolated session, after S9 passes)** [Ruled: R-3 A1 cl.5] [Amended: R-3 A1,
   2026-12-23]:
   - It examines, for every item both passes labelled `unanswerable`, every in-scope chunk; for the rest,
-    every chunk neither pass quoted.
+    every chunk neither pass selected.
   - Any chunk it finds supportive goes to adjudication. It doesn't change the S9 result.
 - **S10, adjudication (two isolated sessions)** [Ruled: R-3 A1 cl.6 to 9; O-7; D-6] [Amended: R-3 A1,
   2026-12-23]:
   - It needs the relabel, the agreement and the omission check to be complete.
-  - Each adjudicator rules on every disagreement and omission finding, from this guideline and the source
-    text. Neither sees the other's rulings, nor which pass proposed what. A ruling cites the rule and a
-    verbatim quote, or states why there is no support.
-  - **Unresolved:** if the two rulings differ, or either adjudicator can't decide, the item is excluded
-    from v1 and listed with its reason. Only the owner's explicit exception admits it. An item left with
-    no reliable label is excluded too.
-  - The coordinator copies the first-labelled file to `first-labels.yaml`, applies the agreed rulings to
-    the set file, and records every ruling in `adjudication.yaml` and, only now, in
-    `reports/label-disputes.md`, in a new section for this set.
+  - Each adjudicator independently rules `answerable`, `unanswerable` or `undecided` on the whole question of
+    every item it receives, from this guideline and the source text. Neither sees the other's rulings, nor
+    which pass proposed what [Ruled: A1-O6, owner, 2026-12-26].
+  - Each records a decision for every in-scope document: `supports` with the chunk, the rule and a verbatim
+    quote; `no_support` with the reason; or `undecided` with the passage and what can't be settled. At least
+    one supporting document makes the ruling `answerable`, even when another is undecided. `unanswerable`
+    needs `no_support` for every document. Otherwise the ruling is `undecided` [Ruled: owner, 2026-12-26].
+  - Two matching decisive rulings set the label. **Unresolved:** if the rulings differ, or either is
+    `undecided`, the item is excluded from v1 and listed with its reason [Ruled: A1-O6, owner, 2026-12-26].
+    Only the owner's explicit exception admits it. An item left with no reliable label is excluded too.
+  - **The coordinator's order** [Ruled: owner, 2026-12-26; Plan B's implementation plan, §8.6]:
+    1. It copies both adjudicators' frozen rulings, unchanged, into `adjudication.yaml` with each outcome.
+       That record must pass its check completely before the set file changes.
+    2. It copies the first-labelled file to `first-labels.yaml`, applies exactly the derived labels and
+       exclusions to the set file, and only now records every ruling in `reports/label-disputes.md`, in a new
+       section for this set. These derived changes don't void the blind copy (S7).
+    3. The final check must then pass completely. If it doesn't, the work stops for the owner.
   - It then re-runs S5's checks with the cross-set gate at its S10 stage:
     `make eval-sets-check ARGS="--at-s10 unanswerable"` [Plan accepted: owner, 2026-12-15; Plan A]. The
     gate passes and fails as the S5 gate does, and a passing run appends a block with the stage `S10`. It
@@ -802,13 +815,22 @@ Status on 2026-12-16, updated on 2026-12-23. Every point keeps its id.
 **Outstanding under R-3 A1** [owner, 2026-12-23]
 - **The sessions' models** are ruled (README, R-3 A1 cl.2). That each one can be run, and its exact
   identifier, must be verified before S4.
-- **A1-O6,** deferred to Plan B's implementation plan: how pass B records an item it can't label.
+- **A1-O6, an item pass B can't label: resolved** [Ruled: owner, 2026-12-26]. The label is left out, and
+  `evidence-b.yaml` records the inability and its reason (S8). There is no third label and no null, and a
+  missing label without that record is invalid. The item counts as a disagreement and stays in the
+  agreement denominator.
+- **How adjudicated items are decided: resolved** [Ruled: owner, 2026-12-26]. Each adjudicator independently
+  rules `answerable`, `unanswerable` or `undecided` on the whole question. Two matching decisive rulings set
+  the label. If the rulings differ, or either is `undecided`, the item is excluded within the limit of 4
+  (S10).
 - **The human audit's design** is deferred by the owner (A1-O3). It doesn't block annotation; it limits
   use (S12).
-- **Plan B** needs a reviewed implementation plan and the owner's authorisation before anything is built,
-  and it must be built before S4 (RP1). Plan D doesn't apply to this set [Corrected: owner, 2026-12-23].
-- **How this set's recorded evidence is checked:** open. S11's pack and the consolidated report name
-  "evidence checks", and Plan D, which provides them for the retrieval sets, doesn't cover this one.
+- **Plan B:** its implementation plan is approved [owner, 2026-12-26]. Building its tooling isn't authorised.
+  It needs the owner's separate authorisation, and must be built before S4 (RP1). Plan D doesn't apply
+  to this set [Corrected: owner, 2026-12-23].
+- **How this set's recorded evidence is checked:** by Plan B's own checks, not yet built. They establish
+  structure, traceability and recorded consistency, never that a label is correct. Plan D doesn't cover this
+  set. Until Plan B is built, no tool checks this set's evidence.
 
 **Resolved (design); implementation outstanding** [owner, 2026-12-16]
 - **RP1, step X (before S4).** Resolved as a design on 2026-12-15: Plan B [Plan accepted] (§2, §4
@@ -869,3 +891,55 @@ and reason (§1).
     and committed it (`7f3c722`).
   - **Changed:** the header, the snapshots in §1, S1 in §8, and RP9 in §10.
   - **Not changed:** every other rule and requirement, Plan B's included. No question was edited.
+- **2026-12-26, what the evidence pack's §11 must disclose (before S4).**
+  - **Reason:** the owner had this guideline brought into line with the README (R-3 A1 clause 11 and "Evidence
+    checks") and TEMPLATE §11, which now require two disclosures in the pack.
+  - **Added:** S11 already has pack §11 state the limitations that R-3 A1 requires. For this set, it states:
+    - **The correlated-error limitation, required in all four EF-2c.2 v1 packs, this set's included.** The
+      pack states all of this, with the models and dates as TEMPLATE §11 gives them:
+      - the models of pass A and pass B share a release date and a knowledge cutoff. They may therefore make
+        the same mistakes, and agreement between them would not reveal those shared errors;
+      - this is a plausible risk, not a measured finding;
+      - the passes ran in isolated sessions, but using two model families does not make them fully
+        independent;
+      - the existing isolation and blinding requirements are unchanged by this limitation.
+    - **The adjudicator-inference limitation, where the owner's decision 5 (2026-12-25) applies.** The pack
+      states it as TEMPLATE §11 words it. Its content is given in the pack only, never in the adjudicators'
+      instructions or format, this guideline included. This entry doesn't settle whether decision 5 applies
+      to this set.
+  - **Not changed:** the annotation rules, what each session records as evidence, session isolation, blinding,
+    the label, the scope, the target, the floor, the agreement rule and its 95% threshold. No question was
+    edited.
+- **2026-12-26, the second disclosure applies to this set (before S4).**
+  - **Reason:** the owner ruled on A1-O6 (decision log §2, "A1-O6 resolved"), which the entry above had left
+    unsettled for this set.
+  - **Changed:** pack §11 must state the adjudicator-inference limitation for this set, in TEMPLATE §11's
+    wording for unanswerable. That wording belongs in the evidence pack only, never in the adjudicators'
+    instructions or format files, so this guideline doesn't repeat it.
+  - **Superseded:** the statements in §8 (S8) and §10 that A1-O6 is deferred. Their text, and S8's rule that every
+    item gets a label, still need their own approved change before S4.
+  - **Not changed:** every other rule and requirement. No question was edited. Plan B still needs an approved
+    implementation plan and the owner's authorisation to build.
+- **2026-12-26, missing labels, whole-question rulings and the S10 order (before S4).**
+  - **Reason:** the owner approved this set's evidence formats, whole-question rule and own workflow, and these
+    wording changes (decision log §2, "Plan B's six decisions").
+  - **Changed:**
+    - §2 and S8: a label may be left out only with a recorded inability;
+    - S8: when such an item proceeds to S10;
+    - S10: three rulings on the whole question, what each records, how two rulings set the label or exclude the
+      item, and the coordinator's order;
+    - §10: A1-O6 and how adjudicated items are decided are resolved, and how the evidence is checked is stated.
+  - **Replaces** the "Superseded" line of the entry above: S8 and §10 are now changed.
+  - **Not changed:** what supports a question, the scope, the target, the floor, the 95% threshold, the omission
+    check and the limit of 4. No question was edited. Building Plan B still needs the owner's authorisation.
+- **2026-12-26, two consistency fixes (before S4)** [owner; decision log §2, "Plan B's six decisions"].
+  - **Reason:** two lines didn't match R-3 A1 or Plan B's approved status.
+  - **The omission check (§8):** "every chunk neither pass quoted" is now "every chunk neither pass selected", as
+    in R-3 A1 clause 5.
+  - **§10:** Plan B's implementation plan is approved, and building its tooling isn't authorised.
+  - **Not changed:** every other rule and requirement. No question was edited.
+- **2026-12-26, Plan B's status in §8 (before S4)** [owner; decision log §2, "Plan B's six decisions"].
+  - **Reason:** §8's tooling prerequisites still called Plan B approved in principle only.
+  - **Changed:** they now say that its implementation plan is approved, that building its tooling isn't authorised,
+    and that the build must be completed before S4.
+  - **Not changed:** every other rule and requirement. No question was edited.

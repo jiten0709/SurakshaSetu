@@ -138,6 +138,24 @@ A set counts toward a gate only from the approval above.
   Correlated errors between the passes can't be excluded. No human error rate is known. Agreement and
   adjudication aren't independent proof of correctness. Exclusions may make the set easier than the
   questions it was drawn from.
+- **Correlated-error limitation, required in all four EF-2c.2 v1 packs (README, R-3 A1 clause 11).** State
+  all of this:
+  - Pass A (Opus 5.6) and pass B (Sonnet 5.6) share a release date (2026-12-21) and a knowledge cutoff
+    (October 2026). They may therefore make the same mistakes, and agreement between them would not reveal
+    those shared errors.
+  - This is a plausible risk, not a measured finding.
+  - The passes ran in isolated sessions, but using two model families does not make them fully independent.
+  - The existing isolation and blinding requirements are unchanged by this limitation.
+- **Adjudicator inference limitation, required in all four EF-2c.2 v1 packs (README, R-3 A1 clause 11).** State
+  that adjudication was not fully blind, and why, in the wording for the set:
+  - **The three retrieval sets:** adjudicators weren't told which items pass B had marked as having an
+    unsupported part (`unsupported_part: true`), but may have inferred that mark from the agreed and disputed
+    chunk information.
+  - **Unanswerable:** adjudicators weren't told that pass B could not label an item. Where an item's agreed and
+    disputed chunk lists were both empty, they may have inferred that, and also that pass A had labelled the
+    item `unanswerable`.
+  - Disclose this in the pack only. The adjudicators' instructions and format files never mention it, and never
+    identify pass B's mark, pass B's inability to label or pass A's label.
 - The model-generated items and labels, and the items Claude drafted.
 - Unknown authorship, where it applies.
 - Exposure, where it applies.
