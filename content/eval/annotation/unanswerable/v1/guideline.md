@@ -541,6 +541,25 @@ commands for them are built (§2). The other prerequisites in §10 are still out
     - Each rewrite uses a fresh isolated session. It may receive this guideline, the question being
       reviewed and the permitted source evidence. It never receives drafting transcripts, calibration
       labels, pass A's labels or reasoning, pass B material, or evaluation outputs.
+    - **The rewriter's brief** [Ruled: owner, 2026-12-28]: once the owner has authorised a rewrite, its
+      session may also receive its own brief: the original question's id, one neutral avoidance instruction
+      for that question, and the broad subject area to keep.
+      - **The instruction** names only what the new question must not ask about. It doesn't say why, and it
+        never steers the rewriter towards either label.
+      - **Nothing else is added.** The session receives only its own brief and the inputs listed above. It
+        never receives another question's brief, any other draft question, a calibration question, its wording
+        or its id, or the U13 report (the private record of the U13 review).
+      - **The subject area** is given in words, for that session only. It is the one exception to §7.2's rule
+        that no item is mapped to an area, and it isn't a coverage record.
+    - **Before a completed rewrite is accepted** [Ruled: owner, 2026-12-28], it needs a fresh U13 review and a
+      duplicate check, both by the coordinator:
+      - the U13 review compares it by meaning with every row of the calibration file,
+        `content/golden/unanswerable.yaml` (§7.1);
+      - the duplicate check compares it with this set's other questions and the calibration file, and looks for
+        exact duplicates in the other three v1 sets (§7.1). S5's mechanical checks still run later.
+
+      A rewrite that fails either one isn't accepted. Whether its question may then get a different instruction
+      is for the owner to rule.
     - Pass A's inability to label may trigger a rewrite. Pass A's reasoning isn't disclosed to Opus 5.5.
     - A material rewrite gets a new id and provenance, with the exact model identifier and session
       recorded. A meaning-neutral correction keeps its id (O-5).
@@ -944,3 +963,11 @@ and reason (§1).
   - **Not changed:** every rule and requirement. S4 is still on hold and hasn't been authorised to start. The
     earlier entries here are kept as written, so what they say about Plan B was true on their dates. No question
     was edited.
+- **2026-12-28, the rewriter's brief, and the checks before a rewrite is accepted (before S4)** [owner].
+  - **Reason:** the owner allowed a rewriter one more input, which S4's list of inputs didn't include.
+  - **Changed:** §8, S4, "Material rewrites": what a brief holds, what a rewriter never receives, the one
+    exception to §7.2's mapping rule, and the fresh U13 review and duplicate check every completed rewrite needs.
+    The README's R-3 A1 clause 8 has the same rule.
+  - **Not changed:** who may rewrite and until when, the new id and provenance, the fresh pass A label, the ban on
+    automatic new questions, the target, the floor and the limit of 4. S4 is still on hold, and no rewrite is
+    authorised by this entry. No question was edited.

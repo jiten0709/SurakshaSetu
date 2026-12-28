@@ -9,7 +9,8 @@ owner's Plan D rulings PD-1 to PD-7 and the follow-up rulings of the same day (2
 owner's rulings of 2026-12-25 on sessions, corrections and records, under "Isolation", "Files and commits"
 and "Evidence checks", and of 2026-12-26 on the sessions' models and effort (R-3 A1, clause 2) and on a
 limitation every pack discloses (clause 11), and from the owner's Plan B decisions of the same day, under
-"Evidence formats and workflow for the unanswerable set". This file restates those rulings for each set. It changes none
+"Evidence formats and workflow for the unanswerable set", and of 2026-12-28 on the unanswerable
+rewriter's brief (R-3 A1, clause 8). This file restates those rulings for each set. It changes none
 of them, and it settles none of the points listed as open below.
 
 **No set here counts toward a gate yet.** A set counts only from the owner's approval of its evidence
@@ -227,6 +228,19 @@ guidelines, name the chunks labelled as supporting. They claim no human verifica
      new id and provenance (O-5). One item that needs rewriting, dropping or excluding doesn't stop the
      set. An item pass B can't label goes through disagreement and adjudication, and is excluded within
      clause 9's limit if it stays unresolved.
+     - **The rewriter's brief** (owner, 2026-12-28; this set only). Once the owner has authorised a rewrite,
+       its session may also receive its own brief: the original question's id, one neutral avoidance
+       instruction for that question, and the broad subject area to keep.
+       - **The instruction** names only what the new question must not ask about. It doesn't say why, and it
+         never steers the rewriter towards either label.
+       - **Nothing else is added.** The session receives only its own brief and the inputs listed above under
+         "Material rewrites". It never receives another question's brief, any other draft question, a
+         calibration question, its wording or its id, or the U13 report (the private record of the U13
+         review).
+     - **Before a completed rewrite is accepted** (owner, 2026-12-28; this set only), it needs a fresh U13
+       review and a duplicate check, both by the coordinator. The U13 review compares it by meaning with every
+       row of `content/golden/unanswerable.yaml`. A rewrite that fails either one isn't accepted. Whether its
+       question may then get a different instruction is for the owner to rule.
    - **No replacement or additional unanswerable question is drafted or inserted automatically.** If one
      is needed, the work stops and reports: a separately approved drafting procedure is required. The
      set also stops if it can't meet its floor or goes over the exclusion limit.
