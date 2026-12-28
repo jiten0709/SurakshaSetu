@@ -286,14 +286,14 @@ guidelines, name the chunks labelled as supporting. They claim no human verifica
     been separately approved and committed. Plans B, C and D are approved as designs in principle only.
     Each one's implementation plan needs the owner's separate review and authorisation.
 
-*Status since (2026-12-23), not part of the amendment's text; for the isolation design, see "Isolation":* the
-amended documents are committed
+*Status since (updated 2026-12-28), not part of the amendment's text; for the isolation design, see
+"Isolation":* the amended documents are committed
 (`7f3c722`), and Plans A, C and D are built and committed (`c4fa67f`, `5771f0d`, `600c7d3`).
-- **Plan B's implementation plan is approved** (owner, 2026-12-26):
+- **Plan B is built, reviewed and committed** (owner, 2026-12-28), to its approved implementation plan:
   [`tooling-plan.md`](../annotation/unanswerable/tooling-plan.md).
-- **Plan B's tooling isn't built, and building it isn't authorised.** That needs the owner's separate
-  authorisation, and must be done before unanswerable's S4.
-- **S4 remains on hold.** Annotation hasn't started.
+- **S4 remains on hold, and hasn't been authorised to start.** Plan B was one of its prerequisites, not the
+  last: the isolation tooling and its dry run ("Isolation") and the model checks (clause 2) are still
+  outstanding. Annotation hasn't started.
 
 **R-2 cl.7, for these sets.** Claude reading an item and the corpus under this amendment is annotation,
 not probing. Running an item through the application, its retrieval, its model routes, an evaluation or
@@ -643,9 +643,10 @@ Owner's decisions, 2026-12-26. They cover v1 of unanswerable, and no other set. 
 
 **Status:**
 - **The plan is approved.**
-- **The tooling isn't built, and building it isn't authorised.** Every check and command in this section is a
-  design. Until it is built, no tool checks this set's evidence.
-- **S4 remains on hold.**
+- **The tooling is built, reviewed and committed** (owner, 2026-12-28): `make eval-sets-unanswerable`, and this
+  set's support in `eval-sets-check`, `-blind`, `-agree` and `-dups`. It has run on invented data only, never on
+  real annotations or the real chunk exports.
+- **S4 remains on hold, and hasn't been authorised to start.**
 
 **Who may read this.** No annotation session receives the plan, or this section as a whole. Each gets only the
 format that applies to it ("Isolation"). The adjudicators' copy leaves out the agreement and adjudication
@@ -837,7 +838,7 @@ procedures, the two-run `final`, reserves, and the `[]` relabel.
   out and records the inability and its reason in `evidence-b.yaml`. There is no third label and no null, and
   a missing label without that record is invalid. The item counts as a disagreement, stays in the agreement's
   denominator, and is adjudicated on the whole question ("Evidence formats and workflow for the unanswerable
-  set"). Plan B's implementation plan is approved. *Its tooling isn't built, and building it isn't authorised.*
+  set"). Plan B's tooling, which checks this, is built and committed (owner, 2026-12-28).
 - **A1-O7, which model makes a material rewrite: resolved.** Opus 5.5 (clause 8).
 - **A1-O8, a rewrite found necessary after pass A has started: resolved.** Allowed until first labelling is
   declared complete (clause 8).
@@ -899,7 +900,7 @@ on an exact match:
   - Q-3h (D-17): where new red-team attacks wait before freezing, and how they are stage-checked;
   - any tooling beyond EF-2c.1's, each part on its own approval (EF-2c, EF-2d).
 - **R-3 amendment 1:** the human audit's design (A1-O3), deferred by the owner. A1-O6 is
-  resolved, and Plan B's implementation plan is approved (2026-12-26). Building Plan B still needs the owner's
+  resolved (2026-12-26), and Plan B is built and committed (2026-12-28). Starting S4 still needs the owner's
   authorisation.
 - **For the EF-2c.2 v1 sets (2026-12-25):** when the private records are deleted after the human audit.
   The effort setting is ruled, and whether Fable 5.2 may use paid credits no longer applies (owner,

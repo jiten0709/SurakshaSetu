@@ -16,23 +16,22 @@
 > human-verified gold standard, for engineering evaluation only until a human audit has been completed.
 > The full rule is in `content/eval/evidence-packs/README.md`. What supports a question, the scope, the
 > target, the floor and the coverage plan are unchanged.
-> **Annotation hasn't started.** The owner approved this amended text and committed it (`7f3c722`). S4 still
-> waits for Plan B to be approved, built and committed, the outstanding points in §10 and the owner's go-ahead.
+> **Annotation hasn't started.** The owner approved this amended text and committed it (`7f3c722`). Plan B is
+> built and committed (owner, 2026-12-28). S4 is still on hold and hasn't been authorised to start: it waits for
+> the outstanding points in §10 and the owner's go-ahead.
 
-> **Gated by step X.** For this set, only S1 to S3 (preparation) are in the accepted scope. First
-> labelling (S4) and everything after it wait until step X, the held-out unanswerable schema and
-> tooling extension, is **approved for implementation and built** [Ruled: D-7. Baseline: the plan
-> acceptance]. Its minimal scope was approved in principle on 2026-12-15, and its design, Plan B,
-> was accepted later that day (§2) [Plan accepted]. Building it is not authorised, and approving
-> this guideline doesn't authorise it; Plan B must be built before S4 creates or validates this
-> set's file. The tooling as built (`960ede2`) **does not support** a held-out unanswerable first
-> labelling, blind copy, relabel or agreement (§2).
+> **Step X is built; S4 is still gated.** For this set, only S1 to S3 (preparation) are in the accepted
+> scope. First labelling (S4) and everything after it had to wait until step X, the held-out unanswerable
+> schema and tooling extension, was approved for implementation and built [Ruled: D-7. Baseline: the plan
+> acceptance]. Its design, Plan B, was accepted on 2026-12-15 (§2) [Plan accepted], and it is now **built,
+> reviewed and committed** (owner, 2026-12-28). **That doesn't authorise S4,** which still needs its other
+> prerequisites (§10) and the owner's separate go-ahead.
 
 | Field | Value |
 |---|---|
 | Set | unanswerable |
 | Version | v1 |
-| Guideline status | APPROVED by the owner on 2026-12-16. Incorporates the owner's decisions of 2026-12-15 and 2026-12-16. Amended on 2026-12-23 by R-3 A1; the owner approved the amended text and committed it (`7f3c722`). Updated on 2026-12-23 for the plans' status and RP9 (§11) |
+| Guideline status | APPROVED by the owner on 2026-12-16. Incorporates the owner's decisions of 2026-12-15 and 2026-12-16. Amended on 2026-12-23 by R-3 A1; the owner approved the amended text and committed it (`7f3c722`). Updated since, up to 2026-12-28; each change is in §11 |
 | Approved by the owner on | 2026-12-16 |
 | Target size (total items, both labels) | **40** [Approved: owner, 2026-12-15]: the intended total number of items in the first-labelled set, whichever their label. Never lowered. Separate floor: at least 10 items labelled `unanswerable` (R-2, D-7); see §1 |
 | Drafted by | Claude, 2026-12-14 (R-3 cl.2) |
@@ -59,7 +58,8 @@
   recorded in the decision log ("EF-2c.2 tooling plans A, B and C"). Accepting a design doesn't
   build it. Each plan is built only with the owner's separate authorisation, in the order A, C, B,
   and a command named under this marking doesn't exist until its plan is built. Plan A is built and
-  committed (`c4fa67f`), and so is Plan C (`5771f0d`), for the retrieval sets. Plan B is still to be built.
+  committed (`c4fa67f`), and so is Plan C (`5771f0d`), for the retrieval sets. Plan B is built and
+  committed too (owner, 2026-12-28).
 - **[Amended: R-3 A1, 2026-12-23]** marks text changed to apply R-3 amendment 1, which the owner decided
   on 2026-12-23. An older source tag beside it shows where the rule came from before the amendment.
 - **[Repository: source]** states a fact about the repository as built (code, schema, data, manifest
@@ -74,7 +74,7 @@
   2026-12-14);
 - `content/eval/evidence-packs/README.md` and `TEMPLATE.md` (owner-approved, `e2c622d`);
 - EF TDD §2.4 and §5.2.1;
-- `orchestrator/src/surakshasetu/eval/sets.py` and `kb/golden.py` as built (`960ede2`);
+- `orchestrator/src/surakshasetu/eval/sets.py` and `kb/golden.py` as built at `960ede2`, before Plan B;
 - `content/seed/kb/review-manifest.yaml`;
 - the owner's directions of 2026-12-14, marked [Directed], and the owner's decisions of 2026-12-15,
   marked [Approved]: decision log §2, "EF-2c.2 guideline decisions".
@@ -130,15 +130,13 @@
   - They were **not** checked against the live `catalog.corpus_snapshot` then [Repository: D-7's decision-log
     entry]. S1 checked them live on 2026-12-20: PASS (RP9).
 - **Set file:** `content/eval/sets/unanswerable/v1/questions.yaml`, **only after step X** [Baseline:
-  plan §2].
+  plan §2]. Step X is built (2026-12-28), but the file is created only at S4.
   - Nothing may be saved there before then. Every file in `content/eval/sets/` must be labelled and
-    schema-valid [Ruled: D-4, as corrected in EF-2c.1], and today's unanswerable schema has no `label`
-    field.
+    schema-valid [Ruled: D-4, as corrected in EF-2c.1].
 - **Annotation files,** in `content/eval/annotation/unanswerable/v1/` [Ruled: D-6, O-6a]:
   - `guideline.md`;
   - `drafts.yaml` (more drafts in `drafts-2.yaml`, `drafts-3.yaml`, …);
-  - `blind-copy.yaml`, `mapping.yaml`, `relabel.yaml` and `agreement.txt`. Today's tooling can't
-    produce the last four for this set (§2).
+  - `blind-copy.yaml`, `mapping.yaml`, `relabel.yaml` and `agreement.txt`, from S6 on.
 - **Annotation record files** [Amended: R-3 A1, 2026-12-23]: `run-record.yaml`, `evidence-a.yaml`,
   `evidence-b.yaml`, `omission-check.yaml`, `adjudication.yaml` and `first-labels.yaml`, in the same
   folder (README, R-3 amendment 1).
@@ -154,18 +152,14 @@
   deferred to EF-2d (RP2).
 
 ## 2. What step X gates [Ruled: D-7. Baseline: plan §1 and step X; the plan acceptance]
-As built (`960ede2`), the tooling:
-- loads an unanswerable file only through the calibration schema (`UnanswerableSet`,
-  `extra="forbid"`, no `label`). A labelled held-out file therefore fails `make eval-sets-check` and
-  `check-py`'s check of the working tree;
-- makes `make eval-sets-dups` load through the same schema, so it can't read a labelled file either;
-- has `make eval-sets-blind` refuse unanswerable ("waits on D-7");
-- has `make eval-sets-agree` refuse unanswerable;
-- checks registry snapshots for retrieval sets only;
-- has `make kb-verify-held-out` check retrieval files only.
+**Status: built, reviewed and committed** (owner, 2026-12-28). Before step X (`960ede2`), no tool could load,
+copy, compare or check a labelled held-out file for this set. Now:
+- `make eval-sets-check` and `make eval-sets-dups` read this set's file under its held-out schema;
+- `make eval-sets-blind` and `make eval-sets-agree` accept this set;
+- `make eval-sets-unanswerable` checks its recorded evidence and adjudication, stage by stage (§10);
+- `make kb-verify-held-out` still checks retrieval files only.
 
-So S4 to S12 below set out the **approved rules only**. None of them can be carried out for this set
-until step X is approved for implementation and built.
+**S4 to S12 still can't start.** The tools exist, but S4 is on hold and hasn't been authorised (§8, §10).
 
 **Step X's minimal scope, approved in principle** [Approved: owner, 2026-12-15]:
 - a held-out schema with `snapshot_ids` and `label`;
@@ -175,9 +169,8 @@ until step X is approved for implementation and built.
 - exact-label agreement over every item;
 - the registry's snapshot check for this set.
 
-**Plan B, step X's design** [Plan accepted: owner, 2026-12-15]. Building it is not authorised: it is
-built only with the owner's separate authorisation, after Plans A and C, and **before S4** creates
-or validates this set's file. Plan B adds:
+**Plan B, step X's design** [Plan accepted: owner, 2026-12-15]. It had to be built after Plans A and C, and
+**before S4** creates or validates this set's file. It is built and committed (owner, 2026-12-28). Plan B adds:
 - **The held-out schema**, chosen by the file's location. A file in
   `content/eval/sets/unanswerable/v<N>/` is read as held-out (§5.2). Every other path, the
   calibration file `content/golden/unanswerable.yaml` included, keeps the calibration schema, which
@@ -249,7 +242,7 @@ All documents the review manifest lists as `approved`, across the three snapshot
   substituted without a separate owner ruling.
 - **The record:** `content/eval/snapshot-approvals.yaml`, a tracked, machine-readable copy of that
   ruling: set `unanswerable`, version `v1`, the three collection-to-id pairs, decision `D-7`,
-  approved on 2026-12-13. Plan B creates it; it doesn't exist yet.
+  approved on 2026-12-13. Plan B created it.
 - **What it protects:** `make eval-sets-check` refuses this set's file or registry entry whose
   `snapshot_ids` differ from the record, so changing the file and the registry together can't
   substitute a snapshot. A change to the record itself needs a new owner ruling, and shows in its
@@ -300,7 +293,7 @@ All documents the review manifest lists as `approved`, across the three snapshot
 ### 5.2 The file format [Plan accepted: owner, 2026-12-15; Plan B]
 - D-7 rules the field name and its two values [Ruled: D-7]. The README requires each held-out file
   to name its corpus snapshots [Ruled: README. Baseline: plan §2].
-- The set file, `content/eval/sets/unanswerable/v1/questions.yaml`, has (Plan B; not built yet):
+- The set file, `content/eval/sets/unanswerable/v1/questions.yaml`, has (Plan B):
   - `snapshot_ids`: a mapping with exactly the keys `regulatory`, `product` and `tax`, each mapped
     to one snapshot id. Each id must start with its own collection's name and a hyphen, the rule the
     review manifest already uses. The mapping must equal the approval record's entry for
@@ -514,15 +507,15 @@ owner's separate authorisation, in the order A, C, B. None of them is needed bef
 only, and each implementation plan needs the owner's separate review and authorisation. Annotation
 doesn't start until this amended guideline and the tooling this set needs are approved and committed.
 **Status corrected** [owner, 2026-12-23]: Plans C and D are built, for the retrieval sets they apply to. This
-set needs neither. Plan B's implementation plan is approved, but building its tooling isn't authorised. The build
-must be completed before S4 [owner, 2026-12-26].
+set needs neither. Plan B, which this set does need, is built, reviewed and committed [owner, 2026-12-28].
+**S4 is still on hold and hasn't been authorised to start.**
 - **Plan A** (the cross-set gate and its record): before this set's S5 (RP10). Built and committed
   (`c4fa67f`).
 - **Plan D** (the evidence checks: quotes, documents decided, final labels against rulings): **doesn't apply
   to this set, and isn't a prerequisite for its S4** [Corrected: owner, 2026-12-23]. It covers only
   retrieval-regulatory, retrieval-product and retrieval-tax, and is built and committed (`600c7d3`). This
   set's workflow must not run `make eval-sets-evidence`. What each session records as evidence is unchanged.
-- **Plan B** (step X): its implementation must be approved and built before S4 (RP1). Outstanding.
+- **Plan B** (step X): before S4 (RP1). Built and committed (owner, 2026-12-28).
 - **Plan C** (O-4's empty relabel): not used by this set, whose relabel has no `[]`. Built and committed for
   the retrieval sets (`5771f0d`).
 - **S1**, with the owner's separate Docker approval: before S4 (RP9). Done: PASS on 2026-12-20.
@@ -531,8 +524,8 @@ must be completed before S4 [owner, 2026-12-26].
   - Claude writes `drafts.yaml` from this guideline (§7).
   - Its SHA-256 is recorded later, in pack §6 [Baseline: plan S3].
 
-**S4 to S12: blocked until step X, Plan B, is separately authorised and built (§2).** The rules
-below are the approved ones. The commands that would carry them out don't support this set today.
+**S4 to S12: on hold. S4 hasn't been authorised to start.** The rules below are the approved ones, and Plan B's
+commands for them are built (§2). The other prerequisites in §10 are still outstanding.
 
 - **S4, first labelling (pass A)** [Ruled: R-3 A1; O-6b; D-6; D-7] [Amended: R-3 A1, 2026-12-23]:
   - **Before it starts:** that both approved models can be run is verified, and their exact identifiers
@@ -566,7 +559,7 @@ below are the approved ones. The commands that would carry them out don't suppor
     items are excluded, drops included (S10).
   - When the set is complete, the coordinator saves it as
     `content/eval/sets/unanswerable/v1/questions.yaml`.
-  - The set file goes under `content/eval/sets/unanswerable/v1/` only once Plan B (step X) is built (§2).
+  - The set file goes under `content/eval/sets/unanswerable/v1/` only at S4, once the owner has authorised it (§2).
 - **S5, mechanical checks before the blind copy** [Ruled: R-2 cl.5; README. Baseline: plan S5]:
   - Two kinds of pair are listed for the coordinator's disposition [Amended: R-3 A1, 2026-12-23]:
     - exact duplicates **within this held-out set**: two items of this set whose texts are equal
@@ -596,7 +589,7 @@ below are the approved ones. The commands that would carry them out don't suppor
     handled as at S4 [Amended: R-3 A1, 2026-12-23].
   - **An exact duplicate of a calibration question is a different case.** It is not listed for a
     disposition and is never kept: it must be reworded or dropped (§7.1) [Ruled: R-2 cl.5].
-  - The tooling for these checks on a labelled file is step X's.
+  - The tooling for these checks on a labelled file is step X's, now built.
   - Each change is re-checked, and the last change is the set's **last first label**.
   - **Where dispositions are kept before the pack exists** [Approved: owner, 2026-12-15]:
     - S5 dispositions go in the coordinator's working notes outside the repository, beside the O-5
@@ -618,9 +611,8 @@ below are the approved ones. The commands that would carry them out don't suppor
   plan S6]:
   - The copy has the labels removed and the order shuffled, with a separate mapping.
   - Only the coordinator sees the mapping.
-  - Today `make eval-sets-blind` refuses this set. Under Plan B (§2) the copy shows each item's
-    `language` and `question` under a blind id, with `label: null`, and carries the file's
-    `snapshot_ids` mapping in its header as provenance.
+  - `make eval-sets-blind` writes it (Plan B, §2). The copy shows each item's `language` and `question` under
+    a blind id, with `label: null`, and carries the file's `snapshot_ids` mapping in its header as provenance.
 - **S7, the commit and the isolation check. No waiting period** [Ruled: R-3 A1; Q6; O-6c]
   [Amended: R-3 A1, 2026-12-23]:
   - **The owner commits the set file (pass A's labels), the blind copy, the cross-set record,
@@ -659,7 +651,7 @@ below are the approved ones. The commands that would carry them out don't suppor
   - Out of n items, at most ⌊n/20⌋ may disagree: 2 at the target of 40.
   - **On FAIL:** the set doesn't count, and the owner rules on the next step. Nothing is relabelled
     to pass. No pass is repeated without the owner's approval [Amended: R-3 A1, 2026-12-23].
-  - Today `make eval-sets-agree` refuses this set; Plan B adds it (§2).
+  - `make eval-sets-agree` computes it (Plan B, §2).
 - **The omission check (an isolated session, after S9 passes)** [Ruled: R-3 A1 cl.5] [Amended: R-3 A1,
   2026-12-23]:
   - It examines, for every item both passes labelled `unanswerable`, every in-scope chunk; for the rest,
@@ -736,8 +728,8 @@ below are the approved ones. The commands that would carry them out don't suppor
       Duplicate matching blocks stay in the append-only record as written [owner, 2026-12-16]: none is
       deleted or edited, and none is chosen over another.
   - **The registry:** an entry with `approved_on: null` and `snapshot_ids` equal to the file's and
-    the approval record's (Plan B, §2), in the same change as the pack. Today the registry checks
-    snapshots for retrieval sets only; Plan B extends the check to this set.
+    the approval record's (Plan B, §2), in the same change as the pack. The registry's snapshot check covers
+    this set too.
 - **The consolidated report** [Ruled: R-3 A1 cl.10] [Amended: R-3 A1, 2026-12-23]: one report covers the
   sets submitted: all four, or the three retrieval sets first while unanswerable stays pending. It gives
   counts and coverage, provenance, agreement, disputes, exclusions, evidence checks, hashes, gate
@@ -799,7 +791,7 @@ below are the approved ones. The commands that would carry them out don't suppor
   [Ruled: R-3 cl.5].
 
 ## 10. Owner review points
-Status on 2026-12-16, updated on 2026-12-23. Every point keeps its id.
+Status on 2026-12-16, updated on 2026-12-23, 2026-12-26 and 2026-12-28. Every point keeps its id.
 
 **Outstanding before a named step**
 - **RP9, the live snapshots: satisfied for S4 (S1, 2026-12-20); to be repeated before freeze.**
@@ -825,18 +817,18 @@ Status on 2026-12-16, updated on 2026-12-23. Every point keeps its id.
   (S10).
 - **The human audit's design** is deferred by the owner (A1-O3). It doesn't block annotation; it limits
   use (S12).
-- **Plan B:** its implementation plan is approved [owner, 2026-12-26]. Building its tooling isn't authorised.
-  It needs the owner's separate authorisation, and must be built before S4 (RP1). Plan D doesn't apply
-  to this set [Corrected: owner, 2026-12-23].
-- **How this set's recorded evidence is checked:** by Plan B's own checks, not yet built. They establish
+- **Plan B: done.** Built to its approved plan, reviewed and committed [owner, 2026-12-28] (RP1). Plan D
+  doesn't apply to this set [Corrected: owner, 2026-12-23].
+- **S4 is still on hold and hasn't been authorised to start.** The README's session isolation, with its dry run,
+  is still outstanding, as are the model checks above.
+- **How this set's recorded evidence is checked:** by Plan B's own checks (§2). They establish
   structure, traceability and recorded consistency, never that a label is correct. Plan D doesn't cover this
-  set. Until Plan B is built, no tool checks this set's evidence.
+  set.
 
-**Resolved (design); implementation outstanding** [owner, 2026-12-16]
+**Resolved (design) [owner, 2026-12-16], and since built**
 - **RP1, step X (before S4).** Resolved as a design on 2026-12-15: Plan B [Plan accepted] (§2, §4
-  and §5.2), with the approval record for D-7's snapshots. Outstanding: building it, which needs the
-  owner's separate authorisation (after Plans A and C) and must be done before S4 creates or
-  validates this set's file. Until then, S4 to S12 can't run for this set.
+  and §5.2), with the approval record for D-7's snapshots. Built, reviewed and committed [owner, 2026-12-28].
+  This meets RP1 only. It doesn't authorise S4.
 - **RP10, the cross-set check (before this set's S5).** Resolved as a design on 2026-12-15: Plan A
   [Plan accepted] (§7.1; §8, S5, S10 and S11). Built and committed
   (`c4fa67f`). Incomplete coverage of sets that
@@ -943,3 +935,12 @@ and reason (§1).
   - **Changed:** they now say that its implementation plan is approved, that building its tooling isn't authorised,
     and that the build must be completed before S4.
   - **Not changed:** every other rule and requirement. No question was edited.
+- **2026-12-28, Plan B's status: built and committed (before S4)** [owner].
+  - **Reason:** this guideline still said that Plan B wasn't built or authorised. The owner has confirmed that it
+    is built, reviewed and committed.
+  - **Changed:** status wording only, in the header, the markings and sources, §1, §2, §4, §5.2, §8 (the tooling
+    prerequisites, S4, S5, S6, S9 and S11) and §10 (RP1 included). §2's list of what the earlier tooling couldn't
+    do is replaced by what the tools do now.
+  - **Not changed:** every rule and requirement. S4 is still on hold and hasn't been authorised to start. The
+    earlier entries here are kept as written, so what they say about Plan B was true on their dates. No question
+    was edited.

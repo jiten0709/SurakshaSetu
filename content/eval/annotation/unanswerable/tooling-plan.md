@@ -1,6 +1,6 @@
 # Unanswerable tooling (Plan B, step X): implementation plan
 
-**Status: final, 2026-12-26. The owner approved the six decisions in section 12. The build isn't authorised, and nothing is built.** S4 stays on hold.
+**Status: final, 2026-12-26. The owner approved the six decisions in section 12. Built, reviewed and committed (owner, 2026-12-28).** S4 is still on hold, and hasn't been authorised to start.
 
 **How to read the labels**
 - **Ruled:** the owner's decision, with its source. "Review" means the owner's review of the first draft.
@@ -259,7 +259,7 @@ S8 states a general rule only. No adjudicator material may identify an item it a
 
 ## 11. Files, tests and location
 
-**Code (nothing is built yet):**
+**Code (built and committed; owner, 2026-12-28):**
 - **New:** `eval/una_evidence.py` (pure functions), `content/eval/snapshot-approvals.yaml` and `tests/unit/test_eval_una_evidence.py`.
 - **Changed:** `kb/golden.py` (schema), `kb/manifest.py` (shared prefix function), `eval/sets.py` (loading, registry, approval record, blind copy, agreement, the command) and the `Makefile`.
 - **Reused from `eval/evidence.py`, behaviour unchanged:** YAML loading, the export check once per collection, quote matching, rule names and the exclusion limit. `UNA-P4` is refused, because it was removed.
@@ -296,6 +296,6 @@ S8 states a general rule only. No adjudicator material may identify an item it a
 5. **S8 keeps the general rule** that an item pass B can't label proceeds to S10, once S9 has passed and the omission check is complete. It identifies no item and doesn't reveal pass B's status.
 6. **Permanent location:** this file.
 
-**Still needed before S4:** the owner's separate authorisation to build Plan B, then its build, review and commit.
+**Plan B's part is done:** its build, review and commit (owner, 2026-12-28). **S4 still needs** its other prerequisites, which this plan doesn't cover (below), and then the owner's separate authorisation to start.
 
-**Not covered, each needing its own approval:** the build, session isolation and prompts, model checks, Docker, S4, how `answerable` items are scored (RP2), the review of this set's drafts against the calibration questions (U13), and the human audit.
+**Not covered, each needing its own approval:** session isolation and prompts, model checks, Docker, S4, how `answerable` items are scored (RP2), the review of this set's drafts against the calibration questions (U13), and the human audit.
