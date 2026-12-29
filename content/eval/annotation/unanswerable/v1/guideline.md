@@ -123,6 +123,10 @@
      [Amended: R-3 A1, 2026-12-23].
   4. **After S8:** v1 isn't changed. The change applies to the next set version (R-2 cl.8), so the
      first labels and the relabel rest on one guideline.
+  5. **When S8 ends** [Approved: owner, 2026-12-29]: when pass B's session has finished both files, with
+     a label or a recorded inability for every item. Stage `B` checking, and any permitted formatting
+     repair in the same session, come after S8. Neither a formatting repair nor a repeat of pass B
+     reopens the period in point 3.
 - **Snapshots:** exactly `regulatory-2026-09-29`, `product-2026-09-29` and `tax-2026-09-29`. None may
   be substituted without a separate owner ruling [Ruled: D-7].
   - The ids were checked read-only against the review manifest, the calibration files and
@@ -377,8 +381,21 @@ All documents the review manifest lists as `approved`, across the three snapshot
   - Named products, riders, years and regimes are read by the retrieval guidelines' rules as finally
     approved: PROD-P8 (product and rider scope), and TAX-P8 and TAX-P9 (year and regime, with the
     tax-year convention the owner approved on 2026-12-15).
+    - **One PROD-P8 clause is set aside for this set** [Approved: owner, 2026-12-29]: "**A named product**
+      (by name or UIN): the relevant gold is limited to that product's own policy wording, customer
+      information sheet and brochure, plus a rider's wording when the product row attaches that rider and
+      the question asks about that rider." Every other PROD-P8 rule stays in force.
+    - **A year that appears only in a document's title** doesn't count as a year stated in the question
+      [Approved: owner, 2026-12-29].
   - A general statement supports an answer only where its wording covers the person or case asked
     about.
+  - **Combined chunks, when the question leaves out a fact about the policy** [Approved: owner,
+    2026-12-29]: they support an answer only when every possible value of that fact is covered and no
+    possibility is omitted.
+    - Only two things establish that there is no other possibility: the question's own wording, or a
+      quoted approved chunk that explicitly states completeness for the same matter and scope.
+    - An assumed list, the plans in the snapshots, catalogue data, general knowledge or a rationale alone
+      can't establish it.
   - If a fact needed to classify the item is missing from the question and the item can't be
     classified reliably, it is rewritten or dropped before first labelling is complete [Ruled: D-7,
     for an item that can't be classified].
@@ -971,3 +988,21 @@ and reason (§1).
   - **Not changed:** who may rewrite and until when, the new id and provenance, the fresh pass A label, the ban on
     automatic new questions, the target, the floor and the limit of 4. S4 is still on hold, and no rewrite is
     authorised by this entry. No question was edited.
+- **2026-12-29, four rulings on how rules are read and when S8 ends (before S4)** [owner; decision log §2, "four
+  IP-19 rulings"].
+  - **Reason:** the approved text didn't say what shows that combined chunks cover every possibility, whether
+    PROD-P8's named-product limit applies in a set whose label looks at every document, whether a year in a
+    title counts as stated, or when S8 ends.
+  - **Changed:** §1, "Changing this guideline after approval", point 5; and UNA-P12, which gains the
+    combined-chunks rule, the one PROD-P8 clause set aside, and the document-title rule.
+  - **Not settled by this entry:**
+    - when a question is about one person's policy rather than policies in general;
+    - how pass A records an item it can't label. The combined-chunks rule gives pass A no new way to record
+      `undecided`;
+    - whether a document's opening scope limits its later sections;
+    - years stated in questions, relative years, replacement questions, and questions that mix tax and
+      non-tax matters;
+    - what each role does about an item that breaches TAX-P9;
+    - whether L can be withdrawn because of a defect in an item;
+    - how sessions receive the text of PROD-P8, TAX-P8 and TAX-P9.
+  - **Not changed:** every other rule and requirement. S4 is still on hold. No question was edited.
