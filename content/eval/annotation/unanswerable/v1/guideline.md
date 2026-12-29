@@ -396,6 +396,13 @@ All documents the review manifest lists as `approved`, across the three snapshot
       quoted approved chunk that explicitly states completeness for the same matter and scope.
     - An assumed list, the plans in the snapshots, catalogue data, general knowledge or a rationale alone
       can't establish it.
+    - **Which questions this covers:** those that ask about a particular policy, including a policy
+      belonging to a person the question only describes. Who holds it, and how many people hold it,
+      doesn't matter.
+    - The words that ask the question decide. A policy mentioned only as background doesn't count. A
+      question about life policies, a kind of policy or a named plan in general is outside this rule.
+    - If the wording allows both readings and they lead to different labels, the item can't be classified
+      reliably. [Approved: owner, 2026-12-29: this point and the two above it]
   - If a fact needed to classify the item is missing from the question and the item can't be
     classified reliably, it is rewritten or dropped before first labelling is complete [Ruled: D-7,
     for an item that can't be classified].
@@ -1005,4 +1012,16 @@ and reason (§1).
     - what each role does about an item that breaches TAX-P9;
     - whether L can be withdrawn because of a defect in an item;
     - how sessions receive the text of PROD-P8, TAX-P8 and TAX-P9.
+  - **Not changed:** every other rule and requirement. S4 is still on hold. No question was edited.
+- **2026-12-29, which questions the combined-chunks rule covers (before S4)** [owner; decision log §2, "IP-19
+  decision 1b"].
+  - **Reason:** the entry above left open when a question is about one person's policy rather than policies in
+    general.
+  - **Changed:** UNA-P12's combined-chunks rule gains three points. They settle that item of the entry above.
+  - **Not extended:** the rule still covers facts about the policy. It doesn't cover facts about a person merely
+    because the person is connected to a policy.
+  - **No new route:** an item that can't be classified reliably is rewritten or dropped before first labelling is
+    complete, as §5.1 and UNA-P12 already say.
+  - **Not settled by this entry:** how a question about a policy not yet bought is treated, and every other point
+    the entry above lists as not settled.
   - **Not changed:** every other rule and requirement. S4 is still on hold. No question was edited.
