@@ -23,7 +23,7 @@
 |---|---|
 | Set | retrieval-tax |
 | Version | v1 |
-| Guideline status | APPROVED by the owner on 2026-12-16. Incorporates the owner's decisions of 2026-12-15 and 2026-12-16. Amended on 2026-12-23 by R-3 A1; the owner committed the amended text (`7f3c722`). Updated on 2026-12-23 for Plan D and RP6, and for the owner's rulings of 2026-12-25 (§10) |
+| Guideline status | APPROVED by the owner on 2026-12-16. Incorporates the owner's decisions of 2026-12-15 and 2026-12-16. Amended on 2026-12-23 by R-3 A1; the owner committed the amended text (`7f3c722`). Updated on 2026-12-23 for Plan D and RP6, and for the owner's rulings of 2026-12-25 and 2026-12-31 (§10) |
 | Approved by the owner on | 2026-12-16 |
 | Target size (items) | **40** [Approved: owner, 2026-12-15]: the intended total number of items in the first-labelled set. Floor 20. Never lowered; see §1 |
 | Drafted by | Claude, 2026-12-14 (R-3 cl.2) |
@@ -382,7 +382,8 @@ TAX-P2 and TAX-P4 apply TAX-P8's scope. The unanswerable guideline's UNA-P2 is T
   - Near duplicates across those sets are allowed and need no disposition.
   - When an exact duplicate is found, the coordinator decides which set keeps it and records why; in the
     other set it is reworded (a new id, O-5) or dropped. A change after S6 follows §7, S7
-    [Amended: R-3 A1, 2026-12-23].
+    [Amended: R-3 A1, 2026-12-23]. If a question needs replacement after S5 has
+    run, the work stops for the owner first (§7, S5) [Ruled: owner, 2026-12-31].
   - The check shows only set names, file paths and item ids: never question text, a label or gold
     evidence.
   - **The check** [Plan accepted: owner, 2026-12-15; Plan A]: part of `make eval-sets-check`. It
@@ -577,12 +578,23 @@ authorised.
   - `make eval-sets-check ARGS="--at-s5 retrieval-tax"` [Plan accepted: owner, 2026-12-15; Plan A]:
     the whole check, the cross-set check included, with this set's S5 gate. The gate fails unless
     this set's own file, `content/eval/sets/retrieval-tax/v1/questions.yaml`, exists and reads in
-    full under its schema, and it fails on any exact cross-set duplicate. Incomplete coverage of
-    sets that have no file yet is allowed, and the coverage line states it;
+    full under its schema, and it fails on any exact cross-set duplicate. It runs
+    only when the rule below allows, and the coverage line states which files were read;
   - `make eval-sets-dups ARGS="retrieval-tax <set file>"`;
   - `make kb-verify-held-out` (needs the stack and the owner's Docker approval).
   - `make eval-sets-evidence ARGS="retrieval-tax A --chunks <export>"`, before L [Ruled: PD-7]: pass A's
     evidence against the set file. It also fails below 40 items.
+  - **When the cross-set check runs** [Ruled: owner, 2026-12-31; all four sets]:
+    - It runs only after every planned rewrite, replacement and drop across all four sets is settled, and all four
+      final question files are ready. The tool doesn't enforce this, so the coordinator confirms it first.
+    - The cross-set record holds the hashes of the final files only. It never keeps a superseded question file's
+      hash, or anything that could confirm an old-to-new link.
+    - If a question needs replacement after S5 has run, the work stops for the owner's explicit decision. Nobody
+      edits, regenerates or replaces the record without that approval.
+    - Any other change after it that could affect a checked question file also stops for the owner's explicit
+      decision on how to proceed. Nobody assumes that S5 repeats, or that the record gains a second hash.
+    - This is about S5 only. By itself, it doesn't stop a set from starting first labelling (S4), finishing its labels
+      or saving its `questions.yaml`. Saving that file doesn't declare first labelling complete.
   - **The cross-set record** [Plan accepted: owner, 2026-12-15; Plan A]: each passing gate run
     appends one block to `content/eval/annotation/retrieval-tax/v1/cross-set-record.txt`. A failing
     run appends nothing, and nothing ever rewrites or truncates the file. A block holds the stage
@@ -606,7 +618,8 @@ authorised.
   - Each change is re-checked, and the last change is the set's **last first label**.
   - **Where dispositions are kept before the pack exists** [Approved: owner, 2026-12-15]:
     - S5 dispositions go in the coordinator's working notes outside the repository, beside the O-5
-      links, never in a tracked file before S8 [Amended: R-3 A1, 2026-12-23].
+      links, never in a tracked file before S8 [Amended: R-3 A1, 2026-12-23]. The links themselves
+      stay private after S8 too [Ruled: owner, 2026-12-31].
     - The duplicate-check output stays in the coordinator session and is written to no file. No
       annotation session sees it [Amended: R-3 A1, 2026-12-23].
     - **The one exception** [Plan accepted: owner, 2026-12-15; Plan A]: the cross-set record (S5,
@@ -622,6 +635,8 @@ authorised.
   records the date and time **L** in IST and UTC, the set file's SHA-256 and the S5 record it rests on.
   Pass A's final output, its evidence file included, is frozen by SHA-256 at the same time. No material
   rewrite is made after L. L starts no clock.
+  - **Not before S5's cross-set check has run** across all four final question files [Ruled: owner, 2026-12-31].
+    Until then, the coordinator doesn't declare L, and no first commit is made (S7).
 - **S6, the blind copy (the coordinator, the same day)** [Ruled: README annotation step 5. Baseline:
   plan S6]:
   - `make eval-sets-blind ARGS="retrieval-tax <set file> --copy <ann>/blind-copy.yaml --mapping <ann>/mapping.yaml"`.
@@ -636,13 +651,16 @@ authorised.
   [Amended: R-3 A1, 2026-12-23]:
   - **The owner commits the set file (pass A's labels), the blind copy, the cross-set record,
     `evidence-a.yaml` and `run-record.yaml` with pass A's entry** after S6 and before pass B starts (Q6).
-    That run record holds no item decision and no old-to-new link: those are added after S8.
+    That run record holds no item decision: those are added after S8. It never holds an old-to-new link,
+    or anything that could confirm one. Where this guideline sends a hash to the run record, the README ("Files and
+    commits") says which ones the coordinator keeps privately instead [Ruled: owner, 2026-12-31].
     `mapping.yaml` isn't in that commit. It is committed after S8 and before S9 (O-6c). If it is lost,
     it can be regenerated from the unchanged set file and the seed in `blind-copy.yaml`.
   - **That commit holds pass A's labels and evidence,** so pass B must have no repository access. The
     coordinator confirms and records pass B's folder contents, model, prompt and tools before S8.
-  - **An edit or addition to the set file after S6** voids the blind copy. S5 and S6 run again and need a
-    new Q6 commit, and any pass B work already done is redone in a new session.
+  - **An edit or addition to the set file after S6** voids the blind copy. The work stops for the
+    owner's explicit decision on how to proceed, S5 included (§7, S5) [Ruled: owner, 2026-12-31]. S6 runs again
+    and needs a new Q6 commit, and any pass B work already done is redone in a new session.
   - **An approved O-5 correction gets no exception** [Ruled: owner, 2026-12-25]. If pass B is repeated because
     of one, S9, the omission check and adjudication are repeated too, from the new pass B output, with the
     evidence and final checks that apply. The omission check and both adjudicators run in fresh sessions the
@@ -651,7 +669,8 @@ authorised.
   - **S10's derived changes don't void the blind copy** and don't repeat pass B [Ruled: owner, 2026-12-25]: only
     the label changes and exclusions that follow mechanically from validated rulings, through S10's one or two
     runs of the final check. No other change to the set file is covered.
-  - The O-5 old-to-new links stay in the coordinator's working notes, never in a tracked file before S8.
+  - The O-5 old-to-new links stay in the coordinator's private records, before and after S8, and never go in a
+    tracked file [Ruled: owner, 2026-12-31].
 - **S8, the blind relabel (pass B)** [Ruled: R-3 A1; O-4. Baseline: plan S8] [Amended: R-3 A1,
   2026-12-23]:
   - Pass B copies `blind-copy.yaml` to `relabel.yaml` and fills in `gold_chunk_ids` for **every** item.
@@ -752,14 +771,16 @@ authorised.
     the applicable repair or owner-review rule. It must not change the set file or the dispute record to
     bypass the failure. If one adjudicator's own output fails, only that adjudicator's session may repair it.
   - **O-5 wording corrections come before S10** [Ruled: owner, 2026-12-23]:
-    - Before L, the rules in S4 and S5 apply unchanged.
+    - Before L, the rules in S4 and S5 apply unchanged. Once S5's cross-set check has run, any change stops for
+      the owner first (S5) [Ruled: owner, 2026-12-31].
     - After L, only a meaning-preserving spelling, punctuation or grammatical correction may be considered. The
       owner approves the exact proposed wording before the question is changed, and before the new wording is
       shown to an adjudicator. The id is kept.
     - The original wording, the corrected wording, the approval and the provenance are recorded in the pack and
       the run record.
-    - The approved correction is applied exactly, before the first run, and S5 and S6 run after it. After S6, S7
-      applies in full [Ruled: owner, 2026-12-25].
+    - The approved correction is applied exactly, before the first run, and S6 runs after it. The work first
+      stops for the owner's explicit decision on how to proceed, S5 included: S5 isn't assumed to repeat
+      [Ruled: owner, 2026-12-31]. After S6, S7 applies in full [Ruled: owner, 2026-12-25].
     - It isn't listed in `adjudication.yaml`'s `corrections` once `first-labels.yaml` has the corrected wording:
       the final check rejects an entry that changes nothing. The same holds for a correction made before L. If
       the wording still differs from `first-labels.yaml`, keep the entry that the final check requires
@@ -825,7 +846,7 @@ authorised.
       saying whether it found none or several [owner, 2026-12-16]:
       - the **first-labelling block**: the `S5` block whose file hash is the first-labelled
         file's hash (`mapping.source_sha256`), written on or before L or, after an approved O-5
-        correction, at the repeated S5. The original L record and its `S5` block are kept unchanged;
+        correction, at a new S5 run that the owner explicitly decided on (S5). The original L record and its `S5` block are kept unchanged;
       - the **frozen block**: the `S10` block whose file hash is the frozen file's hash.
 
       When the two hashes are equal, the stage tells the blocks apart. Coverage is stated as
@@ -871,10 +892,10 @@ authorised.
   - both ids are preserved;
   - an id is never reused for a materially different question.
 - **Where the links are kept:**
-  - During annotation, in the coordinator's private `item-decisions.yaml` and working notes, outside
-    the repository, never in a tracked file, and never exposed.
+  - They stay in the coordinator's private `item-decisions.yaml` and working notes, outside the
+    repository, before and after S8, and are never exposed.
   - The ledger records every link and the approval that applies [Ruled: owner, 2026-12-25].
-  - After S8 and before freeze, they are transferred into the pack's §6.
+  - They never go in a tracked file, the run record or the pack [Ruled: owner, 2026-12-31].
 
 ### 8.2 Provenance, by item id (pack §6) [Ruled: R-3 cl.5; TEMPLATE §6. Baseline: plan §3]
 
@@ -884,14 +905,15 @@ authorised.
 | Id in the drafts, text corrected without a change of meaning (O-5: id kept) | Drafted by Claude; rewritten by Claude or the owner, saying which; labels as above |
 | Id in no drafts file and linked to no replaced id | Written by the owner |
 | Dropped | Listed |
-| Replaced by an O-5 material rewrite | Listed, with its link. Not a drop [Ruled: owner, 2026-12-25] |
-| New id linked to a replaced draft id (an O-5 material rewrite) | Drafted by Claude; rewritten by Claude or the owner, saying which; labels as above, with the old-to-new link shown (TAX-P11) [Approved: owner, 2026-12-15] |
+| Replaced by an O-5 material rewrite | Not a drop [Ruled: owner, 2026-12-25]. Recorded privately, and not named here [Ruled: owner, 2026-12-31] |
+| New id linked to a replaced draft id (an O-5 material rewrite) | Drafted by Claude; rewritten by Claude or the owner, saying which; labels as above, by its new id only (TAX-P11) [Approved: owner, 2026-12-15]. The old-to-new link isn't shown [Ruled: owner, 2026-12-31] |
 
 - **One TEMPLATE row, two cases.** A rewritten item's record covers:
   - a correction that doesn't change the question's meaning, where the item keeps its id (O-5);
   - an O-5 material rewrite, where the item receives a new id (TAX-P11).
 
-  The old-to-new link (§8.1) distinguishes the second case.
+  In the coordinator's private records, the old-to-new link (§8.1) distinguishes the second case. The pack
+  doesn't show it.
 - The TEMPLATE rows "model-generated item and label" and "authorship unknown" don't apply to held-out
   items. The pack states the calibration rows' unknown authorship (Q-1) where it names them.
 - **Limitation:** items drafted by a model may share blind spots with the models being evaluated
@@ -943,8 +965,8 @@ its id.
   and committed on 2026-12-23 (`5771f0d`), before S4 as R-3 A1 requires.
 - **RP7, the cross-set check (before this set's S5).** Resolved as a design on 2026-12-15: Plan A
   [Plan accepted] (§6.1; §7, S5, S10 and S11). Built and committed
-  (`c4fa67f`). Incomplete coverage of sets that
-  have no file yet doesn't block this set's S5: the coverage is recorded, and the pack states it.
+  (`c4fa67f`). When it may run is ruled in
+  §7, S5 [owner, 2026-12-31]. The coverage is recorded, and the pack states it.
 - **Plan D, the evidence checks (before S4).** The owner approved revision 2 with PD-1 to PD-7. It is built,
   reviewed and committed (`600c7d3`, 2026-12-23). See §5 and §7.
 
@@ -1029,3 +1051,31 @@ and reason (§1).
   - **Not changed:** what supports a question, multi-part questions, conflicting chunks, the scope, the
     snapshot, the target of 40, the limit of 4 exclusions, the coverage plan, the label, the agreement rule and
     its 95% threshold. No question was edited.
+- **2026-12-31, old-to-new links, and what could confirm one, stay private (before S4)** [owner; decision log §2,
+  "CP-7 approved" and "One disclosure rule for all four sets"].
+  - **Reason:** the owner ruled that old-to-new links stay private after S8 as well as before it, and that no public
+    record holds an id, hash or count that could confirm one.
+  - **Changed:** in §7, the run record, the links and where dispositions are kept; in §8, where the links are kept and
+    what the pack shows for a rewritten question. The README's "Files and commits" has the whole rule.
+  - **Not changed:** every other rule and requirement. This entry authorises no session. No question was edited.
+- **2026-12-31, when S5's cross-set check runs (before S4)** [owner; decision log §2, "S5's cross-set check runs last"].
+  - **Reason:** the owner ruled that the check runs only when all four sets' final question files are ready. This
+    guideline let a set pass S5 while another set had no file.
+  - **Changed:** §7, S5 (the gate and the new point on when it runs); §6.1, the check across the four sets; and
+    RP7. The README's "Files and commits" has the same rule.
+  - **Not changed:** S4, S10, S11 and every other rule. This entry authorises no S5 run, rewrite, session, merge or
+    labelling. No question was edited.
+- **2026-12-31, when first labelling may be declared complete (before S4)** [owner; decision log §2, "CP-12"].
+  - **Reason:** the owner ruled that no set declares first labelling complete, or makes its first commit, until S5's
+    cross-set check has run.
+  - **Changed:** §7, S5 (what a set may do before the check) and L (the gate). The README's "Files and commits" has the
+    whole order.
+  - **Not changed:** every other rule. This entry authorises no labelling, S5 run, rewrite, correction,
+    session, merge or commit. No question was edited.
+- **2026-12-31, S5 doesn't repeat automatically (before S4)** [owner; decision log §2, "S5 repeats" and "CP-12"].
+  - **Reason:** the owner ruled that any change after S5 that could affect a checked question file stops for an
+    explicit decision. This guideline still had S5 running again after an edit.
+  - **Changed:** §7, S5, S7, S10 (O-5 corrections) and S11 (the first-labelling block).
+  - **Not changed:** the blind copy is still void after an edit, and S6, the Q6 commit, pass B and what is built on
+    it are still repeated. This entry authorises no correction, S5 run, session or commit. No question was
+    edited.

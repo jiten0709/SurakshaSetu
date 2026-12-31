@@ -185,12 +185,12 @@ items:                               # exactly the items in proposals.yaml
 - **`adjudication.yaml`:** when stage `adjudication` passes, before the set file changes.
 - **The set file:** at S11, after `final` passes on the exact bytes to be frozen.
 
-At each point the SHA-256 goes in the run record. A frozen output is never repaired.
+At each point the SHA-256 goes in the run record. A frozen output is never repaired. *Since 2026-12-31 (owner): only the final files' hashes are public for pass A. The README ("Files and commits") says which hashes go in the private provenance record instead.*
 
 ### 8.4 Repairs (Approved)
 **One permission, for every session output:** the same session may fix formatting before its output freezes, such as YAML syntax, indentation or a misspelled field name. The decisions, labels, rulings, chunk ids, rules, quotes and reasons must stay exactly the same.
 - The session sees only the checker's lines about its own file.
-- Both versions' hashes go in the run record. The coordinator edits nothing.
+- Both versions' hashes go in the run record. The coordinator edits nothing. *Since 2026-12-31 (owner): for pass A, they go in the private provenance record (README, "Files and commits").*
 
 **Everything else stops for the owner:**
 - a missing decision, label, reason, quote or document;

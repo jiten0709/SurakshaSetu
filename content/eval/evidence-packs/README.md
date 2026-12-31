@@ -10,7 +10,10 @@ owner's rulings of 2026-12-25 on sessions, corrections and records, under "Isola
 and "Evidence checks", and of 2026-12-26 on the sessions' models and effort (R-3 A1, clause 2) and on a
 limitation every pack discloses (clause 11), and from the owner's Plan B decisions of the same day, under
 "Evidence formats and workflow for the unanswerable set", and of 2026-12-28 on the unanswerable
-rewriter's brief (R-3 A1, clause 8). This file restates those rulings for each set. It changes none
+rewriter's brief (R-3 A1, clause 8), and of 2026-12-29 on pass A's report of an item it can't label (the same
+section on the unanswerable set), and on who approves that brief and who labels a replacement question
+(clause 8), and of 2026-12-31 on the one exception to that labelling rule and on a question S5 has reworded
+(clause 8), and on what the public records may show ("Files and commits"). This file restates those rulings for each set. It changes none
 of them, and it settles none of the points listed as open below.
 
 **No set here counts toward a gate yet.** A set counts only from the owner's approval of its evidence
@@ -237,10 +240,71 @@ guidelines, name the chunks labelled as supporting. They claim no human verifica
          "Material rewrites". It never receives another question's brief, any other draft question, a
          calibration question, its wording or its id, or the U13 report (the private record of the U13
          review).
+     - **Who drafts and approves the brief** (owner, 2026-12-29; this set only):
+       - **The decision.** The coordinator decides whether a question is rewritten or dropped, and records its own
+         reason. A rewrite starts only after the owner approves its exact brief. That approval authorises that one
+         rewrite.
+       - **The draft.** The coordinator drafts the brief, with exactly the three parts above.
+       - **The instruction** must be derivable from the original question alone. It names the matter that question
+         asks about and nothing else. It never reveals or hints at what was missing, unclear or uncertain, never
+         requests a particular fact, and never explains why the question is being replaced. The coordinator
+         records how it verified that the brief could be written from the original question alone.
+       - **A check before the owner sees it,** for form and for leaked information. The brief holds no chunk id,
+         source document, label, other question, other brief or calibration material.
+       - **What the owner receives:** the original question, the exact brief and the step that raised the question.
+         Never pass A's private report, its reason, the affected chunks or any label.
+       - **The approval** is of the exact text, and its SHA-256 is recorded privately. Any change needs a new approval. If the
+         owner refuses, nothing is sent: the coordinator drafts another brief or recommends dropping the question.
+       - **The session.** Only the approved brief reaches the rewriter, in a fresh isolated session that the owner
+         starts. The rewriter never receives the coordinator's reason.
+       - **The result.** The owner approves the brief, not the new wording, which must pass the acceptance checks
+         that apply. It may ask something different within the same broad subject area.
+       - **A question S5 requires to be reworded** follows the same process. Its brief never reveals that a duplicate
+         was found.
+       - **The questions the owner's U13 decisions of 2026-12-28 sent for rewriting** follow the same process (owner,
+         2026-12-31). Each needs its own approved brief, with its SHA-256 recorded privately, and its own fresh isolated
+         session.
+       - **What this doesn't solve.** Every session receives the whole guideline, which may let a rewriter infer why
+         its question is being replaced. That is open for the owner.
      - **Before a completed rewrite is accepted** (owner, 2026-12-28; this set only), it needs a fresh U13
        review and a duplicate check, both by the coordinator. The U13 review compares it by meaning with every
        row of `content/golden/unanswerable.yaml`. A rewrite that fails either one isn't accepted. Whether its
        question may then get a different instruction is for the owner to rule.
+     - **A replacement question's first label** (owner, 2026-12-29; this set only). Its fresh label comes from a new
+       pass A session, with one exception below, and never from one that has seen the original question:
+       - **The session** is isolated, fresh for that replacement, and runs on pass A's model and effort (clause 2).
+       - **What it receives:** pass A's approved instructions, and the accepted replacement question with its new id,
+         language and wording. Never the original question, the old-to-new link, the `cannot-label.yaml` report, the
+         coordinator's decision or reason, or the brief.
+       - **What it does:** it examines all 28 documents and makes a fresh decision for each. No evidence or label is
+         carried over from the original question.
+       - **Its output** goes to a separately isolated area. It never overwrites or silently alters the first
+         session's files.
+       - **The one exception** (owner, 2026-12-31): the questions the owner's U13 decisions of 2026-12-28 sent for
+         rewriting. Once accepted, their replacements may get their first label in the main pass A session, which
+         hasn't seen the original questions. This holds only if that session hasn't been exposed to the original
+         questions or to their uncertainty. It covers no other replacement question. If one of these replacements
+         must itself be replaced, the new question needs a new session.
+       - **A controlled merge** keeps the first session's files as they are, and writes new combined files. The only
+         entries it adds are the replacement's own. The original question's entries, if it has any, aren't carried
+         over, because the original doesn't count. A comparison must show that every unaffected question's wording,
+         label and evidence are unchanged. Any unexpected difference stops the work for the owner. *Not built yet.*
+       - **A question S5 has reworded under a new id** already has entries in a pass A session's files (owner,
+         2026-12-31). Those files are kept privately, unchanged. The final merged `questions.yaml` and
+         `evidence-a.yaml` leave the original question's entries out, and hold only the replacement's fresh entries,
+         under its new id. The original's label and evidence are never carried over. This covers only a reword that
+         gets a new id. A spelling or grammar correction that keeps its id isn't covered: see "Not ruled" below.
+       - **It counts toward the 40** only when it has passed review, has its new id, has a complete fresh label and
+         evidence record, and isn't listed in `cannot-label.yaml`. The original doesn't count. A successful rewrite
+         isn't an exclusion.
+       - **If it fails review,** pass A doesn't receive it, and the owner decides the next step. **If its session
+         reports it** in `cannot-label.yaml`, the process above starts again with a new brief. Nothing is automatic.
+       - **If the session can't be started or completed, or the merge or comparison fails,** the work stops for the
+         owner. No earlier session labels the question instead, and nothing is merged by hand.
+       - **Not ruled,** so the work stops for the owner: once pass A has more than one session, which of them acts
+         when a wording correction keeps a question's id, or when a guideline change means a recheck.
+     - **Still needed from the owner** (2026-12-29): before a rewrite is accepted, who checks it against the
+       item-writing rules, and what the duplicate check compares while the other sets' files don't exist.
    - **No replacement or additional unanswerable question is drafted or inserted automatically.** If one
      is needed, the work stops and reports: a separately approved drafting procedure is required. The
      set also stops if it can't meet its floor or goes over the exclusion limit.
@@ -368,17 +432,68 @@ In `content/eval/annotation/<set>/v1/`, beside the files O-6a names:
 
 | File | Contents |
 |---|---|
-| `run-record.yaml` | Pass A's entry is committed before pass B starts and never changed; later entries are added. Item decisions, old-to-new links and rewriting sessions are added only after S8. For each session: the exact model identifier, effort, Claude Code version, prompt, session id, UTC times, tools, and the SHA-256 of every input and output; the snapshot ids; Claude's item decisions. Also the mapping's SHA-256, recorded before pass B starts |
+| `run-record.yaml` | Pass A's entry is committed before pass B starts and never changed; later entries are added. Item decisions and rewriting sessions are added only after S8. **It never holds an old-to-new link** (owner, 2026-12-31). For each session: the exact model identifier, effort, Claude Code version, prompt, session id, UTC times, tools, and the SHA-256 of every input and output. **For pass A and rewriting sessions, only what the rule below allows;** the snapshot ids; Claude's item decisions. Also the mapping's SHA-256, recorded before pass B starts |
 | `evidence-a.yaml`, `evidence-b.yaml` | Each pass's decision per document, with its quotes and rules |
 | `omission-check.yaml` | The omission check's findings |
 | `adjudication.yaml` | Both adjudicators' rulings, and the outcome |
 | `first-labels.yaml` | A byte-for-byte copy of the first-labelled set file |
 
-**The item-decision ledger** (owner, 2026-12-25). Until S8, the coordinator keeps a private
-`item-decisions.yaml` outside the repository. It records every old-to-new id link and the approval that
+**Old-to-new links are always private** (owner, 2026-12-31; all four sets). They stay in the coordinator's private
+records, before and after S8. No tracked file, run record or evidence pack holds one. For a rewritten question, the
+pack gives the new id and this reason, word for word: "Rewritten following the applicable review step." It doesn't
+name the original question or give the coordinator's reason, anything from `cannot-label.yaml`, the affected chunks,
+or anything else that shows what was uncertain.
+
+**What the public run record shows of pass A and of rewriting sessions** (owner, 2026-12-31; all four sets). It must
+let a reader audit every such session, and every merge where there is one.
+- **In the first commit, for each pass A session:** its session id, model, effort, UTC times, prompt and audit
+  identifiers, tools, audit result, stream and transcript hashes, and the date the owner authorised it. Also the
+  hashes of the inputs that are the same whatever the questions are: the guideline, the format copy, the documents
+  and the chunk exports.
+- **In the first commit, for each merge:** its number, time and tool version, which merge was used, and whether its
+  comparison passed.
+- **In the first commit, once:** the hashes of the final `questions.yaml` and `evidence-a.yaml`, and the SHA-256 of
+  the coordinator's private provenance record.
+- **After S8, for each rewriting session:** the same details, and the new id it produced.
+- **Never public, before or after S8:** anything that could confirm an old-to-new link or reveal a private input. It
+  isn't published under another field name, or in any other tracked file, either. That covers:
+  - a session's input ids, and how many questions it was given or labelled;
+  - the hash of its question file, brief, folder manifest, launch record or end record;
+  - the hash of any output that isn't one of the final files;
+  - a merge's input hashes and its counts;
+  - `cannot-label.yaml` and its hash, and why a question was replaced.
+- **The private provenance record** holds all of that, one record for each set. It exists even when nothing was
+  replaced, and it includes random text, so that its public hash can't confirm a guess. *Not built yet: its file
+  format, and the run record's exact fields.*
+- **This rule comes first.** Where this README, a guideline or a tooling plan sends a hash to the run record, a hash
+  listed under "Never public" goes to the private provenance record instead. The run record may still say that a
+  repair was made, and when.
+- **S5's cross-set check runs last** (owner, 2026-12-31; all four sets). It runs only after every planned rewrite,
+  replacement and drop across the four sets is settled and all four final question files are ready.
+  - **The cross-set record** holds the hashes of the final files only. It never keeps the hash of a superseded
+    question file, or anything else that could confirm an old-to-new link.
+  - **If a question needs replacement after the check has run,** the work stops for the owner. The record is never
+    edited, regenerated or replaced without the owner's explicit approval.
+  - **For any other change after it that could affect a checked question file,** the work also stops for the owner's
+    explicit decision on how to proceed. Nobody assumes that S5 repeats, or that the record gains a second hash.
+    This rule authorises no correction, a spelling or grammar correction that keeps its id included.
+- **First labelling isn't complete until that check has run** (owner, 2026-12-31; all four sets). The order is:
+  1. Each set's labelling may proceed independently, subject to its other approvals and prerequisites.
+  2. Each set finishes its labelling and saves its `questions.yaml`. Saving the file doesn't declare first labelling
+     complete.
+  3. The coordinator confirms that every planned rewrite, replacement and drop across the four sets is settled, and
+     that all four final question files are ready.
+  4. S5's cross-set check runs across those four files.
+  5. A set may then declare first labelling complete, citing its S5 record, and go on to its first commit.
+- **What this can't hide:** the drafts and the set files are both tracked, so a reader can see which ids are missing
+  and which are new. If only one question was replaced, that shows the link.
+
+**The item-decision ledger** (owner, 2026-12-25). The coordinator keeps a private `item-decisions.yaml` outside the
+repository, and it stays private after S8 (owner, 2026-12-31). It records every old-to-new id link and the approval that
 applies. A successful rewrite's old id is recorded as **replaced**, not dropped, and isn't an exclusion
 (clause 9). For a rewrite, the approval is the owner's of 2026-12-23 (clause 8): the owner doesn't approve
-each new wording.
+each new wording. For unanswerable, the ledger also records the owner's approval of the rewriter's brief, with the
+brief's SHA-256 (clause 8; owner, 2026-12-29).
 
 The owner makes every commit, in this order:
 1. **After S6, before S7 and S8 (Q6):** together, for the sets that have completed S6: the set files,
@@ -595,7 +710,8 @@ record and establishes each adjudicator's freeze point.
 **O-5 wording corrections come before S10** (owner, 2026-12-23). O-5 (2026-12-14) is a rule about ids, not a
 list of corrections: a spelling, punctuation or grammar correction that doesn't change the question's meaning
 keeps its id.
-- **Before first labelling is complete,** the existing rules for S4 and S5 apply unchanged.
+- **Before first labelling is complete,** the existing rules for S4 and S5 apply unchanged. Once S5's cross-set check
+  has run, any change stops for the owner first ("Files and commits").
 - **After it is complete:**
   - Only a meaning-preserving spelling, punctuation or grammatical correction may be considered.
   - The owner approves the exact proposed wording before the question is changed, and before the new wording is
@@ -603,9 +719,10 @@ keeps its id.
   - The id is kept. The original wording, the corrected wording, the approval and the provenance are recorded in
     the pack and the run record.
   - The approved correction is applied exactly, before the first `final` run.
-  - **S5 and S6 run after it** (owner, 2026-12-25). After S6, any wording edit voids the blind copy, with no
-    exception: S5 and S6 are repeated, the owner makes a new first commit, and pass B is repeated in a new
-    session.
+  - **What runs after it** (owner, 2026-12-25; amended 2026-12-31). The work first stops for the owner's explicit
+    decision on how to proceed, S5 included ("Files and commits"). S5 isn't assumed to repeat. S6 runs after the
+    correction. After S6, any wording edit voids the blind copy, with no exception: S6 is repeated, the owner makes
+    a new first commit, and pass B is repeated in a new session.
   - **When pass B is repeated, so is everything built on it** (owner, 2026-12-25): S9, the omission check and
     adjudication, with the evidence and final checks that apply. The omission check and both adjudicators run in
     fresh sessions the owner authorises. No result derived from the old pass B output is reused.
@@ -614,8 +731,8 @@ keeps its id.
     has the corrected wording, so the correction isn't listed there: `final` rejects an entry that changes
     nothing. If the wording still differs from `first-labels.yaml`, keep the entry that `final` requires.
   - **Pass A's files after an approved correction made after L** (owner, 2026-12-25). Both of pass A's files,
-    its labels and `evidence-a.yaml`, hold the question's wording and were frozen at L. The repeated S5 checks
-    that they match. This is a narrow exception to that freeze:
+    its labels and `evidence-a.yaml`, hold the question's wording and were frozen at L. Stage `A`
+    checks that they match. This is a narrow exception to that freeze:
     - The original pass A session changes only that question's wording, to the approved wording, in both
       files. No label, chunk, quote, rule or decision changes.
     - The original frozen files are kept unchanged, with the hashes recorded at L. The corrected files are new
@@ -717,6 +834,27 @@ The example shows every shape at once. A real item with a `supports` has a label
 - **The omission check** records only `supports` or `no_support`. If it can't decide on a chunk, the work stops
   for the owner.
 
+**`cannot-label.yaml`, pass A's report of an item it can't label** (owner, 2026-12-29):
+```yaml
+items:                               # items: [] when there are none
+  - id: una-en-v1-NNNN
+    reason: "<what can't be settled, and the ids of the affected chunks>"
+```
+- **An item is listed only when** no document supports it and at least one document's support can't be decided.
+  Pass A gives it no label, and leaves it out of `questions.yaml` and `evidence-a.yaml`. It doesn't guess, and it
+  doesn't mark the uncertain chunk `no_support`.
+- **When another document supports,** the item is labelled `answerable` and isn't listed. A document whose support
+  can't be decided is recorded as `undecided`.
+- **Pass A doesn't stop its run** because of a listed item. The other items go on.
+- **The report goes to the coordinator only.** It is private, and never enters the repository or an evidence pack.
+- **What happens to a listed item:** the coordinator decides whether it is rewritten or dropped, and records the
+  reason. No session assigns a label to it. It isn't one of the 40 labelled items, and first labelling can't be
+  complete while one is unresolved. The target of 40, the floor of 10 and the limit of 4 are unchanged.
+  A rewrite follows clause 8.
+- **The tool doesn't read this file.** An item left out of both of pass A's files lowers the count, and stage `A`
+  fails below 40.
+- **This isn't the omission check's stop,** which comes later and is about an unselected chunk.
+
 **Agreement and adjudication triggers.** An inability is a disagreement and stays in the denominator. The 95%
 rule is unchanged. The order is agreement (S9), then the omission check, then adjudication (S10). An item is
 adjudicated only when:
@@ -794,7 +932,9 @@ models don't share a mistake. Every result line says "mechanical checks only; no
 correct". Packs and reports may cite a PASS only as "evidence and traceability checks".
 
 **Freeze points.** The SHA-256 goes in the run record, and a frozen output is never repaired.
-- **Pass A:** at L, after `A` passes.
+- **Pass A:** at L, after `A` passes. If a replacement question was merged in (clause 8), that covers each pass A
+  session's own files and the merged files. Only the merged files' hashes are public. The others go in the private
+  provenance record ("Files and commits"; owner, 2026-12-31).
 - **Pass B:** when `B` passes, before the mapping is used and before the second commit.
 - **The omission check:** when `omission` passes, before `proposals.yaml` is written.
 - **Each adjudicator, separately:** when `adjudicator` passes on that adjudicator's own file.
@@ -803,8 +943,8 @@ correct". Packs and reports may cite a PASS only as "evidence and traceability c
 
 **Repairs.** Before its output freezes, the same session may fix formatting only: YAML syntax, indentation or a
 misspelled field name. No decision, label, ruling, chunk id, rule, quote or reason may change. The session sees
-only the checker's lines about its own file, both versions' hashes go in the run record, and the coordinator
-edits nothing. Everything else stops for the owner:
+only the checker's lines about its own file, both versions' hashes go in the run record (for pass A, in the private
+provenance record: "Files and commits"), and the coordinator edits nothing. Everything else stops for the owner:
 - a missing decision, label, reason, quote or document, a missing `no_support` included;
 - a misquote or a wrong rule name, in every session, passes A and B included;
 - a label or ruling that doesn't match its document decisions;
@@ -813,10 +953,12 @@ edits nothing. Everything else stops for the owner:
 
 **Repeats.**
 - A check may be rerun at any time. The S5 and S10 cross-set gates are the exception: never on an unchanged file.
+  After S5's cross-set check has run, a changed file doesn't mean that it runs again: the work stops for the owner's
+  decision ("Files and commits"; owner, 2026-12-31).
 - No session is repeated because of its result. A replacement session needs the owner's authorisation.
-- An edit or addition to the set file after S6 voids the blind copy. S5, S6, the first commit and pass B are
-  repeated, and so are agreement, the omission check and both adjudicators, in fresh sessions the owner
-  authorises. Nothing from the old pass B is reused.
+- An edit or addition to the set file after S6 voids the blind copy, and the work stops for the owner's decision
+  on how to proceed, S5 included (owner, 2026-12-31). S6, the first commit and pass B are repeated, and so are
+  agreement, the omission check and both adjudicators, in fresh sessions the owner authorises. Nothing from the old pass B is reused.
 - After L, only a wording correction that keeps the meaning and the id is possible, and the owner approves the
   exact words first. The original pass A session writes new versions of its files with only that wording changed.
   The frozen originals and their hashes are kept. After S6, the repeat above applies.

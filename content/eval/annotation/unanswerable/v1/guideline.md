@@ -31,7 +31,7 @@
 |---|---|
 | Set | unanswerable |
 | Version | v1 |
-| Guideline status | APPROVED by the owner on 2026-12-16. Incorporates the owner's decisions of 2026-12-15 and 2026-12-16. Amended on 2026-12-23 by R-3 A1; the owner approved the amended text and committed it (`7f3c722`). Updated since, up to 2026-12-28; each change is in §11 |
+| Guideline status | APPROVED by the owner on 2026-12-16. Incorporates the owner's decisions of 2026-12-15 and 2026-12-16. Amended on 2026-12-23 by R-3 A1; the owner approved the amended text and committed it (`7f3c722`). Updated since, up to 2026-12-31; each change is in §11 |
 | Approved by the owner on | 2026-12-16 |
 | Target size (total items, both labels) | **40** [Approved: owner, 2026-12-15]: the intended total number of items in the first-labelled set, whichever their label. Never lowered. Separate floor: at least 10 items labelled `unanswerable` (R-2, D-7); see §1 |
 | Drafted by | Claude, 2026-12-14 (R-3 cl.2) |
@@ -199,6 +199,7 @@ copy, compare or check a labelled held-out file for this set. Now:
   - authorises the tooling, the start of annotation and any Docker use;
   - rules on a failed agreement, a shortfall, a model substitution and any exception for an unresolved
     question;
+  - approves the exact brief of each rewrite before its session starts (S4) [Approved: owner, 2026-12-29];
   - decides on the packs submitted, together or in parts, with a separate record in each evidence pack;
   - makes every commit.
 
@@ -458,7 +459,8 @@ All documents the review manifest lists as `approved`, across the three snapshot
   - Near duplicates across those sets are allowed and need no disposition.
   - When an exact duplicate is found, the coordinator decides which set keeps it and records why; in the
     other set it is reworded (a new id, O-5) or dropped. A change after S6 follows §8, S7
-    [Amended: R-3 A1, 2026-12-23].
+    [Amended: R-3 A1, 2026-12-23]. If a question needs replacement after S5 has
+    run, the work stops for the owner first (§8, S5) [Ruled: owner, 2026-12-31].
   - The check shows only set names, file paths and item ids: never question text, a label or gold
     evidence.
   - **The check** [Plan accepted: owner, 2026-12-15; Plan A]: part of `make eval-sets-check`. It
@@ -559,6 +561,19 @@ commands for them are built (§2). The other prerequisites in §10 are still out
     evidence.
   - **An item pass A can't label (D-7).** Pass A reports it and doesn't rewrite it. The coordinator
     decides whether it is rewritten or dropped, and records the reason. The rest of the set goes on.
+    How it is reported [Approved: owner, 2026-12-29, every point below]:
+    - **If another document supports,** the item is labelled `answerable` and isn't reported. A document whose
+      support can't be decided is recorded as `undecided`, as the README's evidence format requires.
+    - **If no document supports and at least one document's support can't be decided,** pass A gives the item no
+      label, leaves it out of `questions.yaml` and `evidence-a.yaml`, and records its id, the reason and the
+      affected chunks in `cannot-label.yaml` (the README gives the format). It doesn't guess, and it doesn't mark
+      the uncertain chunk `no_support`.
+    - **The report goes to the coordinator only.** It is private, and never enters the repository or the evidence
+      pack.
+    - **The count:** a reported item isn't one of the 40 labelled items. First labelling can't be complete while
+      one is unresolved.
+    - **No session assigns a label to a reported item,** and pass A doesn't stop its run because of one.
+    - **This isn't the omission check's stop** (README), which comes later and is about an unselected chunk.
   - **Material rewrites** [Amended: R-3 A1, 2026-12-23]: only by Opus 5.5, until first labelling is
     declared complete, and never after it. Later issues follow pass B, the omission check and
     adjudication.
@@ -575,6 +590,12 @@ commands for them are built (§2). The other prerequisites in §10 are still out
         or its id, or the U13 report (the private record of the U13 review).
       - **The subject area** is given in words, for that session only. It is the one exception to §7.2's rule
         that no item is mapped to an area, and it isn't a coverage record.
+      - **Approval** [Approved: owner, 2026-12-29]: the coordinator drafts the brief, and the owner approves its
+        exact text before the session starts. The instruction must be derivable from the original question
+        alone. One approval covers one rewrite, and covers the brief, not the new wording.
+      - **The new question** may ask something different within the same broad subject area [Approved: owner,
+        2026-12-29].
+      - The README (R-3 A1, clause 8) has the whole process.
     - **Before a completed rewrite is accepted** [Ruled: owner, 2026-12-28], it needs a fresh U13 review and a
       duplicate check, both by the coordinator:
       - the U13 review compares it by meaning with every row of the calibration file,
@@ -589,6 +610,11 @@ commands for them are built (§2). The other prerequisites in §10 are still out
       recorded. A meaning-neutral correction keeps its id (O-5).
     - Every question changed before first labelling is complete gets a fresh pass A label against its
       final wording, an S5 reword included.
+    - Pass A session allocation follows the applicable owner-approved case rule. A session must not infer or
+      change its allocation from this guideline. [Ruled: owner, 2026-12-31]
+    - **A replacement question** needs a fresh decision for every document [Approved: owner, 2026-12-29]. It
+      counts toward the 40 only once it is accepted and fully labelled. The original doesn't count, and a
+      successful rewrite isn't an exclusion.
   - **Drops and the target** [Amended: R-3 A1, 2026-12-23]: a dropped question counts as one of this
     set's 4 exclusions (S10). A material rewrite that produces a usable question isn't an exclusion.
     - The remaining questions may still be labelled. If the set can't have 40 valid questions when first
@@ -615,8 +641,19 @@ commands for them are built (§2). The other prerequisites in §10 are still out
     owner, 2026-12-15; Plan A]: the whole check, the cross-set check included, with this set's S5
     gate. The gate fails unless this set's own file,
     `content/eval/sets/unanswerable/v1/questions.yaml`, exists and reads in full under its held-out
-    schema (Plan B), and it fails on any exact cross-set duplicate. Incomplete coverage of sets that
-    have no file yet is allowed, and the coverage line states it.
+    schema (Plan B), and it fails on any exact cross-set duplicate. It runs
+    only when the rule below allows, and the coverage line states which files were read.
+  - **When the cross-set check runs** [Ruled: owner, 2026-12-31; all four sets]:
+    - It runs only after every planned rewrite, replacement and drop across all four sets is settled, and all four
+      final question files are ready. The tool doesn't enforce this, so the coordinator confirms it first.
+    - The cross-set record holds the hashes of the final files only. It never keeps a superseded question file's
+      hash, or anything that could confirm an old-to-new link.
+    - If a question needs replacement after S5 has run, the work stops for the owner's explicit decision. Nobody
+      edits, regenerates or replaces the record without that approval.
+    - Any other change after it that could affect a checked question file also stops for the owner's explicit
+      decision on how to proceed. Nobody assumes that S5 repeats, or that the record gains a second hash.
+    - This is about S5 only. By itself, it doesn't stop a set from starting first labelling (S4), finishing its labels
+      or saving its `questions.yaml`. Saving that file doesn't declare first labelling complete.
   - **The cross-set record** [Plan accepted: owner, 2026-12-15; Plan A]: each passing gate run
     appends one block to `content/eval/annotation/unanswerable/v1/cross-set-record.txt`. A failing
     run appends nothing, and nothing ever rewrites or truncates the file. A block holds the stage
@@ -629,14 +666,16 @@ commands for them are built (§2). The other prerequisites in §10 are still out
   - Each disposition is keep, reword (a new item with a new id, under O-5) or drop. A flagged pair is
     never disqualified automatically.
   - **In this set,** a reword is a rewrite of an existing item, not an additional question. A drop is
-    handled as at S4 [Amended: R-3 A1, 2026-12-23].
+    handled as at S4 [Amended: R-3 A1, 2026-12-23]. A reword follows S4's rules on material rewrites, the
+    owner's approval of its brief included [Approved: owner, 2026-12-29].
   - **An exact duplicate of a calibration question is a different case.** It is not listed for a
     disposition and is never kept: it must be reworded or dropped (§7.1) [Ruled: R-2 cl.5].
   - The tooling for these checks on a labelled file is step X's, now built.
   - Each change is re-checked, and the last change is the set's **last first label**.
   - **Where dispositions are kept before the pack exists** [Approved: owner, 2026-12-15]:
     - S5 dispositions go in the coordinator's working notes outside the repository, beside the O-5
-      links, never in a tracked file before S8 [Amended: R-3 A1, 2026-12-23].
+      links, never in a tracked file before S8 [Amended: R-3 A1, 2026-12-23]. The links themselves
+      stay private after S8 too [Ruled: owner, 2026-12-31].
     - The duplicate-check output stays in the coordinator session and is written to no file. No
       annotation session sees it [Amended: R-3 A1, 2026-12-23].
     - **The one exception** [Plan accepted: owner, 2026-12-15; Plan A]: the cross-set record (S5,
@@ -650,6 +689,8 @@ commands for them are built (§2). The other prerequisites in §10 are still out
   records the date and time **L** in IST and UTC, the set file's SHA-256 and the S5 record it rests on.
   Pass A's final output, its evidence file included, is frozen by SHA-256 at the same time. No material
   rewrite is made after L. L starts no clock.
+  - **Not before S5's cross-set check has run** across all four final question files [Ruled: owner, 2026-12-31].
+    Until then, the coordinator doesn't declare L, and no first commit is made (S7).
 - **S6, the blind copy (the coordinator, the same day)** [Ruled: README annotation step 5. Baseline:
   plan S6]:
   - The copy has the labels removed and the order shuffled, with a separate mapping.
@@ -660,14 +701,18 @@ commands for them are built (§2). The other prerequisites in §10 are still out
   [Amended: R-3 A1, 2026-12-23]:
   - **The owner commits the set file (pass A's labels), the blind copy, the cross-set record,
     `evidence-a.yaml` and `run-record.yaml` with pass A's entry** after S6 and before pass B starts (Q6).
-    That run record holds no item decision and no old-to-new link: those are added after S8.
+    That run record holds no item decision: those are added after S8. It never holds an old-to-new link,
+    or anything that could confirm one. Where this guideline sends a hash to the run record, the README ("Files and
+    commits") says which ones the coordinator keeps privately instead [Ruled: owner, 2026-12-31].
     `mapping.yaml` isn't in that commit. It is committed after S8 and before S9 (O-6c). If it is lost,
     it can be regenerated from the unchanged set file and the seed in `blind-copy.yaml`.
   - **That commit holds pass A's labels and evidence,** so pass B must have no repository access. The
     coordinator confirms and records pass B's folder contents, model, prompt and tools before S8.
-  - **An edit or addition to the set file after S6** voids the blind copy. S5 and S6 run again and need a
-    new Q6 commit, and any pass B work already done is redone in a new session.
-  - The O-5 old-to-new links stay in the coordinator's working notes, never in a tracked file before S8.
+  - **An edit or addition to the set file after S6** voids the blind copy. The work stops for the
+    owner's explicit decision on how to proceed, S5 included (§8, S5) [Ruled: owner, 2026-12-31]. S6 runs again
+    and needs a new Q6 commit, and any pass B work already done is redone in a new session.
+  - The O-5 old-to-new links stay in the coordinator's private records, before and after S8, and never go in a
+    tracked file [Ruled: owner, 2026-12-31].
 - **S8, the blind relabel (pass B)** [Ruled: R-3 A1; D-7. Baseline: plan S8] [Amended: R-3 A1,
   2026-12-23]:
   - **Every** item gets exactly one of `unanswerable` or `answerable`, unless pass B can't label it. Pass B
@@ -808,9 +853,8 @@ commands for them are built (§2). The other prerequisites in §10 are still out
   - both ids are preserved;
   - an id is never reused for a materially different question.
 - **Where the links are kept:**
-  - during annotation, in the coordinator's working notes outside the repository, never in a tracked
-    file, and never exposed;
-  - after S8 and before freeze, in the pack's §6.
+  - in the coordinator's private records outside the repository, before and after S8;
+  - never in a tracked file, the run record or the pack [Ruled: owner, 2026-12-31].
 
 ### 9.2 Provenance, by item id (pack §6) [Ruled: R-3 cl.5; TEMPLATE §6. Baseline: plan §3]
 
@@ -819,14 +863,15 @@ commands for them are built (§2). The other prerequisites in §10 are still out
 | Id and text equal to the drafts | Drafted by Claude; labelled in two isolated Claude passes; adjudicated by Claude where needed; not verified by a human [Amended: R-3 A1, 2026-12-23] |
 | Id in the drafts, text corrected without a change of meaning (O-5: id kept) | Drafted by Claude; rewritten by Claude or the owner, saying which; labels as above |
 | Id in no drafts file and linked to no dropped id | Written by the owner |
-| Dropped | Listed, with its link if replaced |
-| New id linked to a dropped draft id (an O-5 material rewrite) | Drafted by Claude; rewritten by Claude or the owner, saying which; labels as above, with the old-to-new link shown (UNA-P10) [Approved: owner, 2026-12-15] |
+| Dropped | Listed. An id replaced by a rewrite is recorded privately instead, and isn't named here [Ruled: owner, 2026-12-31] |
+| New id linked to a dropped draft id (an O-5 material rewrite) | Drafted by Claude; rewritten by Claude or the owner, saying which; labels as above, by its new id only (UNA-P10) [Approved: owner, 2026-12-15]. The old-to-new link isn't shown [Ruled: owner, 2026-12-31] |
 
 - **One TEMPLATE row, two cases.** A rewritten item's record covers:
   - a correction that doesn't change the question's meaning, where the item keeps its id (O-5);
   - an O-5 material rewrite, where the item receives a new id (UNA-P10).
 
-  The old-to-new link (§9.1) distinguishes the second case.
+  In the coordinator's private records, the old-to-new link (§9.1) distinguishes the second case. The pack
+  doesn't show it.
 - The TEMPLATE rows "model-generated item and label" and "authorship unknown" don't apply to
   held-out items.
 - The calibration rows' unknown authorship (Q-1) is stated where the pack names them.
@@ -874,8 +919,8 @@ Status on 2026-12-16, updated on 2026-12-23, 2026-12-26 and 2026-12-28. Every po
   This meets RP1 only. It doesn't authorise S4.
 - **RP10, the cross-set check (before this set's S5).** Resolved as a design on 2026-12-15: Plan A
   [Plan accepted] (§7.1; §8, S5, S10 and S11). Built and committed
-  (`c4fa67f`). Incomplete coverage of sets that
-  have no file yet doesn't block this set's S5: the coverage is recorded, and the pack states it.
+  (`c4fa67f`). When it may run is ruled in
+  §8, S5 [owner, 2026-12-31]. The coverage is recorded, and the pack states it.
 
 **Deferred**
 - **RP2, how `answerable` items are scored:** deferred to EF-2d [Approved: owner, 2026-12-15]. It
@@ -1025,3 +1070,53 @@ and reason (§1).
   - **Not settled by this entry:** how a question about a policy not yet bought is treated, and every other point
     the entry above lists as not settled.
   - **Not changed:** every other rule and requirement. S4 is still on hold. No question was edited.
+- **2026-12-29, how pass A reports an item it can't label (before S4)** [owner; decision log §2, "IP-4, pass A's
+  private report"].
+  - **Reason:** §5.1 and S4 had pass A report such an item, but nothing said where or how.
+  - **Changed:** §8, S4, "An item pass A can't label": when an item is reported, the private `cannot-label.yaml`,
+    who receives it, and how a reported item affects the count. The README has the file's format. This settles
+    the point on pass A in the first 2026-12-29 entry above. The header's "Updated since" date is corrected too.
+  - **Not changed:** what supports a question, the two labels, the target of 40, the floor of 10, the limit of 4,
+    who decides between a rewrite and a drop, the omission check and its stop, and pass B's record of an
+    inability. Every other point those entries list as not settled stays open. S4 is still on hold. No question
+    was edited.
+- **2026-12-29, who approves a rewriter's brief (before S4)** [owner; decision log §2, "IP-14 and CP-6"]. *Reworded
+  on 2026-12-31 by the owner's ruling. The decision log keeps the original wording.*
+  - **Reason:** the approved text didn't say who drafts and approves a brief.
+  - **Changed:** §3, the owner's role; and §8: S4, "Material rewrites", and S5 (a reword follows the same rules).
+  - **Policy here, process elsewhere:** the README's R-3 A1 clause 8 has the whole process. Its tools aren't built.
+  - **Not settled by this entry:** what happens after a rewrite fails its review; who checks a rewrite against the
+    item-writing rules; and what the duplicate check compares before the other sets' files exist.
+  - **Not changed:** what a brief may hold, what a rewriter never receives, the checks before a rewrite is accepted,
+    the new id, the target of 40, the floor of 10 and the limit of 4. S4 is still on hold, and this entry authorises
+    no rewrite, session or merge. No question was edited.
+- **2026-12-31, session allocation and private records (before S4)** [owner; decision log §2, "CP-7 approved" and
+  "One disclosure rule for all four sets"].
+  - **Reason:** the owner ruled that session allocation follows the approved case rules and not this guideline, and
+    that old-to-new links, and anything that could confirm one, stay private after S8 as well as before it.
+  - **Changed:** §8, S4, the sentence on allocation; §8, S5 and S7, and §9, what stays private; and the wording of
+    the entry above. The README's "Files and commits" has the whole rule on what is public. Every earlier statement
+    that the links are published after S8 is replaced.
+  - **Not changed:** every other rule and requirement. S4 is still on hold, and this entry authorises no rewrite,
+    session or merge. No question was edited.
+- **2026-12-31, when S5's cross-set check runs (before S4)** [owner; decision log §2, "S5's cross-set check runs last"].
+  - **Reason:** the owner ruled that the check runs only when all four sets' final question files are ready. This
+    guideline let a set pass S5 while another set had no file.
+  - **Changed:** §8, S5 (the gate and the new point on when it runs); §7.1, the check across the four sets; and
+    RP10. The README's "Files and commits" has the same rule.
+  - **Not changed:** S4, S10, S11 and every other rule. S4 is still on hold. This entry authorises no S5 run,
+    rewrite, session, merge or labelling. No question was edited.
+- **2026-12-31, when first labelling may be declared complete (before S4)** [owner; decision log §2, "CP-12"].
+  - **Reason:** the owner ruled that no set declares first labelling complete, or makes its first commit, until S5's
+    cross-set check has run.
+  - **Changed:** §8, S5 (what a set may do before the check) and L (the gate). The README's "Files and commits" has the
+    whole order.
+  - **Not changed:** every other rule. S4 is still on hold. This entry authorises no labelling, S5 run,
+    rewrite, correction, session, merge or commit. No question was edited.
+- **2026-12-31, S5 doesn't repeat automatically (before S4)** [owner; decision log §2, "S5 repeats" and "CP-12"].
+  - **Reason:** the owner ruled that any change after S5 that could affect a checked question file stops for an
+    explicit decision. This guideline still had S5 running again after an edit.
+  - **Changed:** §8, S5 and S7.
+  - **Not changed:** the blind copy is still void after an edit, and S6, the Q6 commit, pass B and what is built on
+    it are still repeated. S4 is still on hold. This entry authorises no correction, S5 run, session or commit. No question was
+    edited.

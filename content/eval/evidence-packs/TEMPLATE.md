@@ -50,7 +50,7 @@ A set counts toward a gate only from the approval above.
 ## 6. Annotation
 - Who labelled, when, and how. The first labelling is blind to any draft (R-3).
 - **R-3 amendment 1 sets:** the exact model identifier and session of pass A, pass B, the omission check
-  and each adjudicator, and of any Opus 5.5 rewriting session with the ids it rewrote; the paths and SHA-256 of the annotation files (README, "Files and commits"); any
+  and each adjudicator, and of any Opus 5.5 rewriting session with the new ids it produced, never the ids they replace; the paths and SHA-256 of the committed annotation files, and no hash, count or id that the README keeps private (README, "Files and commits"); any
   model substitution, with the owner's ruling. Describe the passes as isolated, never as independent.
 - **Authorship and file creation are recorded separately** for model-drafted items: the model that
   authored the question's wording, and the model that only wrote the file, where they differ
@@ -83,8 +83,11 @@ A set counts toward a gate only from the approval above.
   - where the two adjudicators differed or couldn't decide;
   - every exclusion with its reason, the cumulative count against this set's limit of 4
     (drops before first labelling was complete, plus exclusions at adjudication), and any exception the owner made;
-  - every item rewritten or dropped before first labelling was complete, with its reason, any new id and,
-    in a retrieval set, the reserve that took its place.
+  - every item dropped before first labelling was complete, with its reason and, in a retrieval set, the
+    reserve that took its place;
+  - every question rewritten before first labelling was complete, by its new id only, with this reason word for
+    word: "Rewritten following the applicable review step." Never name the original question, show an
+    old-to-new link, or say what was uncertain (README, "Files and commits"; owner, 2026-12-31).
 
 ## 8. Quality checks
 - **Blind relabel.** State whether it was done by the owner or by an isolated model pass. For model
