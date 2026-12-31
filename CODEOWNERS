@@ -38,3 +38,5 @@
 # The governance files themselves: compliance
 /CODEOWNERS @jiten0709
 /RELEASING.md @jiten0709
+# Isolation tooling for annotation sessions (what a session can reach): architecture and InfoSec
+/tools/annotation/ @jiten0709

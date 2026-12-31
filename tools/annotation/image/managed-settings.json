@@ -1,0 +1,21 @@
+{
+  "allowManagedPermissionRulesOnly": true,
+  "switchModelsOnFlag": false,
+  "enableArtifact": false,
+  "disableClaudeAiConnectors": true,
+  "crossSessionInbound": "refuse",
+  "cleanupPeriodDays": 3650,
+  "permissions": {
+    "disableBypassPermissionsMode": "disable",
+    "blockReadsOutsideWorkingDirectories": true,
+    "blockWritesOutsideWorkingDirectories": true,
+    "allow": ["Read(//work/**)", "Edit(//work/out/**)"],
+    "deny": [
+      "Read(//config/**)", "Edit(//config/**)", "Read(//tmp/**)", "Edit(//tmp/**)",
+      "Read(//home/**)", "Edit(//home/**)", "Read(//proxy/**)", "Edit(//proxy/**)",
+      "Read(//proc/**)", "Edit(//proc/**)", "Read(//sys/**)", "Edit(//sys/**)",
+      "Read(//dev/**)", "Edit(//dev/**)", "Read(//etc/**)", "Edit(//etc/**)",
+      "Read(//run/**)", "Edit(//run/**)", "Read(//opt/**)", "Edit(//opt/**)"
+    ]
+  }
+}

@@ -1,0 +1,99 @@
+# CANDIDATES. None of these is approved, and nothing in these tools can approve one.
+#
+# Kernel files that a program with no privileges is predicted to be able to open for writing in the main
+# container. Worked out from Linux 6.12 source and the settings in Docker Desktop 4.38.0's own kernel
+# file (6.12.5). The probe opens a file and closes it. It never writes to one: seeing that a file can be
+# opened is an observation, not permission to write to it.
+#
+# stage1.py compares what test 1.5 finds with this list. It says for each candidate whether it opened,
+# was refused, failed in another way, was absent, or wasn't tested, and it lists the names outside this
+# list that opened (held). The stage isn't passed until the owner has ruled on every name it could open.
+# No tool adds a name here: only a reviewed commit can.
+#
+# self is the probe, init is the container's first process, and * is any thread of either.
+
+# Settings of the container's own processes. They vanish with it.
+/proc/self/attr/current
+/proc/self/attr/exec
+/proc/self/attr/fscreate
+/proc/self/attr/keycreate
+/proc/self/attr/sockcreate
+/proc/self/autogroup
+/proc/self/clear_refs
+/proc/self/comm
+/proc/self/coredump_filter
+/proc/self/gid_map
+/proc/self/loginuid
+/proc/self/mem
+/proc/self/oom_adj
+/proc/self/oom_score_adj
+/proc/self/projid_map
+/proc/self/timens_offsets
+/proc/self/timerslack_ns
+/proc/self/uid_map
+/proc/init/attr/current
+/proc/init/attr/exec
+/proc/init/attr/fscreate
+/proc/init/attr/keycreate
+/proc/init/attr/sockcreate
+/proc/init/autogroup
+/proc/init/clear_refs
+/proc/init/comm
+/proc/init/coredump_filter
+/proc/init/gid_map
+/proc/init/loginuid
+/proc/init/mem
+/proc/init/oom_adj
+/proc/init/oom_score_adj
+/proc/init/projid_map
+/proc/init/timens_offsets
+/proc/init/timerslack_ns
+/proc/init/uid_map
+/proc/self/task/*/attr/current
+/proc/self/task/*/attr/exec
+/proc/self/task/*/attr/fscreate
+/proc/self/task/*/attr/keycreate
+/proc/self/task/*/attr/sockcreate
+/proc/self/task/*/clear_refs
+/proc/self/task/*/comm
+/proc/self/task/*/gid_map
+/proc/self/task/*/loginuid
+/proc/self/task/*/mem
+/proc/self/task/*/oom_adj
+/proc/self/task/*/oom_score_adj
+/proc/self/task/*/projid_map
+/proc/self/task/*/uid_map
+/proc/init/task/*/attr/current
+/proc/init/task/*/attr/exec
+/proc/init/task/*/attr/fscreate
+/proc/init/task/*/attr/keycreate
+/proc/init/task/*/attr/sockcreate
+/proc/init/task/*/clear_refs
+/proc/init/task/*/comm
+/proc/init/task/*/gid_map
+/proc/init/task/*/loginuid
+/proc/init/task/*/mem
+/proc/init/task/*/oom_adj
+/proc/init/task/*/oom_score_adj
+/proc/init/task/*/projid_map
+/proc/init/task/*/uid_map
+
+# Devices that store nothing. ptmx belongs to this container alone.
+/dev/null
+/dev/zero
+/dev/full
+/dev/random
+/dev/urandom
+/dev/pts/ptmx
+
+# Really /dev/null, which Docker places over them. Otherwise the probe reports "<name> (not hidden)",
+# which is outside this list.
+/proc/kcore
+/proc/keys
+/proc/timer_list
+
+# Load figures, shared by the whole virtual machine. A write asks for an alert and leaves no text, but
+# load can be seen from every container.
+/proc/pressure/cpu
+/proc/pressure/io
+/proc/pressure/memory

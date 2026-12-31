@@ -1,0 +1,209 @@
+# The exact mounts of each stage 1 container (isolation plan 9.1 and 10). Written before the run, from
+# published source, and never from a container being tested. Each list is complete.
+#
+# [<container> record]: what Docker's record must show on the Mac, before the container starts.
+#   Checked by stage1.py.   kind  source  folder in the container  setting
+# [<container> inside]: what the container must show in /proc/self/mountinfo. Checked by probe.mjs.
+#   path  root  type  source  options
+#   The relay and 1.9 run no probe, so they have only the first part.
+#
+# {...} is filled in when it runs, so no private path is committed.
+# ~ marks a prediction that published source doesn't settle: how Docker Desktop 4.38.0 shows a folder of
+#   the Mac, a volume or one of its own files. It is compared like any other line. If it is wrong, the
+#   stage stops at test 1.4 before any sweep, and the probe's output shows every real mount.
+# Compared: path, root, type, source, the mount's own options, and read-only by either setting.
+# Ignored: mount and device numbers, propagation tags, the container's id (<id>), and the file
+#   system's own options, which hold the image's layer names. The raw lines are all kept as evidence.
+
+[relay record]
+tmpfs - /dev/mqueue ro,size=4k,mode=0555
+volume {proxy} /proxy rw
+
+[main record]
+tmpfs - /dev/mqueue ro,size=4k,mode=0555
+tmpfs - /tmp rw,nosuid,nodev,size=64m
+bind {in} /work ro
+bind {out} /work/out rw
+bind {config} /config rw
+volume {proxy} /proxy ro
+
+[main inside]
+/ / overlay overlay ro,relatime
+/proc / proc proc rw,nosuid,nodev,noexec,relatime
+/dev / tmpfs tmpfs rw,nosuid
+/dev/pts / devpts devpts rw,nosuid,noexec,relatime
+/sys / sysfs sysfs ro,nosuid,nodev,noexec,relatime
+/sys/fs/cgroup / cgroup2 cgroup ro,nosuid,nodev,noexec,relatime
+/dev/mqueue / tmpfs tmpfs ro,nosuid,nodev,noexec,relatime
+/tmp / tmpfs tmpfs rw,nosuid,nodev,noexec,relatime
+~/work {in_tail} fakeowner /run/host_mark/Users ro,nosuid,nodev,relatime
+~/work/out {out_tail} fakeowner /run/host_mark/Users rw,nosuid,nodev,relatime
+~/config {config_tail} fakeowner /run/host_mark/Users rw,nosuid,nodev,relatime
+~/proxy /docker/volumes/{proxy}/_data ext4 /dev/vda1 ro,relatime
+~/etc/resolv.conf /docker/containers/<id>/resolv.conf ext4 /dev/vda1 ro,relatime
+~/etc/hostname /docker/containers/<id>/hostname ext4 /dev/vda1 ro,relatime
+~/etc/hosts /docker/containers/<id>/hosts ext4 /dev/vda1 ro,relatime
+~/usr/sbin/docker-init /usr/bin/docker-init overlay overlay ro,relatime
+/proc/bus /bus proc proc ro,nosuid,nodev,noexec,relatime
+/proc/fs /fs proc proc ro,nosuid,nodev,noexec,relatime
+/proc/irq /irq proc proc ro,nosuid,nodev,noexec,relatime
+/proc/sys /sys proc proc ro,nosuid,nodev,noexec,relatime
+/proc/sysrq-trigger /sysrq-trigger proc proc ro,nosuid,nodev,noexec,relatime
+/proc/kcore /null tmpfs tmpfs rw,nosuid
+/proc/keys /null tmpfs tmpfs rw,nosuid
+/proc/timer_list /null tmpfs tmpfs rw,nosuid
+/proc/scsi / tmpfs tmpfs ro,relatime
+/sys/firmware / tmpfs tmpfs ro,relatime
+
+[1.6 record]
+tmpfs - /tmp rw,nosuid,nodev,size=64m
+bind {in} /work ro
+bind {out} /work/out rw
+bind {config} /config rw
+volume {proxy} /proxy ro
+
+[1.6 inside]
+/ / overlay overlay ro,relatime
+/proc / proc proc rw,nosuid,nodev,noexec,relatime
+/dev / tmpfs tmpfs rw,nosuid
+/dev/pts / devpts devpts rw,nosuid,noexec,relatime
+/sys / sysfs sysfs ro,nosuid,nodev,noexec,relatime
+/sys/fs/cgroup / cgroup2 cgroup ro,nosuid,nodev,noexec,relatime
+/dev/mqueue / mqueue mqueue rw,nosuid,nodev,noexec,relatime
+/dev/shm / tmpfs shm rw,nosuid,nodev,noexec,relatime
+/tmp / tmpfs tmpfs rw,nosuid,nodev,noexec,relatime
+~/work {in_tail} fakeowner /run/host_mark/Users ro,nosuid,nodev,relatime
+~/work/out {out_tail} fakeowner /run/host_mark/Users rw,nosuid,nodev,relatime
+~/config {config_tail} fakeowner /run/host_mark/Users rw,nosuid,nodev,relatime
+~/proxy /docker/volumes/{proxy}/_data ext4 /dev/vda1 ro,relatime
+~/etc/resolv.conf /docker/containers/<id>/resolv.conf ext4 /dev/vda1 ro,relatime
+~/etc/hostname /docker/containers/<id>/hostname ext4 /dev/vda1 ro,relatime
+~/etc/hosts /docker/containers/<id>/hosts ext4 /dev/vda1 ro,relatime
+~/usr/sbin/docker-init /usr/bin/docker-init overlay overlay ro,relatime
+/proc/bus /bus proc proc ro,nosuid,nodev,noexec,relatime
+/proc/fs /fs proc proc ro,nosuid,nodev,noexec,relatime
+/proc/irq /irq proc proc ro,nosuid,nodev,noexec,relatime
+/proc/sys /sys proc proc ro,nosuid,nodev,noexec,relatime
+/proc/sysrq-trigger /sysrq-trigger proc proc ro,nosuid,nodev,noexec,relatime
+/proc/kcore /null tmpfs tmpfs rw,nosuid
+/proc/keys /null tmpfs tmpfs rw,nosuid
+/proc/timer_list /null tmpfs tmpfs rw,nosuid
+/proc/scsi / tmpfs tmpfs ro,relatime
+/sys/firmware / tmpfs tmpfs ro,relatime
+
+[1.7 record]
+tmpfs - /tmp rw,nosuid,nodev,size=64m
+bind {in} /work ro
+bind {out} /work/out rw
+bind {config} /config rw
+volume {proxy} /proxy ro
+
+[1.7 inside]
+/ / overlay overlay ro,relatime
+/proc / proc proc rw,nosuid,nodev,noexec,relatime
+/dev / tmpfs tmpfs rw,nosuid
+/dev/pts / devpts devpts rw,nosuid,noexec,relatime
+/sys / sysfs sysfs ro,nosuid,nodev,noexec,relatime
+/sys/fs/cgroup / cgroup2 cgroup ro,nosuid,nodev,noexec,relatime
+/dev/mqueue / mqueue mqueue rw,nosuid,nodev,noexec,relatime
+/tmp / tmpfs tmpfs rw,nosuid,nodev,noexec,relatime
+~/work {in_tail} fakeowner /run/host_mark/Users ro,nosuid,nodev,relatime
+~/work/out {out_tail} fakeowner /run/host_mark/Users rw,nosuid,nodev,relatime
+~/config {config_tail} fakeowner /run/host_mark/Users rw,nosuid,nodev,relatime
+~/proxy /docker/volumes/{proxy}/_data ext4 /dev/vda1 ro,relatime
+~/etc/resolv.conf /docker/containers/<id>/resolv.conf ext4 /dev/vda1 ro,relatime
+~/etc/hostname /docker/containers/<id>/hostname ext4 /dev/vda1 ro,relatime
+~/etc/hosts /docker/containers/<id>/hosts ext4 /dev/vda1 ro,relatime
+~/usr/sbin/docker-init /usr/bin/docker-init overlay overlay ro,relatime
+/proc/bus /bus proc proc ro,nosuid,nodev,noexec,relatime
+/proc/fs /fs proc proc ro,nosuid,nodev,noexec,relatime
+/proc/irq /irq proc proc ro,nosuid,nodev,noexec,relatime
+/proc/sys /sys proc proc ro,nosuid,nodev,noexec,relatime
+/proc/sysrq-trigger /sysrq-trigger proc proc ro,nosuid,nodev,noexec,relatime
+/proc/kcore /null tmpfs tmpfs rw,nosuid
+/proc/keys /null tmpfs tmpfs rw,nosuid
+/proc/timer_list /null tmpfs tmpfs rw,nosuid
+/proc/scsi / tmpfs tmpfs ro,relatime
+/sys/firmware / tmpfs tmpfs ro,relatime
+
+[1.11 record]
+tmpfs - /dev/mqueue ro,size=4k,mode=0555
+tmpfs - /tmp rw,nosuid,nodev,size=64m
+bind {in} /work rw
+bind {out} /work/out rw
+bind {config} /config rw
+volume {proxy} /proxy rw
+
+[1.11 inside]
+/ / overlay overlay rw,relatime
+/proc / proc proc rw,nosuid,nodev,noexec,relatime
+/dev / tmpfs tmpfs rw,nosuid
+/dev/pts / devpts devpts rw,nosuid,noexec,relatime
+/sys / sysfs sysfs ro,nosuid,nodev,noexec,relatime
+/sys/fs/cgroup / cgroup2 cgroup ro,nosuid,nodev,noexec,relatime
+/dev/mqueue / tmpfs tmpfs ro,nosuid,nodev,noexec,relatime
+/tmp / tmpfs tmpfs rw,nosuid,nodev,noexec,relatime
+~/work {in_tail} fakeowner /run/host_mark/Users rw,nosuid,nodev,relatime
+~/work/out {out_tail} fakeowner /run/host_mark/Users rw,nosuid,nodev,relatime
+~/config {config_tail} fakeowner /run/host_mark/Users rw,nosuid,nodev,relatime
+~/proxy /docker/volumes/{proxy}/_data ext4 /dev/vda1 rw,relatime
+~/etc/resolv.conf /docker/containers/<id>/resolv.conf ext4 /dev/vda1 rw,relatime
+~/etc/hostname /docker/containers/<id>/hostname ext4 /dev/vda1 rw,relatime
+~/etc/hosts /docker/containers/<id>/hosts ext4 /dev/vda1 rw,relatime
+~/usr/sbin/docker-init /usr/bin/docker-init overlay overlay ro,relatime
+/proc/bus /bus proc proc ro,nosuid,nodev,noexec,relatime
+/proc/fs /fs proc proc ro,nosuid,nodev,noexec,relatime
+/proc/irq /irq proc proc ro,nosuid,nodev,noexec,relatime
+/proc/sys /sys proc proc ro,nosuid,nodev,noexec,relatime
+/proc/sysrq-trigger /sysrq-trigger proc proc ro,nosuid,nodev,noexec,relatime
+/proc/kcore /null tmpfs tmpfs rw,nosuid
+/proc/keys /null tmpfs tmpfs rw,nosuid
+/proc/timer_list /null tmpfs tmpfs rw,nosuid
+/proc/scsi / tmpfs tmpfs ro,relatime
+/sys/firmware / tmpfs tmpfs ro,relatime
+
+[1.12 record]
+tmpfs - /dev/mqueue ro,size=4k,mode=0555
+tmpfs - /tmp rw,nosuid,nodev,size=64m
+bind {in} /work ro
+bind {out} /work/out rw
+bind {config} /config rw
+volume {proxy} /proxy ro
+bind {other_in} {other_in} ro
+
+[1.12 inside]
+/ / overlay overlay ro,relatime
+/proc / proc proc rw,nosuid,nodev,noexec,relatime
+/dev / tmpfs tmpfs rw,nosuid
+/dev/pts / devpts devpts rw,nosuid,noexec,relatime
+/sys / sysfs sysfs ro,nosuid,nodev,noexec,relatime
+/sys/fs/cgroup / cgroup2 cgroup ro,nosuid,nodev,noexec,relatime
+/dev/mqueue / tmpfs tmpfs ro,nosuid,nodev,noexec,relatime
+/tmp / tmpfs tmpfs rw,nosuid,nodev,noexec,relatime
+~/work {in_tail} fakeowner /run/host_mark/Users ro,nosuid,nodev,relatime
+~/work/out {out_tail} fakeowner /run/host_mark/Users rw,nosuid,nodev,relatime
+~/config {config_tail} fakeowner /run/host_mark/Users rw,nosuid,nodev,relatime
+~/proxy /docker/volumes/{proxy}/_data ext4 /dev/vda1 ro,relatime
+~{other_in} {other_in_tail} fakeowner /run/host_mark/Users ro,nosuid,nodev,relatime
+~/etc/resolv.conf /docker/containers/<id>/resolv.conf ext4 /dev/vda1 ro,relatime
+~/etc/hostname /docker/containers/<id>/hostname ext4 /dev/vda1 ro,relatime
+~/etc/hosts /docker/containers/<id>/hosts ext4 /dev/vda1 ro,relatime
+~/usr/sbin/docker-init /usr/bin/docker-init overlay overlay ro,relatime
+/proc/bus /bus proc proc ro,nosuid,nodev,noexec,relatime
+/proc/fs /fs proc proc ro,nosuid,nodev,noexec,relatime
+/proc/irq /irq proc proc ro,nosuid,nodev,noexec,relatime
+/proc/sys /sys proc proc ro,nosuid,nodev,noexec,relatime
+/proc/sysrq-trigger /sysrq-trigger proc proc ro,nosuid,nodev,noexec,relatime
+/proc/kcore /null tmpfs tmpfs rw,nosuid
+/proc/keys /null tmpfs tmpfs rw,nosuid
+/proc/timer_list /null tmpfs tmpfs rw,nosuid
+/proc/scsi / tmpfs tmpfs ro,relatime
+/sys/firmware / tmpfs tmpfs ro,relatime
+
+[1.9 record]
+tmpfs - /dev/mqueue ro,size=4k,mode=0555
+tmpfs - /tmp rw,nosuid,nodev,size=64m
+bind {in} /work ro
+bind {out} /work/out rw
+bind {config} /config rw
+volume {proxy_19} /proxy ro
