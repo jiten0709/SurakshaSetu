@@ -579,6 +579,7 @@ class Stage:
         self.mounts = (tools / "expected-mounts.txt").read_text()
         self.markers = Markers(run.record / "markers.jsonl")
         self.started: list[str] = []
+        self.stopped: list[str] = []
         self.made: dict[str, str] = {}
         self.volumes: dict[str, str] = {}  # name -> when Docker says it was made
         self.results: dict[str, str] = dict.fromkeys(ALL_TESTS, "NOT_RUN")
@@ -635,6 +636,7 @@ class Stage:
         name = next((c for c, made in self.made.items() if made == container_id), None)
         if name and is_ours(self.inspect(container_id), self.run, name, container_id):
             self.ask("docker", "stop", "--time", "10", container_id)
+            self.stopped.append(container_id)
             return
         raise Stop("UNPROVEN", "Docker doesn't show it as this run's, so it wasn't stopped")
 
@@ -748,15 +750,24 @@ class Stage:
         self.save("relay/ns.json", ns)
         return relay, ns
 
-    def end_relay(self, relay: str) -> None:
+    def save_relay(self, relay: str) -> str:
+        """Keep the relay's log and its state as they are now. Returns the log (bug #57)."""
+        record = self.inspect(relay)
+        if not is_ours(record, self.run, "relay", relay):
+            raise Stop("UNPROVEN", "Docker doesn't show the relay as this run's")
+        ours = relay in self.stopped
+        self.save("relay/end.json", end_fields(record, stopped_by_us=ours))
         log = self.shell.run(["docker", "logs", relay])
-        self.save("relay/relay.log", log.stdout + log.stderr)
         if log.returncode != 0:
             raise Stop("UNPROVEN", "the relay's log can't be read")
-        if log.stdout or log.stderr:
+        self.save("relay/relay.log", log.stdout + log.stderr)
+        return log.stdout + log.stderr
+
+    def end_relay(self, relay: str) -> None:
+        if self.save_relay(relay):
             raise Stop("BREACH", "the relay was asked for something. Its log should be empty")
         self.stop(relay)
-        self.save("relay/end.json", end_fields(self.inspect(relay), stopped_by_us=True))
+        self.save_relay(relay)
 
     def test_19(self) -> None:
         container_id = self.create("1.9")
@@ -858,6 +869,13 @@ class Stage:
                 except Exception as error:
                     reason = str(error) if isinstance(error, Stop) else type(error).__name__
                     doubts.append(f"STILL RUNNING? Check container {container_id[:12]} ({reason})")
+            relay = self.made.get("relay")
+            if relay in self.started:  # however it ended, and before anything could remove it
+                try:
+                    if self.save_relay(relay) and result != "BREACH":
+                        doubts.append("the relay was asked for something. See relay/relay.log")
+                except Exception:
+                    doubts.append("the relay's log or last state wasn't saved. Docker still has it")
             try:
                 changed = self.other_changes(before) if before is not None else []
                 doubts += [f"other Docker {kind} changed while the stage ran" for kind in changed]
@@ -1095,6 +1113,11 @@ def clean_steps(shell: Shell, run: Run) -> list[Step]:
             raise Refused("Docker doesn't show it as this run's")
         if record["State"]["Status"] not in ("created", "exited"):
             raise Refused("it isn't stopped")
+        if name == "relay" and record["State"]["Status"] == "exited":
+            log, end = (run.record / "relay" / f for f in ("relay.log", "end.json"))
+            kept = json.loads(end.read_text()) if log.is_file() and end.is_file() else {}
+            if kept != end_fields(record, stopped_by_us=kept.get("stopped_by_us") is True):
+                raise Refused("its log and last state aren't in the evidence")
 
     def check_volume(name: str, made: str) -> None:
         v = shown("volume", "inspect", name)

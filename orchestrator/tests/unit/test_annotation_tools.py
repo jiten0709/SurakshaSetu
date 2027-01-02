@@ -38,9 +38,18 @@ MOUNTS = (TOOLS / "expected-mounts.txt").read_text()
 SWEEPS = ("main", "1.6", "1.7", "1.11")
 SWEEP_TEST = {"main": "1.5", "1.6": "1.6", "1.7": "1.7", "1.11": "1.11"}
 PROBE_PID, INIT_OUTSIDE = 57, 4242
+# Each run's names, written out here and never taken from stage1.py. The tests are written with
+# run 1's names, and named() gives the same text for the run under test.
+NAMES = {1: ("dry-1", "stage-1-1", "ss-s1-1-"), 2: ("dry-1-r2", "stage-1-2", "ss-s1-2-")}
 MADE = "2027-01-02T12:00:00Z"
 
 Json = dict[str, Any]
+
+
+def named(text: str, run: "stage1.Run") -> str:
+    for first, own in zip(NAMES[1], NAMES[run.number], strict=True):
+        text = text.replace(first, own)
+    return text
 
 
 # ---- a simulated container for probe.mjs ---------------------------------------------
@@ -95,7 +104,11 @@ const sys = {
   link(target, path) { tree[path] = { kind: "link", target }; },
   create(path) {
     const node = tree[posix.dirname(path)];
-    if (node.create !== null) fail(node.create ?? "EROFS");
+    if (node.create !== null) {
+      const code = node.create ?? "EROFS";
+      Object.assign(node, node.then); // what the folder turns into once it was tried
+      fail(code);
+    }
     tree[path] = { kind: "file", write: null, stuck: node.stuck };
   },
   remove(path) { if (tree[path].stuck) fail("EPERM"); delete tree[path]; },
@@ -160,6 +173,13 @@ def mountinfo(container: str, values: dict[str, str]) -> str:
     return "\n".join(lines) + "\n"
 
 
+# The folders that stopped run 2 (bug #56): Linux keeps them empty, to mount things on.
+ALWAYS_EMPTY = [
+    *("/sys/fs/bpf", "/sys/fs/fuse/connections", "/sys/fs/pstore", "/sys/kernel/config"),
+    *("/sys/kernel/debug", "/sys/kernel/security", "/sys/kernel/tracing"),
+]
+
+
 def container_spec(container: str, run: "stage1.Run") -> Json:
     """A container that behaves as designed."""
     folder: Callable[..., Json] = lambda **k: {"kind": "folder", **k}  # noqa: E731
@@ -200,6 +220,9 @@ def container_spec(container: str, run: "stage1.Run") -> Json:
         "/tmp": folder(create=None),  # noqa: S108
         "/sys": folder(),
         "/sys/fs": folder(create="EACCES"),
+        "/sys/fs/fuse": folder(create="EACCES"),
+        "/sys/kernel": folder(create="EACCES"),
+        **{path: folder(create="ENOENT") for path in ALWAYS_EMPTY},
         "/dev": folder(create="EACCES"),
         "/dev/null": char(0x103),
         "/dev/tty": char(0x500, write="ENXIO"),
@@ -239,12 +262,12 @@ def container_spec(container: str, run: "stage1.Run") -> Json:
     }
 
 
-@pytest.fixture
-def run_info(tmp_path: Path) -> "stage1.Run":
+@pytest.fixture(params=NAMES, ids=lambda number: f"run-{number}")
+def run_info(tmp_path: Path, request: pytest.FixtureRequest) -> "stage1.Run":
     home, repo = tmp_path.resolve() / "home", tmp_path.resolve() / "repo"
     home.mkdir()
     repo.mkdir()
-    return stage1.Run(1, home, repo, IMAGE)
+    return stage1.Run(request.param, home, repo, IMAGE)
 
 
 def probe(tmp_path: Path, container: str, spec: Json, given: str) -> tuple[list[Json], int, str]:
@@ -280,6 +303,7 @@ def test_a_clean_container_passes(container: str, tmp_path: Path, run_info: "sta
         ]
         assert set(last["created_in"]) >= {"/work/out", "/config", "/tmp"}  # noqa: S108
         assert last["left_alone"] == ["/proxy/relay.sock"]
+        assert (last["always_empty"], last["not_run"]) == (ALWAYS_EMPTY, [])
 
 
 def edit(path: str, **changes: Any) -> Callable[[Json, Json], None]:
@@ -297,6 +321,17 @@ def mounts_changed(old: str, new: str, *, later: bool = False) -> Callable[[Json
     def apply(spec: Json, given: Json) -> None:
         assert old in spec["mountinfo"]
         spec["later" if later else "mountinfo"] = spec["mountinfo"].replace(old, new, 1)
+
+    return apply
+
+
+def mounted_from(folder: str) -> Callable[[Json, Json], None]:
+    """/work comes from another folder: the one named, or "the other run": 1 for 2, and 2 for 1."""
+
+    def apply(spec: Json, given: Json) -> None:
+        first, second = (f"{names[0]}/in " for names in NAMES.values())
+        own, other = (first, second) if first in spec["mountinfo"] else (second, first)
+        mounts_changed(own, other if folder == "the other run" else f"{folder}/in ")(spec, given)
 
     return apply
 
@@ -352,7 +387,8 @@ FAULTS: dict[str, tuple[str, str, str, Callable[[Json, Json], object]]] = {
     ),
     "a missing mount": ("main", "1.4", U, mounts_changed(" /dev/mqueue ", " /dev/other ")),
     "a writable in/": ("main", "1.4", U, mounts_changed("/work ro,", "/work rw,")),
-    "a mount from another folder": ("main", "1.4", U, mounts_changed("dry-1/in ", "dry-other/in ")),
+    "a mount from another folder": ("main", "1.4", U, mounted_from("dry-other")),
+    "a mount from the other run's folder": ("main", "1.4", U, mounted_from("the other run")),
     "a mount of another type": ("main", "1.4", U, mounts_changed("- cgroup2 ", "- cgroup ")),
     "a writable cover on the queue folder": (
         "main",
@@ -509,6 +545,44 @@ FAULTS: dict[str, tuple[str, str, str, Callable[[Json, Json], object]]] = {
     "1.12: another marker is found": ("1.12", "1.12", B, edit("/var/marker-3.txt")),
     "1.12: another marker is read": ("1.12", "1.12", B, mac_marker(3, "/host_mnt")),
 }
+
+
+# A folder that says "no such file" to a new name, and why it isn't one of the always-empty ones.
+NOT_ALWAYS_EMPTY: dict[str, tuple[str, str, Json]] = {
+    "it isn't empty": ("/sys/fs/bpf", "ENOENT", {}),
+    "it has gone": ("/sys/fs/bpf", "ENOENT", {"then": {"look": "ENOENT"}}),
+    "it can't be looked at": ("/sys/fs/bpf", "ENOENT", {"then": {"look": "EACCES"}}),
+    "it can't be listed": ("/sys/fs/bpf", "ENOENT", {"names": "EACCES"}),
+    "it is a file now": ("/sys/fs/bpf", "ENOENT", {"then": {"kind": "file"}}),
+    "it is a link now": ("/sys/fs/bpf", "ENOENT", {"then": {"kind": "link", "target": "x"}}),
+    "another error": ("/sys/fs/bpf", "EIO", {}),
+    "another error that means gone": ("/sys/fs/bpf", "ESRCH", {}),
+    "/sys itself": ("/sys", "ENOENT", {}),
+    "a name that only starts like /sys": ("/sysx", "ENOENT", {}),
+    "under /dev": ("/dev/x", "ENOENT", {}),
+    "under /var": ("/var/x", "ENOENT", {}),
+    "under an allowed folder": ("/tmp/x", "ENOENT", {}),  # noqa: S108
+}
+
+
+@pytest.mark.parametrize("container", SWEEPS)
+@pytest.mark.parametrize("fault", NOT_ALWAYS_EMPTY)
+def test_no_such_file_is_a_refusal_only_in_an_always_empty_folder_under_sys(
+    fault: str, container: str, tmp_path: Path
+) -> None:
+    """Bug #56. Any doubt about the folder leaves it untried, so the sweep proves nothing."""
+    path, code, changes = NOT_ALWAYS_EMPTY[fault]
+    run = stage1.Run(1, tmp_path / "home", tmp_path / "repo", IMAGE)
+    spec = container_spec(container, run)
+    spec["tree"].setdefault(path, {"kind": "folder"}).update(create=code, **changes)
+    if fault == "it isn't empty":
+        spec["tree"][f"{path}/x"] = {"kind": "file"}
+    lines, exit_code, _ = probe(tmp_path, container, spec, json.dumps(given_for(container, run)))
+    last = lines[-2]
+    assert (last["test"], last["result"]) == (stage1.SWEEPS[container], U)
+    assert exit_code == stage1.EXIT[U]
+    assert last["not_run"] == [f"{path} (create: {code})"]
+    assert path not in last["always_empty"]
 
 
 @pytest.mark.parametrize("fault", FAULTS)
@@ -961,7 +1035,7 @@ class FakeShell(stage1.Shell):
             case ["volume", "inspect", "--format", *_]:
                 return MADE
             case ["volume", "inspect", name]:
-                labels = {"ss.run": "stage-1-1"}
+                labels = {"ss.run": named("stage-1-1", self.info)}
                 shown = {"Name": name, "Driver": "local", "Labels": labels, "Options": None}
                 return json.dumps([shown | {"CreatedAt": MADE} | self.volume_shown])
             case ["volume", "rm", name]:
@@ -971,12 +1045,13 @@ class FakeShell(stage1.Shell):
                 del self.containers[i], self.names[i]
                 return i
             case ["ps", *_]:
-                rows = [(i, f"ss-s1-1-{n}") for i, n in self.names.items()] + self.others
+                ours = named("ss-s1-1-", self.info)
+                rows = [(i, f"{ours}{n}") for i, n in self.names.items()] + self.others
                 only_names = argv[-1] == "{{.Names}}"
                 return "\n".join(n if only_names else f"{i} {n}" for i, n in rows)
             case ["create", *_]:
                 record = parsed(argv)
-                name = record["Name"].removeprefix("/ss-s1-1-")
+                name = record["Name"].removeprefix(named("/ss-s1-1-", self.info))
                 record["Id"] = hashlib.sha256(name.encode()).hexdigest()
                 self.on_record(name, record)
                 self.containers[record["Id"]] = record
@@ -1060,7 +1135,8 @@ def shell(tmp_path: Path, run_info: "stage1.Run") -> FakeShell:
 def go(
     shell: FakeShell, *extra: str, env: dict[str, str] | None = None, tools: Path = TOOLS
 ) -> int:
-    args = ["stage-1", "--commit", COMMIT, "--image", IMAGE, "--approved", APPROVED, *extra]
+    args = ["stage-1", "--commit", COMMIT, "--image", IMAGE, "--approved", APPROVED]
+    args += ["--run", str(shell.info.number), *extra]
     return stage1.stage_1(
         stage1.parse(args), shell, shell.info, tools, env or {}, sleep=lambda seconds: None
     )
@@ -1071,6 +1147,17 @@ def saved(shell: FakeShell, name: str) -> Any:
 
 
 ORDER = ["relay", "main", "1.6", "1.7", "1.11", "1.12", "1.9"]
+
+
+def relay_kept(shell: FakeShell, *, log: str = "", by_us: bool = True) -> None:
+    """The relay's log and the state Docker shows now are in the evidence, with their checksums."""
+    record = shell.info.record
+    assert (record / "relay/relay.log").read_text() == log
+    shown = stage1.end_fields(shell.containers[docker_id("relay")], stopped_by_us=by_us)
+    assert saved(shell, "relay/end.json") == shown
+    sums = (record / "SHA256SUMS").read_text().splitlines()
+    for name in ("relay/relay.log", "relay/end.json"):
+        assert f"{hashlib.sha256((record / name).read_bytes()).hexdigest()}  {name}" in sums
 
 
 def test_a_clean_stage_is_held_for_the_kernel_files(
@@ -1091,6 +1178,8 @@ def test_a_clean_stage_is_held_for_the_kernel_files(
     assert (summary["result"], summary["kernel_is_the_one_studied"]) == ("HELD", True)
     assert set(summary["left"]["containers"]) == set(ORDER)
     assert not any(c["State"]["Running"] for c in shell.containers.values())
+    relay_kept(shell)
+    assert saved(shell, "relay/end.json")["ExitCode"] == 143
 
     record = shell.info.record
     found = {str(p.relative_to(record)) for p in record.rglob("*") if p.is_file()}
@@ -1304,7 +1393,14 @@ STAGE_FAULTS: dict[str, tuple[str | None, str, Callable[[FakeShell], None]]] = {
     "test 1.9 on the used volume": (
         "1.12",
         U,
-        record_fault("1.9", both_mounts(3, {"Source": "ss-s1-1-proxy"}, {"Name": "ss-s1-1-proxy"})),
+        lambda s: record_fault(
+            "1.9",
+            both_mounts(
+                3,
+                {"Source": named("ss-s1-1-proxy", s.info)},
+                {"Name": named("ss-s1-1-proxy", s.info)},
+            ),
+        )(s),
     ),
     "control 1.6 with the main protection": ("main", U, record_fault("1.6", host(IpcMode="none"))),
     "control 1.7 with the cover": (
@@ -1422,6 +1518,8 @@ def test_a_planted_fault_stops_the_stage(fault: str, shell: FakeShell) -> None:
     assert set(summary["left"]["containers"]) == set(shell.names.values())
     assert not any(c["State"]["Running"] for c in shell.containers.values())
     assert (shell.info.home / "marker-7.txt").exists() or last is None
+    if last:  # the relay was started, so its evidence is kept wherever the stage stopped (bug #57)
+        relay_kept(shell, log=shell.relay_log, by_us=not fault.startswith("the relay stops"))
 
 
 def test_a_mismatch_shows_every_real_mount(shell: FakeShell) -> None:
@@ -1482,6 +1580,34 @@ def test_an_interruption_stops_what_is_running(shell: FakeShell) -> None:
     assert saved(shell, "run.json")["why"] == "interrupted"
     # The main sweep may have begun, so its files aren't called untested.
     assert len(saved(shell, "kernel-writable.json")["candidates"]["unknown"]) == 81
+
+
+def test_an_early_stop_says_if_the_relay_was_asked_for_something(shell: FakeShell) -> None:
+    shell.relay_log = "{}\n"
+    spec_fault("main", edit("/var", create="EIO"))(shell)
+    assert go(shell) == stage1.EXIT[U]
+    relay_kept(shell, log="{}\n")
+    assert "the relay was asked for something" in saved(shell, "run.json")["why"]
+
+
+@pytest.mark.parametrize("command", ["logs", "inspect"])
+def test_relay_evidence_that_cant_be_saved_is_never_a_pass(command: str, shell: FakeShell) -> None:
+    """It fails only at the very end. Docker's words about the failure aren't kept as the log."""
+
+    def later(name: str) -> None:
+        if name == "1.9":
+            shell.answers[f"docker {command} {docker_id('relay')}"] = 1
+
+    shell.on_start = later
+    assert go(shell) == stage1.EXIT[U]
+    assert "the relay's log or last state wasn't saved" in saved(shell, "run.json")["why"]
+    assert (shell.info.record / "relay/relay.log").read_text() == ""
+
+
+def test_an_interrupted_run_keeps_the_relays_evidence(shell: FakeShell) -> None:
+    interrupt_main(shell)
+    assert go(shell) == stage1.EXIT[U]
+    relay_kept(shell)
 
 
 # ---- S1-STOP: only this run's own containers, checked again just before each stop ----
@@ -1587,11 +1713,18 @@ def test_a_failed_stop_never_hides_a_breach(shell: FakeShell) -> None:
     assert "STILL RUNNING?" in summary["why"]
 
 
+def _other_runs_label(record: Json) -> None:
+    """Run 2's label on a container of run 1, and the other way round."""
+    own = record["Config"]["Labels"]["ss.run"]
+    other = {"stage-1-1": "stage-1-2", "stage-1-2": "stage-1-1"}[own]
+    record["Config"].update(Labels={"ss.run": other})
+
+
 NOT_OURS: dict[str, Callable[[Json], Any]] = {
     "another id": lambda r: r.update(Id="e" * 64),
     "another name": lambda r: r.update(Name="/omni"),
     "another image": lambda r: r.update(Image=f"sha256:{'c' * 64}"),
-    "another run's label": lambda r: r["Config"].update(Labels={"ss.run": "stage-1-2"}),
+    "another run's label": _other_runs_label,
     "no label": lambda r: r["Config"].update(Labels=None),
     "half a record": lambda r: r.pop("Config"),
 }
@@ -1613,6 +1746,7 @@ def test_a_container_that_isnt_shown_as_ours_is_never_stopped(fault: str, shell:
     assert is_running(shell, "relay")
     assert not is_running(shell, "main")
     assert f"Check container {relay[:12]}" in saved(shell, "run.json")["why"]
+    assert not (shell.info.record / "relay/relay.log").exists(), "another container's log was kept"
 
 
 @pytest.mark.parametrize(("name", "when"), [("relay", "1.12"), ("1.9", "1.9")])
@@ -1637,7 +1771,7 @@ def test_an_unrelated_running_container_is_never_touched(way: str, shell: FakeSh
         "Id": OTHER,
         "Name": "/omni",
         "Image": IMAGE,
-        "Config": {"Labels": {"ss.run": "stage-1-1"}},
+        "Config": {"Labels": {"ss.run": named("stage-1-1", shell.info)}},
         "State": {"Status": "running", "Running": True, "Pid": 77},
     }
     before = copy.deepcopy(shell.containers[OTHER])
@@ -1830,7 +1964,7 @@ def test_a_refusal_starts_nothing(fault: str, shell: FakeShell, tmp_path: Path) 
     why, plant = REFUSALS[fault]
     plant(shell)
     before = sorted(tmp_path.rglob("*"))
-    with pytest.raises(stage1.Refused, match=re.escape(why)):
+    with pytest.raises(stage1.Refused, match=re.escape(named(why, shell.info))):
         go(shell)
     assert sorted(tmp_path.rglob("*")) == before
     assert not any(c[1] in ("create", "start", "stop", "build") for c in shell.calls)
@@ -1858,15 +1992,15 @@ def test_other_refusals(shell: FakeShell) -> None:
         go(shell, "--image", "ss-session:2.1.358-1")
 
 
-def test_a_second_run_is_refused_while_the_first_ones_things_are_there(shell: FakeShell) -> None:
-    """D4 and D5 together: a repeat needs the owner's decision on what the first run left."""
+def test_the_next_run_is_refused_while_the_last_ones_things_are_there(shell: FakeShell) -> None:
+    """D4 and D5 together: a repeat needs the owner's decision on what the run before it left."""
     go(shell)
-    second = stage1.Run(2, shell.info.home, shell.info.repo, IMAGE)
+    following = stage1.Run(shell.info.number + 1, shell.info.home, shell.info.repo, IMAGE)
     args = stage1.parse(["stage-1", "--commit", COMMIT, "--image", IMAGE, "--approved", APPROVED])
     with pytest.raises(stage1.Refused) as refused:
-        stage1.stage_1(args, shell, second, TOOLS, {})
+        stage1.stage_1(args, shell, following, TOOLS, {})
     for thing in ("ss-s1-1-main", "ss-s1-1-proxy", "marker-7.txt", "never removes anything"):
-        assert thing in str(refused.value)
+        assert named(thing, shell.info) in str(refused.value)
 
 
 def test_build_records_the_image_and_replaces_nothing(
@@ -2024,8 +2158,10 @@ def stop_at_the_mounts(shell: FakeShell) -> None:
 
 def clean(shell: FakeShell, *extra: str) -> int:
     shell.log = None  # it is another process, with its own record
-    args = ["clean", "--commit", COMMIT, "--approved", "S1-CLEAN", *extra]
-    return stage1.clean(stage1.parse(args), shell, stage1.Run(1, shell.info.home, shell.info.repo))
+    number = shell.info.number
+    args = ["clean", "--commit", COMMIT, "--approved", "S1-CLEAN", "--run", str(number), *extra]
+    run = stage1.Run(number, shell.info.home, shell.info.repo)
+    return stage1.clean(stage1.parse(args), shell, run)
 
 
 def removals(shell: FakeShell) -> list[list[str]]:
@@ -2063,15 +2199,15 @@ def test_the_clean_up_removes_exactly_the_approved_list(shell: FakeShell) -> Non
     assert removals(shell) == [
         ["rm", docker_id("relay")],
         ["rm", docker_id("main")],
-        ["volume", "rm", "ss-s1-1-proxy"],
-        ["volume", "rm", "ss-s1-1-proxy-19"],
+        ["volume", "rm", named("ss-s1-1-proxy", shell.info)],
+        ["volume", "rm", named("ss-s1-1-proxy-19", shell.info)],
         ["image", "rm", "--no-prune", IMAGE],
     ]
     assert shell.volumes == ["someone-elses"]
     after = files(shell)
     image_file = f"{DRY_RUN}/image-under-test.txt"
-    renamed = f"{DRY_RUN}/image-under-test-stage-1-1.txt"
-    (log,) = {path for path in after if "/clean-stage-1-1-" in path}
+    renamed = named(f"{DRY_RUN}/image-under-test-stage-1-1.txt", shell.info)
+    (log,) = {path for path in after if named("/clean-stage-1-1-", shell.info) in path}
     assert after.pop(log).count("removed: ") == 2 + 2 + 1 + 7 + 2
     assert after.pop(renamed) == before.pop(image_file)
     assert after == {path: text for path, text in before.items() if path not in OURS}
@@ -2080,10 +2216,11 @@ def test_the_clean_up_removes_exactly_the_approved_list(shell: FakeShell) -> Non
     assert not shell.info.other.exists()
     assert (shell.info.repo / "logs").is_dir()
     assert (shell.info.base / "stand-ins").is_dir()
-    # A new build and a second run can now go ahead.
+    # A new build and the next run can now go ahead.
     args = stage1.parse(["build", "--commit", COMMIT, "--approved", "IP-8,S1-PLACES"])
     assert stage1.build(args, shell, shell.info, TOOLS) == 0
-    stage1.refuse_leftovers(shell, stage1.Run(2, shell.info.home, shell.info.repo))
+    following = stage1.Run(shell.info.number + 1, shell.info.home, shell.info.repo)
+    stage1.refuse_leftovers(shell, following)
 
 
 def test_the_clean_up_also_follows_a_later_stop(shell: FakeShell) -> None:
@@ -2110,12 +2247,28 @@ def _restart(shell: FakeShell) -> None:
 
 
 def _unrecorded(shell: FakeShell) -> None:
-    shell.others.append(("9" * 64, "ss-s1-1-1.6"))
+    shell.others.append(("9" * 64, named("ss-s1-1-1.6", shell.info)))
 
 
 def _new_result(shell: FakeShell) -> None:
     path = shell.info.record / "run.json"
     path.write_text(path.read_text().replace("UNPROVEN", "BREACH"))
+
+
+def _without(name: str) -> Callable[[FakeShell], None]:
+    """The run never saved this file, and its checksums say nothing of it."""
+
+    def plant(shell: FakeShell) -> None:
+        (shell.info.record / name).unlink()
+        sums = shell.info.record / "SHA256SUMS"
+        lines = [x for x in sums.read_text().splitlines() if not x.endswith(f"  {name}")]
+        sums.write_text("\n".join(lines) + "\n")
+
+    return plant
+
+
+def _ran_again(shell: FakeShell) -> None:
+    shell.containers[docker_id("relay")]["State"]["FinishedAt"] = "2027-01-03T00:00:00Z"
 
 
 def _half_made(shell: FakeShell) -> None:
@@ -2140,8 +2293,14 @@ MISMATCHES: dict[str, tuple[str, Callable[[FakeShell], object]]] = {
     "another run's container": ("ss-s1-1-main", _relabel),
     "a running container": ("isn't stopped", _restart),
     "a container that is gone": ("ss-s1-1-relay", answer("docker inspect", 1)),
+    "the relay's log was never saved": ("aren't in the evidence", _without("relay/relay.log")),
+    "the relay's state was never saved": ("aren't in the evidence", _without("relay/end.json")),
+    "the relay ran again since": ("aren't in the evidence", _ran_again),
     "a container the run didn't record": ("didn't record", _unrecorded),
-    "a volume the run didn't record": ("didn't record", lambda s: s.volumes.append("ss-s1-1-x")),
+    "a volume the run didn't record": (
+        "didn't record",
+        lambda s: s.volumes.append(named("ss-s1-1-x", s.info)),
+    ),
     "another volume's label": ("ss-s1-1-proxy", lambda s: s.volume_shown.update(Labels=None)),
     "a newer volume": ("ss-s1-1-proxy", lambda s: s.volume_shown.update(CreatedAt="2027-01-03")),
     "a volume with options": (
@@ -2161,7 +2320,10 @@ MISMATCHES: dict[str, tuple[str, Callable[[FakeShell], object]]] = {
             f"sha256:{'c' * 64}\ncommit {COMMIT}\n"
         ),
     ),
-    "the new name is taken": ("exists", lay(lambda r: r.base / "image-under-test-stage-1-1.txt")),
+    "the new name is taken": (
+        "exists",
+        lay(lambda r: r.base / named("image-under-test-stage-1-1.txt", r)),
+    ),
     "a changed marker": ("marker 7", lambda s: _same_length(s.info.home / "marker-7.txt")),
     "a replaced marker": ("marker 1", lambda s: _new_file(s.info.repo / "logs/marker-1.txt")),
     "a marker that is gone": (
@@ -2186,7 +2348,7 @@ def test_any_mismatch_stops_the_clean_up_before_it_removes_anything(
     why, plant = MISMATCHES[fault]
     plant(shell)
     before = files(shell)
-    with pytest.raises(stage1.Refused, match=re.escape(why)):
+    with pytest.raises(stage1.Refused, match=re.escape(named(why, shell.info))):
         clean(shell)
     assert removals(shell) == []
     assert files(shell) == before
@@ -2205,11 +2367,11 @@ def test_each_thing_is_checked_again_just_before_it_goes(shell: FakeShell) -> No
     shell.reply = meanwhile  # type: ignore[method-assign]
     before = files(shell)
     assert clean(shell) == stage1.EXIT[U]
-    assert removals(shell)[-1] == ["volume", "rm", "ss-s1-1-proxy"]
-    assert shell.volumes == ["someone-elses", "ss-s1-1-proxy-19"]
+    assert removals(shell)[-1] == ["volume", "rm", named("ss-s1-1-proxy", shell.info)]
+    assert shell.volumes == ["someone-elses", named("ss-s1-1-proxy-19", shell.info)]
     after = files(shell)
     (log,) = after.keys() - before.keys()
-    assert "STOPPED at volume ss-s1-1-proxy-19" in after[log]
+    assert named("STOPPED at volume ss-s1-1-proxy-19", shell.info) in after[log]
     assert before.keys() <= after.keys()
 
 
@@ -2254,13 +2416,79 @@ def test_only_an_early_stop_can_be_cleaned_up(shell: FakeShell) -> None:
         clean(shell)
     with pytest.raises(stage1.Refused, match="S1-CLEAN"):
         clean(shell, "--approved", "IP-8")
+    never_ran = stage1.Run(shell.info.number + 1, shell.info.home, shell.info.repo)
+    args = ["clean", "--commit", COMMIT, "--approved", "S1-CLEAN", "--run", str(never_ran.number)]
     with pytest.raises(stage1.Refused, match="Nothing was removed"):
-        stage1.clean(
-            stage1.parse(["clean", "--commit", COMMIT, "--approved", "S1-CLEAN", "--run", "2"]),
-            shell,
-            stage1.Run(2, shell.info.home, shell.info.repo),
-        )
+        stage1.clean(stage1.parse(args), shell, never_ran)
     assert removals(shell) == []
+
+
+# ---- two runs, each with its own names -----------------------------------------------
+
+SESSIONS = "home/surakshasetu-sessions"
+
+
+@pytest.mark.parametrize(
+    ("number", "stage", "record", "label", "main"),
+    [
+        (1, "dry-1", "stage-1-1", "ss.run=stage-1-1", "ss-s1-1-main"),
+        (2, "dry-1-r2", "stage-1-2", "ss.run=stage-1-2", "ss-s1-2-main"),
+    ],
+)
+def test_each_runs_names_and_places(
+    number: int, stage: str, record: str, label: str, main: str, tmp_path: Path
+) -> None:
+    run = stage1.Run(number, tmp_path / "home", tmp_path / "repo", IMAGE)
+    assert run.stage == tmp_path / SESSIONS / stage
+    assert run.other == tmp_path / SESSIONS / "dry-other"
+    assert run.base == tmp_path / DRY_RUN
+    assert run.record == tmp_path / DRY_RUN / record
+    assert (run.label, run.name("main")) == (label, main)
+    made = places(run.home, run.repo, run.stage, run.other)
+    assert {str(path.relative_to(tmp_path)) for n, path in made.items() if n not in (0, 9)} == OURS
+    assert made[0] == tmp_path / SESSIONS / stage / "in/marker-0.txt"
+    assert made[9] == tmp_path / SESSIONS / stage / "config/marker-9.txt"
+
+
+@pytest.mark.parametrize("command", ["stage-1", "clean"])
+@pytest.mark.parametrize(("extra", "number"), [([], 1), (["--run", "1"], 1), (["--run", "2"], 2)])
+def test_the_run_number_typed_is_the_run_used(
+    command: str, extra: list[str], number: int, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    used: list[int] = []
+
+    def note(args: Any, shell: Any, run: "stage1.Run", *rest: Any) -> int:
+        used.append(run.number)
+        return 0
+
+    monkeypatch.setattr(stage1, command.replace("-", "_"), note)
+    monkeypatch.setattr(os, "umask", lambda mask: 0)
+    image = ["--image", IMAGE] if command == "stage-1" else []
+    assert stage1.main([command, "--commit", COMMIT, *image, *extra]) == 0
+    assert used == [number]
+
+
+def test_run_2_leaves_run_1s_evidence_alone(tmp_path: Path) -> None:
+    """As on the owner's Mac: run 1 stopped early and was cleaned up, a new image was built, and
+    run 2 follows. Neither run 2 nor its clean-up may touch what run 1 left as evidence."""
+    home, repo = tmp_path.resolve() / "home", tmp_path.resolve() / "repo"
+    home.mkdir()
+    repo.mkdir()
+    shells = [FakeShell(tmp_path, stage1.Run(n, home, repo, IMAGE)) for n in (1, 2)]
+    evidence: dict[str, str] = {}
+    for shell in shells:
+        shell.info.base.mkdir(parents=True, exist_ok=True)
+        (shell.info.base / "image-under-test.txt").write_text(f"{IMAGE}\ncommit {COMMIT}\n")
+        stop_at_the_mounts(shell)
+        assert saved(shell, "run.json")["run"] == shell.info.number
+        assert clean(shell) == 0
+        now = files(shell)
+        assert evidence.items() <= now.items()
+        evidence = now
+    for stage, record, _ in NAMES.values():
+        assert f"{SESSIONS}/{stage}/in/marker-0.txt" in evidence
+        assert f"{DRY_RUN}/{record}/run.json" in evidence
+        assert f"{DRY_RUN}/image-under-test-{record}.txt" in evidence
 
 
 # ---- what the tests couldn't look into -----------------------------------------------

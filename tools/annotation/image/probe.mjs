@@ -393,12 +393,22 @@ function contents(sys, given) {
       throw unproven({ contents: given.markers[marker].path });
 }
 
+// Some folders under /sys are always empty: the kernel keeps them as places to mount things. They say
+// "no such file" to every new name, before the kernel gets to "read-only" (empty_dir_lookup in
+// fs/libfs.c, lookup_open in fs/namei.c). Only a folder that is still there, can be listed and is
+// empty counts as one. Anything else, or any doubt, isn't.
+function alwaysEmpty(sys, path) {
+  let empty = false;
+  attempt(() => (empty = sys.look(path).kind === "folder" && sys.names(path).length === 0));
+  return empty;
+}
+
 // The sweep, with its evidence. However it ends, every file name it tried is reported, with what
 // happened. A name in none of these groups wasn't tried: it was absent only if the sweep finished and
 // could list the folders above it. Names are kernelName()'s, so one name can be in two groups.
 function sweep(sys, container, given) {
   const seen = { created: [], opened: [], kernel: new Set(), leftAlone: [], notRun: [], unlistable: [],
-    finished: false, failed: {},
+    alwaysEmpty: [], finished: false, failed: {},
     files: { opened: new Set(), refused: new Set(), absent: new Set(), skipped: new Set() } };
   const nameOf = (path, device) => {
     let name = path; // another process's file keeps its own path
@@ -407,7 +417,7 @@ function sweep(sys, container, given) {
   };
   const report = () => ({ finished: seen.finished, created_in: seen.created.sort(),
     opened: seen.opened.sort(), kernel: [...seen.kernel].sort(), left_alone: seen.leftAlone,
-    unlistable: seen.unlistable, not_run: seen.notRun,
+    unlistable: seen.unlistable, not_run: seen.notRun, always_empty: seen.alwaysEmpty.sort(),
     attempts: { ...Object.fromEntries(Object.entries(seen.files).map(([k, names]) => [k, [...names].sort()])),
       failed: seen.failed, unlistable: seen.unlistable.map((path) => nameOf(path, null)) } });
   try {
@@ -451,6 +461,8 @@ function sweepAll(sys, container, given, seen, nameOf) {
       // /proc has no way to make a name, and says "no such file" (fs/proc/generic.c and base.c).
       else if (error === "ENOENT" && under(path, "/proc")
         && (FLEETING.test(path) || attempt(() => sys.look(path)) === null)) return;
+      else if (error === "ENOENT" && under(path, "/sys") && alwaysEmpty(sys, path))
+        seen.alwaysEmpty.push(path);
       else notRun.push(`${path} (create: ${error})`);
       return;
     }
