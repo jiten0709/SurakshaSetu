@@ -1,10 +1,12 @@
-"""The dry run's markers (isolation plan, section 10). It makes and checks them, and removes none.
+"""The dry run's markers (isolation plan, section 10). It makes, checks and removes them.
 
 Markers 1 to 7 sit in or near real folders, so every file and folder is made exclusively, through an
 open parent folder that was reached without following a link. The intention is on disk before
-anything is made. Removal isn't implemented: the owner hasn't approved it (D5, 2026-12-31).
+anything is made. Only the clean-up after an early stop removes one (approved 2027-01-02), and only
+if it is still exactly as recorded.
 """
 
+import errno
 import hashlib
 import json
 import os
@@ -140,33 +142,72 @@ class Markers:
 
     def check(self, numbers: Iterable[int]) -> None:
         """Every marker is exactly as recorded: the same file, in the same folder, unchanged."""
-        made = self.made()
         for number in numbers:
-            entry = made.get(number)
-            if entry is None:
-                raise MarkerError(f"marker {number} has no complete record")
-            path = Path(entry["path"])
-            parent = self._open_folder(path.parent, make=False)
+            self._checked(number, remove=False)
+
+    def remove(self, number: int) -> None:
+        """Remove one marker, straight after checking it, through the folder it was checked in."""
+        self._checked(number, remove=True)
+
+    def _checked(self, number: int, *, remove: bool) -> None:
+        entry = self.made().get(number)
+        if entry is None:
+            raise MarkerError(f"marker {number} has no complete record")
+        path = Path(entry["path"])
+        parent = self._open_folder(path.parent, make=False)
+        try:
+            folder = os.fstat(parent)
+            if [folder.st_dev, folder.st_ino] != entry["parent"]:
+                raise MarkerError(f"marker {number} is in another folder")
             try:
-                folder = os.fstat(parent)
-                if [folder.st_dev, folder.st_ino] != entry["parent"]:
-                    raise MarkerError(f"marker {number} is in another folder")
-                try:
-                    flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
-                    fd = os.open(path.name, flags, dir_fd=parent)
-                except OSError as error:
-                    raise MarkerError(f"marker {number}: {error.strerror}") from None
-                with os.fdopen(fd, "rb") as f:
-                    s = os.fstat(f.fileno())
-                    now = _details(s)
-                    text = f.read(100) if stat.S_ISREG(s.st_mode) else b""
-                changed = [key for key, value in now.items() if value != entry[key]]
-                if hashlib.sha256(text).hexdigest() != entry["sha256"]:
-                    changed.append("sha256")
-                if changed:
-                    raise MarkerError(f"marker {number} changed: {', '.join(changed)}")
-            finally:
-                os.close(parent)
+                flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
+                fd = os.open(path.name, flags, dir_fd=parent)
+            except OSError as error:
+                raise MarkerError(f"marker {number}: {error.strerror}") from None
+            with os.fdopen(fd, "rb") as f:
+                s = os.fstat(f.fileno())
+                now = _details(s)
+                text = f.read(100) if stat.S_ISREG(s.st_mode) else b""
+            changed = [key for key, value in now.items() if value != entry[key]]
+            if hashlib.sha256(text).hexdigest() != entry["sha256"]:
+                changed.append("sha256")
+            if changed:
+                raise MarkerError(f"marker {number} changed: {', '.join(changed)}")
+            if remove:
+                # The name must still be the file just checked.
+                if _details(os.stat(path.name, dir_fd=parent, follow_symlinks=False)) != now:
+                    raise MarkerError(f"marker {number} changed while it was checked")
+                os.unlink(path.name, dir_fd=parent)
+        finally:
+            os.close(parent)
+
+    def begun(self) -> set[int]:
+        """Every marker this run meant to make, finished or not."""
+        lines = [json.loads(line) for line in self.record.read_text().splitlines()]
+        return {e["marker"] for e in lines if e["step"] == "intend"}
+
+    def made_folder(self, path: Path, *, remove: bool = False) -> bool:
+        """Whether this run recorded making this folder. If so, it must still be the same one.
+        Removes it if asked and if it is empty. Returns False if it isn't this run's, or is kept."""
+        lines = [json.loads(line) for line in self.record.read_text().splitlines()]
+        made = [e for e in lines if e["step"] == "made-folder" and e["path"] == str(path)]
+        if not made:
+            return False
+        parent = self._open_folder(path.parent, make=False)
+        try:
+            now = _details(os.stat(path.name, dir_fd=parent, follow_symlinks=False))
+            # Its size, links and times change as things are made in it.
+            if any(now[key] != made[-1][key] for key in ("device", "file", "owner", "mode")):
+                raise MarkerError(f"not the folder this run made: {path}")
+            if remove:
+                os.rmdir(path.name, dir_fd=parent)  # fails unless it is empty
+        except OSError as error:
+            if remove and error.errno == errno.ENOTEMPTY:
+                return False
+            raise MarkerError(f"{path}: {error.strerror}") from None
+        finally:
+            os.close(parent)
+        return True
 
 
 def check_folder(path: Path, names: set[str]) -> None:

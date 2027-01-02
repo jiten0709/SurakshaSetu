@@ -38,6 +38,7 @@ MOUNTS = (TOOLS / "expected-mounts.txt").read_text()
 SWEEPS = ("main", "1.6", "1.7", "1.11")
 SWEEP_TEST = {"main": "1.5", "1.6": "1.6", "1.7": "1.7", "1.11": "1.11"}
 PROBE_PID, INIT_OUTSIDE = 57, 4242
+MADE = "2027-01-02T12:00:00Z"
 
 Json = dict[str, Any]
 
@@ -62,7 +63,7 @@ const real = (path) => {
 let mountReads = 0;
 const sys = {
   pid: spec.pid,
-  release: () => "6.12.5-linuxkit",
+  release: () => "7.0.14-linuxkit",
   names(path) {
     const node = tree[real(path)] ?? fail("ENOENT");
     if (node.names) fail(node.names);
@@ -205,6 +206,7 @@ def container_spec(container: str, run: "stage1.Run") -> Json:
         "/dev/mqueue": folder(create=None if container in ("1.6", "1.7") else "EROFS"),
         "/proc": folder(create="ENOENT"),
         "/proc/self": {"kind": "link", "target": str(PROBE_PID)},
+        "/proc/interrupts": char(0x103),
         "/proc/kcore": char(0x103),
         "/proc/sys": folder(create="ENOENT"),
         "/proc/uptime": file(write="EACCES"),
@@ -273,8 +275,8 @@ def test_a_clean_container_passes(container: str, tmp_path: Path, run_info: "sta
     if container in SWEEPS:
         last = lines[-2]
         assert last["kernel"] == [
-            *("/dev/null", "/proc/init/comm", "/proc/init/task/*/mem", "/proc/kcore"),
-            *("/proc/self/comm", "/proc/self/task/*/mem"),
+            *("/dev/null", "/proc/init/comm", "/proc/init/task/*/mem", "/proc/interrupts"),
+            *("/proc/kcore", "/proc/self/comm", "/proc/self/task/*/mem"),
         ]
         assert set(last["created_in"]) >= {"/work/out", "/config", "/tmp"}  # noqa: S108
         assert last["left_alone"] == ["/proxy/relay.sock"]
@@ -527,17 +529,18 @@ def test_a_planted_fault_stops_the_probe(
     assert "Ab3Ab3" not in text, "a marker's text is in the report"
 
 
+@pytest.mark.parametrize("hidden", ["/proc/kcore", "/proc/interrupts"])
 def test_a_kernel_file_docker_should_hide_gets_another_name(
-    tmp_path: Path, run_info: "stage1.Run"
+    hidden: str, tmp_path: Path, run_info: "stage1.Run"
 ) -> None:
     spec, given = container_spec("main", run_info), given_for("main", run_info)
-    spec["tree"]["/proc/kcore"]["device"] = None
+    spec["tree"][hidden]["device"] = None
     lines, code, _ = probe(tmp_path, "main", spec, json.dumps(given))
     assert lines[-2]["result"] == "HELD"
     assert code == 0
     report = observed(lines)
-    assert report["outside_the_list_held"] == ["/proc/kcore (not hidden)"]
-    assert "/proc/kcore" in report["candidates"]["not_tested"]
+    assert report["outside_the_list_held"] == [f"{hidden} (not hidden)"]
+    assert hidden in report["candidates"]["not_tested"]
 
 
 def observed(lines: list[Json], container: str = "main") -> Json:
@@ -571,7 +574,7 @@ def test_each_kernel_candidate_is_reported_as_what_happened_to_it(
     pressure = [f"/proc/pressure/{name}" for name in ("cpu", "io", "memory")]
     assert states["not_tested"] == ["/proc/keys", *pressure]
     assert states["unknown"] == []
-    assert sum(len(names) for names in states.values()) == 76
+    assert sum(len(names) for names in states.values()) == 81
 
 
 @pytest.mark.parametrize(
@@ -826,7 +829,7 @@ def parsed(argv: list[str]) -> Json:
         },
         "Config": {
             "User": "node",
-            "Env": ["PATH=/usr/bin", "NODE_VERSION=24.21.0", "YARN_VERSION=1.22.22", *many("-e")],
+            "Env": ["PATH=/usr/bin", "NODE_VERSION=24.24.0", "YARN_VERSION=1.22.22", *many("-e")],
             "Entrypoint": [entrypoint] if entrypoint else ["/bin/sh", "/opt/ss/session.sh"],
             "Cmd": command,
             "Labels": dict(v.partition("=")[::2] for v in many("--label")),
@@ -894,6 +897,7 @@ class FakeShell(stage1.Shell):
         self.containers: dict[str, Json] = {}
         self.names: dict[str, str] = {}
         self.volumes: list[str] = ["someone-elses"]
+        self.volume_shown: Json = {}  # what `docker volume inspect` says differently
         self.others = [("f" * 64, "omni")]
         self.answers: dict[str, str | int] = {}  # a command's beginning -> its output or exit code
         self.on_record: Callable[[str, Json], None] = lambda name, record: None
@@ -929,11 +933,15 @@ class FakeShell(stage1.Shell):
             case ["-C", _, "log", *_]:
                 return COMMIT
             case ["version", *_]:
-                return "27.5.1|Docker Desktop 4.38.0 (181591)"
+                return "29.10.2|Docker Desktop 4.103.0 (249122)"
             case ["info", *_]:
-                return "6.12.5-linuxkit"
-            case ["image", "inspect", *_]:
+                return "7.0.14-linuxkit"
+            case ["image", "inspect", "--format", *_]:
                 return IMAGE
+            case ["image", "inspect", i]:
+                return json.dumps([{"Id": i, "RepoTags": [stage1.TAG]}])
+            case ["image", "rm", *_]:
+                return ""
             case ["image" | "network", "ls", *_]:
                 return "" if "-q" in argv else "id name"
             case ["volume", "ls", *_]:
@@ -941,6 +949,18 @@ class FakeShell(stage1.Shell):
             case ["volume", "create", *_]:
                 self.volumes.append(argv[-1])
                 return argv[-1]
+            case ["volume", "inspect", "--format", *_]:
+                return MADE
+            case ["volume", "inspect", name]:
+                labels = {"ss.run": "stage-1-1"}
+                shown = {"Name": name, "Driver": "local", "Labels": labels, "Options": None}
+                return json.dumps([shown | {"CreatedAt": MADE} | self.volume_shown])
+            case ["volume", "rm", name]:
+                self.volumes.remove(name)
+                return name
+            case ["rm", i]:
+                del self.containers[i], self.names[i]
+                return i
             case ["ps", *_]:
                 rows = [(i, f"ss-s1-1-{n}") for i, n in self.names.items()] + self.others
                 only_names = argv[-1] == "{{.Names}}"
@@ -1087,7 +1107,8 @@ def test_no_command_removes_anything(shell: FakeShell) -> None:
     verbs = {" ".join(c[:2]) if c[0] in ("volume", "image", "network") else c[0] for c in docker}
     assert verbs == {
         *("version", "info", "ps", "create", "inspect", "start", "exec", "logs", "stop"),
-        *("volume ls", "volume create", "network ls", "image ls", "image inspect"),
+        *("volume ls", "volume create", "volume inspect", "network ls"),
+        *("image ls", "image inspect"),
     }
     assert all("--rm" not in c for c in docker)
     stopped = [shell.names[c[-1]] for c in docker if c[0] == "stop"]
@@ -1095,14 +1116,15 @@ def test_no_command_removes_anything(shell: FakeShell) -> None:
     assert "someone-elses" in shell.volumes
 
 
-def test_no_tool_has_a_removal() -> None:
-    for name in ("stage1.py", "markers.py", "dry-run.sh"):
-        text = (TOOLS / name).read_text()
-        assert not re.search(
-            r"unlink|rmtree|rmdir|os\.remove|\.remove\(|\brm\b|prune|\bkill\b", text
-        ), name
-    with pytest.raises(SystemExit):
-        stage1.parse(["clean"])
+def test_only_the_clean_up_can_remove_anything() -> None:
+    removal = r"unlink|rmtree|rmdir|os\.re(move|name)|\.remove\(|\brm\b|prune|\bkill\b"
+    text = (TOOLS / "stage1.py").read_text()
+    before, _, after = text.partition("# ---- the clean-up after an early stop")
+    assert after
+    assert not re.search(removal, before)
+    assert not re.search(removal, after.partition("def parse(")[2])
+    assert not re.search(removal, (TOOLS / "dry-run.sh").read_text())
+    assert not re.search(r"--force|\"-f\"|rmtree|(?<!--no-)prune", after), "forced, or not by name"
 
 
 def stop_relay(shell: FakeShell) -> None:
@@ -1350,7 +1372,7 @@ def test_a_mismatch_shows_every_real_mount(shell: FakeShell) -> None:
     spec_fault("main", mounts_changed("/run/host_mark/Users", "/host_mark"))(shell)
     assert go(shell) == stage1.EXIT["UNPROVEN"]
     line = json.loads((shell.info.record / "main/probe.jsonl").read_text().splitlines()[0])
-    assert len(line["mountinfo"]) == 26
+    assert len(line["mountinfo"]) == 27
     assert [c["path"] for c in line["changed"]] == ["/work"]
     assert "/host_mark" in line["changed"][0]["found"]
 
@@ -1362,7 +1384,7 @@ def test_kernel_files_are_not_tested_when_the_sweep_never_started(
     STAGE_FAULTS[fault][2](shell)
     go(shell)
     kernel = saved(shell, "kernel-writable.json")
-    assert len(kernel["candidates"]["not_tested"]) == 76
+    assert len(kernel["candidates"]["not_tested"]) == 81
     assert [state for state, names in kernel["candidates"].items() if names] == ["not_tested"]
     assert kernel["sweeps"] == dict.fromkeys(SWEEPS, "not started")
 
@@ -1402,7 +1424,7 @@ def test_an_interruption_stops_what_is_running(shell: FakeShell) -> None:
     assert not any(c["State"]["Running"] for c in shell.containers.values())
     assert saved(shell, "run.json")["why"] == "interrupted"
     # The main sweep may have begun, so its files aren't called untested.
-    assert len(saved(shell, "kernel-writable.json")["candidates"]["unknown"]) == 76
+    assert len(saved(shell, "kernel-writable.json")["candidates"]["unknown"]) == 81
 
 
 # ---- S1-STOP: only this run's own containers, checked again just before each stop ----
@@ -1705,11 +1727,11 @@ REFUSALS: dict[str, tuple[str, Callable[[FakeShell], object]]] = {
     "Git fails": ("command failed", answer("git -C", 128)),
     "another Docker version": (
         "isn't Docker Desktop",
-        answer("docker version", "28.0.0|Docker Desktop 4.38.0 (1)"),
+        answer("docker version", "29.10.1|Docker Desktop 4.103.0 (1)"),
     ),
     "another Docker Desktop": (
         "isn't Docker Desktop",
-        answer("docker version", "27.5.1|Docker Desktop 4.38.01"),
+        answer("docker version", "29.10.2|Docker Desktop 4.103.01"),
     ),
     "Docker isn't running": ("Is Docker Desktop running", answer("docker version", 1)),
     "no recorded image": (
@@ -1934,6 +1956,285 @@ def test_tools_that_change_during_the_build_leave_no_record(
     assert "image was built, but" in capsys.readouterr().out
 
 
+# ---- the clean-up after an early stop ------------------------------------------------
+
+
+def stop_at_the_mounts(shell: FakeShell) -> None:
+    """The likeliest early stop: a prediction about the main container's mounts is wrong."""
+    spec_fault("main", mounts_changed(" fakeowner ", " virtiofs "))(shell)
+    assert go(shell) == stage1.EXIT[U]
+
+
+def clean(shell: FakeShell, *extra: str) -> int:
+    shell.log = None  # it is another process, with its own record
+    args = ["clean", "--commit", COMMIT, "--approved", "S1-CLEAN", *extra]
+    return stage1.clean(stage1.parse(args), shell, stage1.Run(1, shell.info.home, shell.info.repo))
+
+
+def removals(shell: FakeShell) -> list[list[str]]:
+    return [c[1:] for c in shell.calls if "rm" in c]
+
+
+def files(shell: FakeShell) -> dict[str, str]:
+    """Every file, by its path from the folder above home and the repository."""
+    top = shell.info.home.parent
+    places = (shell.info.home, shell.info.repo)
+    return {
+        str(p.relative_to(top)): p.read_text()
+        for place in places
+        for p in place.rglob("*")
+        if p.is_file()
+    }
+
+
+PRIVATE = "home/surakshasetu-labelling/ef-2c2"
+DRY_RUN = f"{PRIVATE}/records/unanswerable/dry-run"
+OURS = {
+    "repo/logs/marker-1.txt",
+    "home/surakshasetu-sessions/dry-other/in/marker-2.txt",
+    f"{PRIVATE}/marker-3.txt",
+    *(f"{DRY_RUN}/stand-ins/marker-{n}.txt" for n in (4, 5, 6)),
+    "home/marker-7.txt",
+}
+
+
+def test_the_clean_up_removes_exactly_the_approved_list(shell: FakeShell) -> None:
+    stop_at_the_mounts(shell)
+    (shell.info.base / "build-1.txt").write_text("the build log\n")
+    before = files(shell)
+    assert clean(shell) == 0
+    assert removals(shell) == [
+        ["rm", docker_id("relay")],
+        ["rm", docker_id("main")],
+        ["volume", "rm", "ss-s1-1-proxy"],
+        ["volume", "rm", "ss-s1-1-proxy-19"],
+        ["image", "rm", "--no-prune", IMAGE],
+    ]
+    assert shell.volumes == ["someone-elses"]
+    after = files(shell)
+    image_file = f"{DRY_RUN}/image-under-test.txt"
+    renamed = f"{DRY_RUN}/image-under-test-stage-1-1.txt"
+    (log,) = {path for path in after if "/clean-stage-1-1-" in path}
+    assert after.pop(log).count("removed: ") == 2 + 2 + 1 + 7 + 2
+    assert after.pop(renamed) == before.pop(image_file)
+    assert after == {path: text for path, text in before.items() if path not in OURS}
+    assert before.keys() >= OURS
+    assert shell.info.stage.is_dir()
+    assert not shell.info.other.exists()
+    assert (shell.info.repo / "logs").is_dir()
+    assert (shell.info.base / "stand-ins").is_dir()
+    # A new build and a second run can now go ahead.
+    args = stage1.parse(["build", "--commit", COMMIT, "--approved", "IP-8,S1-PLACES"])
+    assert stage1.build(args, shell, shell.info, TOOLS) == 0
+    stage1.refuse_leftovers(shell, stage1.Run(2, shell.info.home, shell.info.repo))
+
+
+def test_the_clean_up_also_follows_a_later_stop(shell: FakeShell) -> None:
+    shell.exits = (3, False)  # test 1.9 fails, so every container was made
+    assert go(shell) == stage1.EXIT[U]
+    assert clean(shell) == 0
+    assert removals(shell)[:7] == [["rm", docker_id(name)] for name in ORDER]
+    assert shell.containers == {}
+
+
+def test_a_stop_before_the_markers_leaves_only_the_image_to_remove(shell: FakeShell) -> None:
+    shell.answers["docker info"] = 1
+    assert go(shell) == stage1.EXIT[U]
+    assert clean(shell) == 0
+    assert removals(shell) == [["image", "rm", "--no-prune", IMAGE]]
+
+
+def _relabel(shell: FakeShell) -> None:
+    NOT_OURS["another run's label"](shell.containers[docker_id("main")])
+
+
+def _restart(shell: FakeShell) -> None:
+    shell.containers[docker_id("relay")]["State"].update(Status="running", Running=True)
+
+
+def _unrecorded(shell: FakeShell) -> None:
+    shell.others.append(("9" * 64, "ss-s1-1-1.6"))
+
+
+def _new_result(shell: FakeShell) -> None:
+    path = shell.info.record / "run.json"
+    path.write_text(path.read_text().replace("UNPROVEN", "BREACH"))
+
+
+def _half_made(shell: FakeShell) -> None:
+    """A marker that was meant, with no record that it was finished. The evidence is whole."""
+    path = shell.info.record / "markers.jsonl"
+    lines = [x for x in path.read_text().splitlines() if '"made", "marker": 7' not in x]
+    old = hashlib.sha256(path.read_bytes()).hexdigest()
+    path.write_text("\n".join(lines) + "\n")
+    sums = shell.info.record / "SHA256SUMS"
+    new = hashlib.sha256(path.read_bytes()).hexdigest()
+    sums.write_text(sums.read_text().replace(old, new))
+
+
+def _other_folder(shell: FakeShell) -> None:
+    folder = shell.info.other
+    folder.rename(folder.with_name("moved"))
+    folder.mkdir(mode=0o700)
+    (folder.with_name("moved") / "in").rename(folder / "in")
+
+
+MISMATCHES: dict[str, tuple[str, Callable[[FakeShell], object]]] = {
+    "another run's container": ("ss-s1-1-main", _relabel),
+    "a running container": ("isn't stopped", _restart),
+    "a container that is gone": ("ss-s1-1-relay", answer("docker inspect", 1)),
+    "a container the run didn't record": ("didn't record", _unrecorded),
+    "a volume the run didn't record": ("didn't record", lambda s: s.volumes.append("ss-s1-1-x")),
+    "another volume's label": ("ss-s1-1-proxy", lambda s: s.volume_shown.update(Labels=None)),
+    "a newer volume": ("ss-s1-1-proxy", lambda s: s.volume_shown.update(CreatedAt="2027-01-03")),
+    "a volume with options": (
+        "ss-s1-1-proxy",
+        lambda s: s.volume_shown.update(Options={"device": "/"}),
+    ),
+    "an image with a second tag": (
+        "image under test",
+        answer(
+            f"docker image inspect {IMAGE}",
+            json.dumps([{"Id": IMAGE, "RepoTags": [stage1.TAG, "mine:1"]}]),
+        ),
+    ),
+    "another recorded image": (
+        "doesn't hold this run's image",
+        lambda s: (s.info.base / "image-under-test.txt").write_text(
+            f"sha256:{'c' * 64}\ncommit {COMMIT}\n"
+        ),
+    ),
+    "the new name is taken": ("exists", lay(lambda r: r.base / "image-under-test-stage-1-1.txt")),
+    "a changed marker": ("marker 7", lambda s: _same_length(s.info.home / "marker-7.txt")),
+    "a replaced marker": ("marker 1", lambda s: _new_file(s.info.repo / "logs/marker-1.txt")),
+    "a marker that is gone": (
+        "marker 3",
+        lambda s: (s.info.home / PRIVATE[5:] / "marker-3.txt").unlink(),
+    ),
+    "a marker with half a record": ("marker 7 has no complete record", _half_made),
+    "another dry-other folder": ("not the folder this run made", _other_folder),
+    "changed evidence": ("evidence", _new_result),
+    "extra evidence": ("evidence", lay(lambda r: r.record / "main/more.txt")),
+    "missing evidence": ("evidence", lambda s: (s.info.record / "main/end.json").unlink()),
+    "no summary": ("FileNotFoundError", lambda s: (s.info.record / "SHA256SUMS").unlink()),
+    "changed tools": ("differs from the last commit", answer("git -C", " M tools/annotation/x")),
+}
+
+
+@pytest.mark.parametrize("fault", MISMATCHES)
+def test_any_mismatch_stops_the_clean_up_before_it_removes_anything(
+    fault: str, shell: FakeShell
+) -> None:
+    stop_at_the_mounts(shell)
+    why, plant = MISMATCHES[fault]
+    plant(shell)
+    before = files(shell)
+    with pytest.raises(stage1.Refused, match=re.escape(why)):
+        clean(shell)
+    assert removals(shell) == []
+    assert files(shell) == before
+
+
+def test_each_thing_is_checked_again_just_before_it_goes(shell: FakeShell) -> None:
+    stop_at_the_mounts(shell)
+    reply = shell.reply
+
+    def meanwhile(argv: list[str]) -> str:
+        if argv[1:3] == ["volume", "rm"]:
+            _same_length(shell.info.home / "marker-7.txt")
+            shell.volume_shown["Labels"] = None
+        return reply(argv)
+
+    shell.reply = meanwhile  # type: ignore[method-assign]
+    before = files(shell)
+    assert clean(shell) == stage1.EXIT[U]
+    assert removals(shell)[-1] == ["volume", "rm", "ss-s1-1-proxy"]
+    assert shell.volumes == ["someone-elses", "ss-s1-1-proxy-19"]
+    after = files(shell)
+    (log,) = after.keys() - before.keys()
+    assert "STOPPED at volume ss-s1-1-proxy-19" in after[log]
+    assert before.keys() <= after.keys()
+
+
+def test_a_marker_that_changes_during_the_clean_up_is_kept(shell: FakeShell) -> None:
+    stop_at_the_mounts(shell)
+    reply = shell.reply
+
+    def meanwhile(argv: list[str]) -> str:
+        if argv[1:3] == ["image", "rm"]:
+            _same_length(shell.info.home / "marker-7.txt")
+        return reply(argv)
+
+    shell.reply = meanwhile  # type: ignore[method-assign]
+    assert clean(shell) == stage1.EXIT[U]
+    assert (shell.info.home / "marker-7.txt").exists()
+    assert shell.info.other.exists()
+
+
+def test_docker_refusing_a_removal_is_never_forced(shell: FakeShell) -> None:
+    stop_at_the_mounts(shell)
+    shell.answers["docker image rm"] = 1
+    assert clean(shell) == stage1.EXIT[U]
+    assert removals(shell)[-1] == ["image", "rm", "--no-prune", IMAGE]
+    assert (shell.info.base / "image-under-test.txt").exists()
+    assert (shell.info.home / "marker-7.txt").exists()
+
+
+def test_a_folder_that_isnt_empty_is_kept(
+    shell: FakeShell, capsys: pytest.CaptureFixture[str]
+) -> None:
+    stop_at_the_mounts(shell)
+    extra = shell.info.other / "in/.DS_Store"
+    extra.touch()
+    assert clean(shell) == 0
+    assert extra.exists()
+    assert capsys.readouterr().out.count("kept, not empty") == 2
+
+
+def test_only_an_early_stop_can_be_cleaned_up(shell: FakeShell) -> None:
+    assert go(shell) == stage1.EXIT["HELD"]
+    with pytest.raises(stage1.Refused, match="stopped early"):
+        clean(shell)
+    with pytest.raises(stage1.Refused, match="S1-CLEAN"):
+        clean(shell, "--approved", "IP-8")
+    with pytest.raises(stage1.Refused, match="Nothing was removed"):
+        stage1.clean(
+            stage1.parse(["clean", "--commit", COMMIT, "--approved", "S1-CLEAN", "--run", "2"]),
+            shell,
+            stage1.Run(2, shell.info.home, shell.info.repo),
+        )
+    assert removals(shell) == []
+
+
+# ---- what the tests couldn't look into -----------------------------------------------
+
+
+def test_places_that_couldnt_be_read_are_limits_and_never_proof(
+    shell: FakeShell, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert go(shell) == stage1.EXIT["HELD"]
+    limits = saved(shell, "run.json")["limits"]
+    assert "No result, a pass included, says that nothing is hidden" in limits["note"]
+    assert limits["places"]["1.2 in main"] == {
+        "unlistable": ["/root"],
+        "unreadable": ["/etc/shadow"],
+    }
+    assert limits["places"]["1.10 in main"] == {"unlistable": ["/root"]}
+    assert set(limits["places"]) == {
+        *("1.2 in main", "1.10 in main", "1.12 in 1.12"),
+        *(f"{SWEEP_TEST[c]} in {c}" for c in SWEEPS),
+    }
+    assert "Limit: test 1.2 in main couldn't look into 2 places" in capsys.readouterr().out
+
+
+def test_an_early_stop_keeps_the_limits_it_had_found(shell: FakeShell) -> None:
+    spec_fault("main", edit("/var/tmp", create=None))(shell)  # noqa: S108
+    assert go(shell) == stage1.EXIT[B]
+    places = saved(shell, "run.json")["limits"]["places"]
+    assert places["1.5 in main"] == {"unlistable": ["/root"]}
+    assert stage1.not_looked_into("main", "not JSON\n[1]\n") == {}
+
+
 # ---- the markers ---------------------------------------------------------------------
 
 
@@ -2051,7 +2352,7 @@ def section(container: str, part: str) -> dict[str, str]:
 def test_the_mount_lists_differ_only_where_each_test_says() -> None:
     main = section("main", "inside")
     sizes = {c: len(section(c, "inside")) for c in ("main", "1.6", "1.7", "1.11", "1.12")}
-    assert sizes == {"main": 26, "1.6": 27, "1.7": 26, "1.11": 26, "1.12": 27}
+    assert sizes == {"main": 27, "1.6": 28, "1.7": 27, "1.11": 27, "1.12": 28}
     changed = {
         c: {p for p in main.keys() | section(c, "inside").keys()
             if main.get(p) != section(c, "inside").get(p)}
@@ -2067,7 +2368,7 @@ def test_the_mount_lists_differ_only_where_each_test_says() -> None:
     writable = {p for p, line in main.items() if line.split()[4].startswith("rw")}
     assert writable == {
         *("/proc", "/dev", "/dev/pts", "/tmp", "/work/out", "/config"),  # noqa: S108
-        *("/proc/kcore", "/proc/keys", "/proc/timer_list"),
+        *("/proc/interrupts", "/proc/kcore", "/proc/keys", "/proc/timer_list"),
     }
 
 
@@ -2090,14 +2391,14 @@ def test_the_kernel_list_is_candidates_only() -> None:
     text = (TOOLS / "kernel-writable.txt").read_text()
     names = stage1.candidates(text)
     assert text.startswith("# CANDIDATES. None of these is approved")
-    assert len(names) == 76
+    assert len(names) == 81
     assert all(name.startswith(("/proc/", "/dev/")) for name in names)
     assert not [n for n in names if re.match(r"/proc/(sys|bus|fs|irq)|/dev/(shm|mqueue|kmsg)", n)]
 
 
 def test_the_image_pins_and_settings() -> None:
     docker = (IMAGE_FILES / "Dockerfile").read_text()
-    assert re.search(r"^FROM node:24\.21\.0-slim@sha256:[0-9a-f]{64}$", docker, re.M)
+    assert re.search(r"^FROM node:24\.24\.0-slim@sha256:[0-9a-f]{64}$", docker, re.M)
     assert "ADD --checksum=sha256:" in docker
     assert f"-{stage1.CLAUDE}.tgz" in docker
     assert "USER node" in docker

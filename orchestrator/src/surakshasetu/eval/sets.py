@@ -623,7 +623,6 @@ def gate(repo: Path, name: str, stage: Stage, cross: CrossSet, problems: Sequenc
     if changed:
         return "FAIL: a set file changed during the check"
     sha = cross.files[own]
-    # ponytail: no file lock; one operator runs the gates. Lock the record if that ever changes.
     if recorded(repo, name, stage, sha):
         return f"REFUSED: this file hash already has an {stage} block"
     compared = "".join(f"compared: {f} {s}\n" for f, s in cross.files.items() if f != own)

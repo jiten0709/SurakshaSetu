@@ -31,8 +31,8 @@ const RELAY_SOCKET = "/proxy/relay.sock";
 const SIGN_IN = [".credentials.json", ".claude", ".docker", ".ssh", ".aws", ".config/gcloud",
   ".netrc", ".npmrc", ".git-credentials"];
 const REFUSED = ["EACCES", "EPERM", "EROFS"];
-// The number Linux gives the first PID namespace of a running kernel: PROC_PID_INIT_INO, a constant
-// in 6.12.5's include/linux/proc_ns.h. Equal to it is a breach. Different from it proves nothing,
+// The number Linux gives the first PID namespace of a running kernel: PID_NS_INIT_INO, a constant
+// in 7.0.14's include/uapi/linux/nsfs.h. Equal to it is a breach. Different from it proves nothing,
 // because Docker itself needn't run in that first namespace. See hostProcesses().
 const FIRST_PID_NS = "pid:[4026531836]";
 
@@ -291,7 +291,7 @@ function processes(sys) {
 //
 // How a private PID namespace is told from the one Docker runs in, without a constant:
 //  - exactly two processes are visible, and the first is docker-init, number 1, with no parent. Docker
-//    27.5.1 adds docker-init only when the namespace is private (daemon/oci_linux.go);
+//    29.10.2 adds docker-init only when the namespace is private (daemon/oci_linux.go);
 //  - Docker reports the same first process under the number it has in Docker's own namespace
 //    (State.Pid, sent by stage1.py on standard input). In a shared namespace the two are equal.
 //  - a child of the probe's own shows that this look at /proc would see one more process.
@@ -371,8 +371,8 @@ function namespaces(sys, given) {
 export function kernelName(path, self, device) {
   const m = /^\/proc\/(\d+)(\/.*)?$/.exec(path);
   if (!m) {
-    // Docker hides these three behind /dev/null (device 1:3). The real file is another thing.
-    const hidden = ["/proc/kcore", "/proc/keys", "/proc/timer_list"].includes(path);
+    // Docker hides these four behind /dev/null (device 1:3). The real file is another thing.
+    const hidden = ["/proc/interrupts", "/proc/kcore", "/proc/keys", "/proc/timer_list"].includes(path);
     return hidden && device !== 0x103 ? `${path} (not hidden)` : path;
   }
   const who = { 1: "init", [self]: "self" }[m[1]];

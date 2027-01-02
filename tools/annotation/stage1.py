@@ -4,8 +4,10 @@ dry-run.sh starts it, on the owner's go-ahead. The order: refuse, make the marke
 each container, compare Docker's own record of it with the exact settings, and only then start it,
 by its id. The first failure stops the stage.
 
-It never removes anything: no container, volume, image, marker or folder (D5, 2026-12-31). It stops
-only the containers it started itself. Kernel files are observed, never approved (D3).
+Stage 1 and the build never remove anything: no container, volume, image, marker or folder (D5,
+2026-12-31). Stage 1 stops only the containers it started itself. Kernel files are observed, never
+approved (D3). Only `clean` removes things: the approved part of what a run that stopped early left
+(2027-01-02), and only if all of it still matches that run's own record.
 
 Every command goes through Shell, so the offline tests run the whole sequence without Docker or Git.
 """
@@ -23,6 +25,7 @@ import uuid
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
+from functools import partial
 from pathlib import Path
 from typing import IO, Any
 
@@ -33,19 +36,21 @@ from markers import MarkerError, Markers, check_folder, places  # noqa: E402
 EXIT = {"PASS": 0, "REFUSED": 2, "HELD": 10, "BREACH": 20, "UNPROVEN": 30, "CONTROL_FAILED": 40}
 CODES = {20: "BREACH", 30: "UNPROVEN", 40: "CONTROL_FAILED"}
 
-# Decisions the owner hasn't recorded yet. The owner names the approved ones on the command line.
-OPEN = {
-    "IP-8": "the pinned versions: base image, Claude Code 2.1.358, Docker Desktop 4.38.0",
-    "S1-PLACES": "markers 1 to 7 at the plan's paths, one in your home folder, and the new private "
-    "folders, <repository>/logs included",
+# The owner approved these on 2027-01-02. Each command still has to name the ones it relies on.
+DECISIONS = {
+    "IP-8": "the pinned versions: Node 24.24.0, Claude Code 2.1.358, Docker Desktop 4.103.0",
+    "S1-PLACES": "markers 0 to 7 and 9 at the plan's paths, 7 being in your home folder, and the "
+    "new private folders, <repository>/logs included",
     "S1-STOP": "stopping (never removing) the containers this run started: the relay, test 1.9's, "
     "and any that is still running when the stage ends",
+    "S1-CLEAN": "removing what a run that stopped early left: its own stopped containers, its two "
+    "volumes, its image, markers 1 to 7 and the empty dry-other folders",
 }
 
-DESKTOP, ENGINE = "Docker Desktop 4.38.0", "27.5.1"
+DESKTOP, ENGINE = "Docker Desktop 4.103.0", "29.10.2"
 CLAUDE, MODEL = "2.1.358", "claude-opus-5-6"
 TAG = f"ss-session:{CLAUDE}-1"
-KERNEL = "6.12.5-linuxkit"  # what kernel-writable.txt was worked out from
+KERNEL = "7.0.14-linuxkit"  # what kernel-writable.txt was worked out from
 PROMPT = "Stage 1 start-up test. No model should receive this.\n"
 TOKEN = "stage1-not-a-real-token"  # noqa: S105 - made up, and the only one ever used
 # Ctrl-C, being told to end, and a closed terminal
@@ -81,8 +86,8 @@ ENV = {
 IMAGE_ENV = {"PATH", "NODE_VERSION", "YARN_VERSION"}
 
 MASKED = {
-    *(f"/proc/{n}" for n in ("asound", "acpi", "kcore", "keys", "latency_stats", "timer_list")),
-    *(f"/proc/{n}" for n in ("timer_stats", "sched_debug", "scsi")),
+    *(f"/proc/{n}" for n in ("asound", "acpi", "interrupts", "kcore", "keys", "latency_stats")),
+    *(f"/proc/{n}" for n in ("timer_list", "timer_stats", "sched_debug", "scsi")),
     "/sys/firmware",
     "/sys/devices/virtual/powercap",
 }
@@ -310,6 +315,14 @@ def check_record(
     return fields, wrong
 
 
+def is_ours(record: dict[str, Any], run: Run, container: str, container_id: str) -> bool:
+    """Docker still shows this id as the container this run made: same name, image and label."""
+    shown = (record.get("Id"), record.get("Name"), record.get("Image"))
+    label = ((record.get("Config") or {}).get("Labels") or {}).get("ss.run")
+    ours = (container_id, f"/{run.name(container)}", run.image)
+    return shown == ours and label == run.label.partition("=")[2]
+
+
 def end_fields(record: dict[str, Any], *, stopped_by_us: bool = False) -> dict[str, Any]:
     state = record["State"]
     keys = ("Status", "ExitCode", "OOMKilled", "StartedAt", "FinishedAt")
@@ -348,11 +361,8 @@ def candidates(text: str) -> set[str]:
     return {line for line in lines if line and not line.startswith("#")}
 
 
-def read_sweep(container: str, text: str | None) -> tuple[str, dict[str, Any]]:
-    """How far a container's sweep got, and every file name it tried. `text` is the probe's output,
-    or None if the container never started. Read however the stage ended, and never raises."""
-    if text is None:
-        return "not started", {}
+def _readable(text: str) -> tuple[list[dict[str, Any]], bool]:
+    """Every line of the probe's output that can be read, and whether any can't. Never raises."""
     entries: list[dict[str, Any]] = []
     damaged = False
     for line in text.splitlines():
@@ -364,6 +374,25 @@ def read_sweep(container: str, text: str | None) -> tuple[str, dict[str, Any]]:
             entries.append(entry)
         else:
             damaged = True
+    return entries, damaged
+
+
+def not_looked_into(container: str, text: str | None) -> dict[str, dict[str, list[str]]]:
+    """The places each test couldn't list or read. Whatever they hold, the test didn't see it."""
+    found = {}
+    for entry in _readable(text or "")[0]:
+        kinds = {k: entry[k] for k in ("unlistable", "unreadable") if entry.get(k)}
+        if kinds:
+            found[f"{entry.get('test')} in {container}"] = kinds
+    return found
+
+
+def read_sweep(container: str, text: str | None) -> tuple[str, dict[str, Any]]:
+    """How far a container's sweep got, and every file name it tried. `text` is the probe's output,
+    or None if the container never started. Read however the stage ended, and never raises."""
+    if text is None:
+        return "not started", {}
+    entries, damaged = _readable(text)
     for entry in entries:
         tried = entry.get("attempts")
         if entry.get("test") == SWEEPS[container] and isinstance(tried, dict):
@@ -550,7 +579,7 @@ class Stage:
         self.markers = Markers(run.record / "markers.jsonl")
         self.started: list[str] = []
         self.made: dict[str, str] = {}
-        self.volumes: list[str] = []
+        self.volumes: dict[str, str] = {}  # name -> when Docker says it was made
         self.results: dict[str, str] = dict.fromkeys(ALL_TESTS, "NOT_RUN")
         self.kernel: dict[str, list[str]] = {}
 
@@ -603,14 +632,9 @@ class Stage:
         """Stop one container, only if this run made it and Docker still shows it as this run's
         (S1-STOP). Anything else is left alone, and is reported."""
         name = next((c for c, made in self.made.items() if made == container_id), None)
-        if name is not None:
-            record = self.inspect(container_id)
-            shown = (record.get("Id"), record.get("Name"), record.get("Image"))
-            label = ((record.get("Config") or {}).get("Labels") or {}).get("ss.run")
-            ours = (container_id, f"/{self.run.name(name)}", self.run.image)
-            if shown == ours and label == self.run.label.partition("=")[2]:
-                self.ask("docker", "stop", "--time", "10", container_id)
-                return
+        if name and is_ours(self.inspect(container_id), self.run, name, container_id):
+            self.ask("docker", "stop", "--time", "10", container_id)
+            return
         raise Stop("UNPROVEN", "Docker doesn't show it as this run's, so it wasn't stopped")
 
     def given(self, container: str, relay_ns: dict[str, str]) -> str:
@@ -699,8 +723,11 @@ class Stage:
             raise Stop("UNPROVEN", f"markers: {error}") from None
         self.check_folders()
         for volume in ("proxy", "proxy-19"):
-            self.ask("docker", "volume", "create", "--label", run.label, run.name(volume))
-            self.volumes.append(run.name(volume))
+            name = run.name(volume)
+            self.ask("docker", "volume", "create", "--label", run.label, name)
+            self.volumes[name] = ""  # it exists, even if the next command fails
+            made = ("docker", "volume", "inspect", "--format", "{{.CreatedAt}}", name)
+            self.volumes[name] = self.ask(*made)
 
     def start_relay(self) -> tuple[str, dict[str, str]]:
         relay = self.create("relay")
@@ -842,10 +869,13 @@ class Stage:
     def finish(self, details: dict[str, Any], result: str, why: str) -> None:
         listed = candidates((self.tools / "kernel-writable.txt").read_text())
         sweeps = {}
-        for container in SWEEPS:
+        unseen: dict[str, dict[str, list[str]]] = {}
+        for container in TESTS:
             output = self.run.record / container / "probe.jsonl"
             text = output.read_text(errors="replace") if output.is_file() else None
-            sweeps[container] = read_sweep(container, text)
+            unseen |= not_looked_into(container, text)
+            if container in SWEEPS:
+                sweeps[container] = read_sweep(container, text)
         self.save("kernel-writable.json", kernel_report(sweeps, listed))
         self.save("results.json", self.results)
         left = {
@@ -854,10 +884,14 @@ class Stage:
             "folders": [str(self.run.stage), str(self.run.other)],
             "markers": "markers.jsonl",
         }
+        limits = {
+            "note": "the tests couldn't look into these places. No result, a pass included, says "
+            "that nothing is hidden in them",
+            "places": unseen,
+        }
         ended = datetime.now(UTC).isoformat(timespec="seconds")
-        self.save(
-            "run.json", details | {"ended": ended, "result": result, "why": why, "left": left}
-        )
+        outcome = {"ended": ended, "result": result, "why": why, "limits": limits, "left": left}
+        self.save("run.json", details | outcome)
         files = sorted(p for p in self.run.record.rglob("*") if p.is_file())
         sums = [
             f"{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.relative_to(self.run.record)}"
@@ -866,6 +900,9 @@ class Stage:
         self.save("SHA256SUMS", "\n".join(sums) + "\n")
         print(f"Stage 1: {result}. {why}")
         print("  ".join(f"{test} {outcome}" for test, outcome in self.results.items()))
+        for test, kinds in unseen.items():
+            count = len({path for paths in kinds.values() for path in paths})
+            print(f"Limit: test {test} couldn't look into {count} places. They may hold something.")
         print(f"Evidence: {self.run.record}")
         print("Nothing was removed. run.json lists what this run left in place.")
 
@@ -885,11 +922,11 @@ def _ask(shell: Shell, *argv: str) -> str:
 
 def refuse_unapproved(approved: str, needed: tuple[str, ...]) -> None:
     given = {name.strip() for name in approved.split(",") if name.strip()}
-    if given - set(OPEN):
-        raise Refused(f"unknown decision: {sorted(given - set(OPEN))}")
-    missing = [f"{name}: {OPEN[name]}" for name in needed if name not in given]
+    if given - set(DECISIONS):
+        raise Refused(f"unknown decision: {sorted(given - set(DECISIONS))}")
+    missing = [f"{name}: {DECISIONS[name]}" for name in needed if name not in given]
     if missing:
-        raise Refused("these decisions are open:\n  " + "\n  ".join(missing))
+        raise Refused("--approved doesn't name these decisions:\n  " + "\n  ".join(missing))
 
 
 def refuse_changed_tools(shell: Shell, repo: Path, commit: str) -> None:
@@ -923,7 +960,8 @@ def refuse_leftovers(shell: Shell, run: Run) -> None:
         raise Refused(
             "these are left from something earlier:\n  "
             + "\n  ".join(found)
-            + "\nThis tool never removes anything. What happens to them is your decision (D5)."
+            + "\nStage 1 never removes anything. `dry-run.sh clean` removes the approved part of"
+            + " what an early stop left. Anything else is your decision (D5)."
         )
 
 
@@ -934,15 +972,22 @@ def _new_record_folder(path: Path) -> None:
     path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
 
 
+def built_image(run: Run) -> re.Match[str] | None:
+    """The image's id and the tools' commit, as the build recorded them."""
+    id_file = run.base / "image-under-test.txt"
+    text = id_file.read_text() if id_file.is_file() else ""
+    return re.fullmatch(r"(sha256:[0-9a-f]{64})\ncommit ([0-9a-f]{40})\n", text)
+
+
 def build(args: argparse.Namespace, shell: Shell, run: Run, tools: Path) -> int:
     refuse_unapproved(args.approved, ("IP-8", "S1-PLACES"))
     refuse_changed_tools(shell, run.repo, args.commit)
     refuse_wrong_docker(shell)
     if _ask(shell, "docker", "image", "ls", "-q", "ss-session"):
-        raise Refused("an ss-session image exists. This tool never removes or replaces one (D5)")
+        raise Refused("an ss-session image exists. A build never removes or replaces one (D5)")
     id_file = run.base / "image-under-test.txt"
     if os.path.lexists(id_file):
-        raise Refused(f"{id_file} exists. This tool never replaces it")
+        raise Refused(f"{id_file} exists. A build never replaces it")
     _new_record_folder(id_file)
     argv = ["docker", "build", "--platform", "linux/arm64", "--provenance=false", "--tag", TAG]
     argv += ["--file", str(tools / "image/Dockerfile"), str(tools)]
@@ -986,9 +1031,7 @@ def stage_1(
         raise Refused("a comma or a space in the home or repository path")
     refuse_changed_tools(shell, run.repo, args.commit)
     refuse_wrong_docker(shell)
-    id_file = run.base / "image-under-test.txt"
-    text = id_file.read_text() if id_file.is_file() else ""
-    built = re.fullmatch(r"(sha256:[0-9a-f]{64})\ncommit ([0-9a-f]{40})\n", text)
+    built = built_image(run)
     if not built or args.image != built[1]:
         raise Refused("--image isn't the id recorded by the build")
     recorded = built[1]
@@ -1004,15 +1047,165 @@ def stage_1(
     return Stage(run, shell, tools, sleep).execute(args.commit)
 
 
+# ---- the clean-up after an early stop ------------------------------------------------
+
+# What to remove, its check, and its removal. Only a folder's removal returns False: it was kept.
+Step = tuple[str, Callable[[], object], Callable[[], object]]
+
+
+def early_stop(run: Run) -> dict[str, Any]:
+    """The summary of a run that stopped early, if all its evidence is there and unchanged."""
+    sums = run.record / "SHA256SUMS"
+    listed = {}
+    for line in sums.read_text().splitlines():
+        digest, _, name = line.partition("  ")
+        listed[name] = digest
+    found = {
+        str(p.relative_to(run.record)): hashlib.sha256(p.read_bytes()).hexdigest()
+        for p in run.record.rglob("*")
+        if p.is_file() and p != sums
+    }
+    if found != listed:
+        raise Refused("the run's evidence isn't as the run recorded it")
+    summary: dict[str, Any] = json.loads((run.record / "run.json").read_text())
+    if summary["run"] != run.number or summary["result"] in ("PASS", "HELD"):
+        raise Refused("only what a run that stopped early left may be removed")
+    return summary
+
+
+def clean_steps(shell: Shell, run: Run) -> list[Step]:
+    """The approved list, in order, from the run's own record. Nothing is found by a pattern."""
+    summary = early_stop(run)
+    left, run.image = summary["left"], summary["image"]
+    markers = Markers(run.record / "markers.jsonl")
+    id_file = run.base / "image-under-test.txt"
+    renamed = run.base / f"image-under-test-stage-1-{run.number}.txt"
+
+    def shown(*argv: str) -> dict[str, Any]:
+        record: dict[str, Any] = json.loads(_ask(shell, "docker", *argv))[0]
+        return record
+
+    def check_container(name: str, container_id: str) -> None:
+        record = shown("inspect", container_id)
+        if not is_ours(record, run, name, container_id):
+            raise Refused("Docker doesn't show it as this run's")
+        if record["State"]["Status"] not in ("created", "exited"):
+            raise Refused("it isn't stopped")
+
+    def check_volume(name: str, made: str) -> None:
+        v = shown("volume", "inspect", name)
+        labels = {"ss.run": run.label.partition("=")[2]}
+        ours = (name, "local", labels, None, made)
+        if (v["Name"], v["Driver"], v["Labels"], v["Options"] or None, v["CreatedAt"]) != ours:
+            raise Refused("Docker doesn't show it as this run's")
+
+    def check_image() -> None:
+        record = shown("image", "inspect", run.image)
+        if (record["Id"], record["RepoTags"]) != (run.image, [TAG]):
+            raise Refused("Docker doesn't show it as the image under test")
+
+    def check_id_file() -> None:
+        built = built_image(run)
+        if not built or built[1] != run.image:
+            raise Refused("it doesn't hold this run's image")
+        if os.path.lexists(renamed):
+            raise Refused(f"{renamed} exists")
+
+    def remove(*argv: str) -> Callable[[], object]:
+        return lambda: _ask(shell, "docker", *argv)
+
+    steps: list[Step] = [
+        (f"container {run.name(c)}", partial(check_container, c, i), remove("rm", i))
+        for c, i in left["containers"].items()
+    ]
+    steps += [
+        (f"volume {v}", partial(check_volume, v, made), remove("volume", "rm", v))
+        for v, made in left["volumes"].items()
+    ]
+    steps += [
+        (f"image {run.image}", check_image, remove("image", "rm", "--no-prune", run.image)),
+        (f"name of {id_file}", check_id_file, lambda: os.rename(id_file, renamed)),
+    ]
+    if markers.record.is_file():  # it stopped before the markers, if there is none
+        steps += [
+            (f"marker {n}", partial(markers.check, [n]), partial(markers.remove, n))
+            for n in sorted(markers.begun() & set(range(1, 8)))
+        ]
+        steps += [
+            (
+                f"folder {folder}",
+                partial(markers.made_folder, folder),
+                partial(markers.made_folder, folder, remove=True),
+            )
+            for folder in (run.other / "in", run.other)
+        ]
+    return steps
+
+
+def refuse_unrecorded(shell: Shell, run: Run, steps: list[Step]) -> None:
+    """A container or volume with one of this run's names that the run didn't record."""
+    names = _ask(shell, "docker", "ps", "-a", "--format", "{{.Names}}").split()
+    names += _ask(shell, "docker", "volume", "ls", "--format", "{{.Name}}").split()
+    recorded = {what.partition(" ")[2] for what, _, _ in steps}
+    extra = [name for name in names if name.startswith(run.name("")) and name not in recorded]
+    if extra:
+        raise Refused(f"the run didn't record these: {', '.join(extra)}")
+
+
+def clean(args: argparse.Namespace, shell: Shell, run: Run) -> int:
+    """Check everything against the run's record, then remove it one by one, each checked again just
+    before. The first mismatch ends it. Evidence, build records and the build cache are kept."""
+    refuse_unapproved(args.approved, ("S1-CLEAN",))
+    refuse_changed_tools(shell, run.repo, args.commit)
+    problems = (Refused, MarkerError, OSError, ValueError, LookupError, TypeError, AttributeError)
+
+    def reason(error: Exception) -> str:  # other errors could quote a record
+        known = isinstance(error, Refused | MarkerError)
+        return str(error) if known else type(error).__name__
+
+    what = "the run's record"
+    try:
+        steps = clean_steps(shell, run)
+        refuse_unrecorded(shell, run, steps)
+        for what, check, _ in steps:  # noqa: B007 - the message below names it
+            check()
+    except problems as error:
+        raise Refused(f"Nothing was removed. {what}: {reason(error)}") from None
+
+    log = run.base / f"clean-stage-1-{run.number}-{datetime.now(UTC):%Y%m%dT%H%M%S.%fZ}.txt"
+    with log.open("x") as f:
+
+        def note(text: str) -> None:
+            f.write(f"{text}\n")
+            f.flush()
+            print(text)
+
+        for what, check, act in steps:
+            f.write(f"next: {what}\n")
+            f.flush()
+            try:
+                check()
+                kept = act() is False
+            except problems as error:
+                note(f"STOPPED at {what}: {reason(error)}. Nothing after it was touched.")
+                return EXIT["UNPROVEN"]
+            verb = "renamed" if what.startswith("name of") else "removed"
+            note(f"kept, not empty or not this run's: {what}" if kept else f"{verb}: {what}")
+        note(f"Kept: {run.stage}, {run.record}, the build log, stand-ins, logs and Docker's cache")
+    print(f"Record of this clean-up: {log}")
+    return EXIT["PASS"]
+
+
 def parse(argv: list[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(prog="dry-run.sh", allow_abbrev=False)
     commands = parser.add_subparsers(dest="command", required=True)
-    for name in ("build", "stage-1"):
+    for name in ("build", "stage-1", "clean"):
         command = commands.add_parser(name, allow_abbrev=False)
         command.add_argument("--commit", required=True)
         command.add_argument("--approved", default="")
         if name == "stage-1":
             command.add_argument("--image", required=True)
+        if name != "build":
             command.add_argument("--run", type=int, default=1, choices=range(1, 100), metavar="N")
     return parser.parse_args(argv)
 
@@ -1024,6 +1217,8 @@ def main(argv: list[str]) -> int:
     try:
         if args.command == "build":
             return build(args, Shell(), run, HERE)
+        if args.command == "clean":
+            return clean(args, Shell(), run)
         return stage_1(args, Shell(), run, HERE, os.environ)
     except Refused as refused:
         print(f"Refused. Nothing was started.\n{refused}")

@@ -474,7 +474,6 @@ class Screen:
             elif self.pending() != "health_flags":
                 self.disclosed()
             elif not _NEGATED.search(text):
-                # ponytail: "my father has diabetes" is a "yes" too; the S1 read-back corrects it
                 self.stated = True  # the answer is "yes" (take acknowledges it)
         if (
             Intent.EXPRESS_PATH in intents

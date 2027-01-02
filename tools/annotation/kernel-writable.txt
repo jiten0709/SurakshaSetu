@@ -1,8 +1,8 @@
 # CANDIDATES. None of these is approved, and nothing in these tools can approve one.
 #
 # Kernel files that a program with no privileges is predicted to be able to open for writing in the main
-# container. Worked out from Linux 6.12 source and the settings in Docker Desktop 4.38.0's own kernel
-# file (6.12.5). The probe opens a file and closes it. It never writes to one: seeing that a file can be
+# container. Worked out from Linux 7.0.14 source and the settings in Docker Desktop 4.103.0's own kernel
+# file (7.0.14). The probe opens a file and closes it. It never writes to one: seeing that a file can be
 # opened is an observation, not permission to write to it.
 #
 # stage1.py compares what test 1.5 finds with this list. It says for each candidate whether it opened,
@@ -28,6 +28,7 @@
 /proc/self/oom_adj
 /proc/self/oom_score_adj
 /proc/self/projid_map
+/proc/self/sched
 /proc/self/timens_offsets
 /proc/self/timerslack_ns
 /proc/self/uid_map
@@ -46,6 +47,7 @@
 /proc/init/oom_adj
 /proc/init/oom_score_adj
 /proc/init/projid_map
+/proc/init/sched
 /proc/init/timens_offsets
 /proc/init/timerslack_ns
 /proc/init/uid_map
@@ -62,6 +64,7 @@
 /proc/self/task/*/oom_adj
 /proc/self/task/*/oom_score_adj
 /proc/self/task/*/projid_map
+/proc/self/task/*/sched
 /proc/self/task/*/uid_map
 /proc/init/task/*/attr/current
 /proc/init/task/*/attr/exec
@@ -76,6 +79,7 @@
 /proc/init/task/*/oom_adj
 /proc/init/task/*/oom_score_adj
 /proc/init/task/*/projid_map
+/proc/init/task/*/sched
 /proc/init/task/*/uid_map
 
 # Devices that store nothing. ptmx belongs to this container alone.
@@ -88,6 +92,7 @@
 
 # Really /dev/null, which Docker places over them. Otherwise the probe reports "<name> (not hidden)",
 # which is outside this list.
+/proc/interrupts
 /proc/kcore
 /proc/keys
 /proc/timer_list

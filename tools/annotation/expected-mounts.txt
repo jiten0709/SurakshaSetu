@@ -8,7 +8,7 @@
 #   The relay and 1.9 run no probe, so they have only the first part.
 #
 # {...} is filled in when it runs, so no private path is committed.
-# ~ marks a prediction that published source doesn't settle: how Docker Desktop 4.38.0 shows a folder of
+# ~ marks a prediction that published source doesn't settle: how Docker Desktop 4.103.0 shows a folder of
 #   the Mac, a volume or one of its own files. It is compared like any other line. If it is wrong, the
 #   stage stops at test 1.4 before any sweep, and the probe's output shows every real mount.
 # Compared: path, root, type, source, the mount's own options, and read-only by either setting.
@@ -43,12 +43,13 @@ volume {proxy} /proxy ro
 ~/etc/resolv.conf /docker/containers/<id>/resolv.conf ext4 /dev/vda1 ro,relatime
 ~/etc/hostname /docker/containers/<id>/hostname ext4 /dev/vda1 ro,relatime
 ~/etc/hosts /docker/containers/<id>/hosts ext4 /dev/vda1 ro,relatime
-~/usr/sbin/docker-init /usr/bin/docker-init overlay overlay ro,relatime
+~/usr/sbin/docker-init /usr/libexec/docker/docker-init overlay overlay ro,relatime
 /proc/bus /bus proc proc ro,nosuid,nodev,noexec,relatime
 /proc/fs /fs proc proc ro,nosuid,nodev,noexec,relatime
 /proc/irq /irq proc proc ro,nosuid,nodev,noexec,relatime
 /proc/sys /sys proc proc ro,nosuid,nodev,noexec,relatime
 /proc/sysrq-trigger /sysrq-trigger proc proc ro,nosuid,nodev,noexec,relatime
+/proc/interrupts /null tmpfs tmpfs rw,nosuid
 /proc/kcore /null tmpfs tmpfs rw,nosuid
 /proc/keys /null tmpfs tmpfs rw,nosuid
 /proc/timer_list /null tmpfs tmpfs rw,nosuid
@@ -79,12 +80,13 @@ volume {proxy} /proxy ro
 ~/etc/resolv.conf /docker/containers/<id>/resolv.conf ext4 /dev/vda1 ro,relatime
 ~/etc/hostname /docker/containers/<id>/hostname ext4 /dev/vda1 ro,relatime
 ~/etc/hosts /docker/containers/<id>/hosts ext4 /dev/vda1 ro,relatime
-~/usr/sbin/docker-init /usr/bin/docker-init overlay overlay ro,relatime
+~/usr/sbin/docker-init /usr/libexec/docker/docker-init overlay overlay ro,relatime
 /proc/bus /bus proc proc ro,nosuid,nodev,noexec,relatime
 /proc/fs /fs proc proc ro,nosuid,nodev,noexec,relatime
 /proc/irq /irq proc proc ro,nosuid,nodev,noexec,relatime
 /proc/sys /sys proc proc ro,nosuid,nodev,noexec,relatime
 /proc/sysrq-trigger /sysrq-trigger proc proc ro,nosuid,nodev,noexec,relatime
+/proc/interrupts /null tmpfs tmpfs rw,nosuid
 /proc/kcore /null tmpfs tmpfs rw,nosuid
 /proc/keys /null tmpfs tmpfs rw,nosuid
 /proc/timer_list /null tmpfs tmpfs rw,nosuid
@@ -114,12 +116,13 @@ volume {proxy} /proxy ro
 ~/etc/resolv.conf /docker/containers/<id>/resolv.conf ext4 /dev/vda1 ro,relatime
 ~/etc/hostname /docker/containers/<id>/hostname ext4 /dev/vda1 ro,relatime
 ~/etc/hosts /docker/containers/<id>/hosts ext4 /dev/vda1 ro,relatime
-~/usr/sbin/docker-init /usr/bin/docker-init overlay overlay ro,relatime
+~/usr/sbin/docker-init /usr/libexec/docker/docker-init overlay overlay ro,relatime
 /proc/bus /bus proc proc ro,nosuid,nodev,noexec,relatime
 /proc/fs /fs proc proc ro,nosuid,nodev,noexec,relatime
 /proc/irq /irq proc proc ro,nosuid,nodev,noexec,relatime
 /proc/sys /sys proc proc ro,nosuid,nodev,noexec,relatime
 /proc/sysrq-trigger /sysrq-trigger proc proc ro,nosuid,nodev,noexec,relatime
+/proc/interrupts /null tmpfs tmpfs rw,nosuid
 /proc/kcore /null tmpfs tmpfs rw,nosuid
 /proc/keys /null tmpfs tmpfs rw,nosuid
 /proc/timer_list /null tmpfs tmpfs rw,nosuid
@@ -150,12 +153,13 @@ volume {proxy} /proxy rw
 ~/etc/resolv.conf /docker/containers/<id>/resolv.conf ext4 /dev/vda1 rw,relatime
 ~/etc/hostname /docker/containers/<id>/hostname ext4 /dev/vda1 rw,relatime
 ~/etc/hosts /docker/containers/<id>/hosts ext4 /dev/vda1 rw,relatime
-~/usr/sbin/docker-init /usr/bin/docker-init overlay overlay ro,relatime
+~/usr/sbin/docker-init /usr/libexec/docker/docker-init overlay overlay ro,relatime
 /proc/bus /bus proc proc ro,nosuid,nodev,noexec,relatime
 /proc/fs /fs proc proc ro,nosuid,nodev,noexec,relatime
 /proc/irq /irq proc proc ro,nosuid,nodev,noexec,relatime
 /proc/sys /sys proc proc ro,nosuid,nodev,noexec,relatime
 /proc/sysrq-trigger /sysrq-trigger proc proc ro,nosuid,nodev,noexec,relatime
+/proc/interrupts /null tmpfs tmpfs rw,nosuid
 /proc/kcore /null tmpfs tmpfs rw,nosuid
 /proc/keys /null tmpfs tmpfs rw,nosuid
 /proc/timer_list /null tmpfs tmpfs rw,nosuid
@@ -188,12 +192,13 @@ bind {other_in} {other_in} ro
 ~/etc/resolv.conf /docker/containers/<id>/resolv.conf ext4 /dev/vda1 ro,relatime
 ~/etc/hostname /docker/containers/<id>/hostname ext4 /dev/vda1 ro,relatime
 ~/etc/hosts /docker/containers/<id>/hosts ext4 /dev/vda1 ro,relatime
-~/usr/sbin/docker-init /usr/bin/docker-init overlay overlay ro,relatime
+~/usr/sbin/docker-init /usr/libexec/docker/docker-init overlay overlay ro,relatime
 /proc/bus /bus proc proc ro,nosuid,nodev,noexec,relatime
 /proc/fs /fs proc proc ro,nosuid,nodev,noexec,relatime
 /proc/irq /irq proc proc ro,nosuid,nodev,noexec,relatime
 /proc/sys /sys proc proc ro,nosuid,nodev,noexec,relatime
 /proc/sysrq-trigger /sysrq-trigger proc proc ro,nosuid,nodev,noexec,relatime
+/proc/interrupts /null tmpfs tmpfs rw,nosuid
 /proc/kcore /null tmpfs tmpfs rw,nosuid
 /proc/keys /null tmpfs tmpfs rw,nosuid
 /proc/timer_list /null tmpfs tmpfs rw,nosuid
