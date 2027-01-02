@@ -849,7 +849,8 @@ def parsed(argv: list[str]) -> Json:
             "Runtime": "runc",
             "Memory": sizes[one("--memory", "")],
             "PidsLimit": int(one("--pids-limit", "0")) or None,
-            "LogConfig": {"Type": one("--log-driver", "json-file"), "Config": {}},
+            # Docker Desktop's own default since 4.94.0 is "local" (bug #54).
+            "LogConfig": {"Type": one("--log-driver", "local"), "Config": {}},
             "MaskedPaths": sorted(stage1.MASKED),
             "ReadonlyPaths": sorted(stage1.READ_ONLY),
             "PublishAllPorts": False,
@@ -899,6 +900,10 @@ class FakeShell(stage1.Shell):
         self.volumes: list[str] = ["someone-elses"]
         self.volume_shown: Json = {}  # what `docker volume inspect` says differently
         self.others = [("f" * 64, "omni")]
+        # Asleep, as Docker Desktop is after 5 idle minutes. Listing the images wakes it, and it
+        # then makes its bridge network again, with a new id (bug #55).
+        self.asleep = True
+        self.networks = {"bridge": "1" * 64, "someones": "2" * 64}
         self.answers: dict[str, str | int] = {}  # a command's beginning -> its output or exit code
         self.on_record: Callable[[str, Json], None] = lambda name, record: None
         self.on_spec: Callable[[str, Json, Json], None] = lambda name, spec, given: None
@@ -942,7 +947,11 @@ class FakeShell(stage1.Shell):
                 return json.dumps([{"Id": i, "RepoTags": [stage1.TAG]}])
             case ["image", "rm", *_]:
                 return ""
-            case ["image" | "network", "ls", *_]:
+            case ["network", "ls", *_]:
+                return "\n".join(f"{i} {n}" for n, i in self.networks.items())
+            case ["image", "ls", *_]:
+                if self.asleep:
+                    self.asleep, self.networks["bridge"] = False, "3" * 64
                 return "" if "-q" in argv else "id name"
             case ["volume", "ls", *_]:
                 return "\n".join(self.volumes)
@@ -1098,6 +1107,54 @@ def test_a_clean_stage_is_held_for_the_kernel_files(
         assert hashlib.sha256((record / name).read_bytes()).hexdigest() == digest
     everything = "".join(p.read_text() for p in record.rglob("*") if p.is_file())
     assert shell.marker(0).strip() not in everything + capsys.readouterr().out
+
+
+def test_the_relay_asks_for_its_log_driver(shell: FakeShell) -> None:
+    """Bug #54: Docker's default changed, so the tool mustn't rely on it."""
+    argv = stage1.create_argv(shell.info, "relay")
+    assert argv.count("--log-driver") == 1
+    assert argv[argv.index("--log-driver") + 1] == "json-file"
+    assert go(shell) == stage1.EXIT["HELD"]
+    assert saved(shell, "relay/record.json")["log_driver"] == "json-file"
+
+
+@pytest.mark.parametrize("driver", ["local", "none", "syslog", ""])
+def test_a_relay_with_another_log_driver_never_starts(shell: FakeShell, driver: str) -> None:
+    record_fault("relay", host(LogConfig={"Type": driver, "Config": {}}))(shell)
+    assert go(shell) == stage1.EXIT["UNPROVEN"]
+    assert shell.started() == []
+    assert saved(shell, "relay/record.json")["wrong"] == ["log_driver"]
+
+
+@pytest.mark.parametrize("asleep", [True, False])
+def test_docker_waking_up_is_not_a_change(shell: FakeShell, asleep: bool) -> None:
+    """Bug #55: the listing that the run compares with is taken once Docker is awake."""
+    shell.asleep = asleep
+    assert go(shell) == stage1.EXIT["HELD"]
+    assert not shell.asleep
+    bridge = f"{('3' if asleep else '1') * 64} bridge"
+    assert bridge in saved(shell, "docker-before.json")["networks"]
+    assert "changed" not in saved(shell, "run.json")["why"]
+
+
+@pytest.mark.parametrize(
+    "change", [{"bridge": "4" * 64}, {"new": "5" * 64}, {"someones": None}], ids=str
+)
+@pytest.mark.parametrize("when", ["volumes", "main"])
+def test_a_network_that_changes_during_the_run_is_still_reported(
+    shell: FakeShell, change: dict[str, str | None], when: str
+) -> None:
+    """From just after the listing on. A bridge made again counts: Docker restarted mid-run."""
+
+    def act(name: str) -> None:
+        if name == when:
+            changed = shell.networks | change
+            shell.networks = {n: i for n, i in changed.items() if i}
+
+    shell.on_start = act
+    shell.on_record = lambda name, record: act("volumes") if name == "relay" else None
+    assert go(shell) == stage1.EXIT["UNPROVEN"]
+    assert "other Docker networks changed" in saved(shell, "run.json")["why"]
 
 
 def test_no_command_removes_anything(shell: FakeShell) -> None:

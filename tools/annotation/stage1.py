@@ -176,6 +176,7 @@ def create_argv(run: Run, container: str, given: str = "") -> list[str]:
     if container not in ("1.6", "1.7"):
         argv += ["--tmpfs", "/dev/mqueue:ro,size=4k,mode=0555"]
     if container == "relay":
+        argv += ["--log-driver", "json-file"]  # Docker's own default has changed before
         argv += ["--memory", "128m", "--mount", f"type=volume,src={v['proxy']},dst=/proxy"]
         return [*argv, "--entrypoint", "node", run.image, "/opt/ss/proxy.mjs"]
 
@@ -830,6 +831,9 @@ class Stage:
         try:
             kernel = self.ask("docker", "info", "--format", "{{.KernelVersion}}")
             details |= {"kernel": kernel, "kernel_is_the_one_studied": kernel == KERNEL}
+            # Docker Desktop sleeps when idle. Listing the images wakes it, and it then makes its
+            # bridge network again. So the first listing only wakes it, and the second one counts.
+            self.objects()
             before = self.objects()
             self.save("docker-before.json", before)
             self.sequence()
