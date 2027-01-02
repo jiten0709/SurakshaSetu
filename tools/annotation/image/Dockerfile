@@ -9,8 +9,10 @@ RUN tar -xzf /tmp/cc.tgz -C /tmp \
  && echo "8e28298e689f84b8fbe66f09ecf9acade601a50383a2bf4631bb33dd1c21c401  /usr/local/bin/claude" \
     | sha256sum -c - \
  && rm -rf /tmp/cc.tgz /tmp/package \
+ && install -d -m 0755 /etc/claude-code /opt/ss \
  && install -d -o node -g node /proxy /config /work
 # --chmod: the session's user must be able to read these, whatever their modes are on the Mac.
+# Their folders are made above: COPY would give a folder it makes the files' mode, 0444.
 COPY --chmod=0444 image/managed-settings.json /etc/claude-code/managed-settings.json
 COPY --chmod=0444 image/session.sh image/forward.mjs image/proxy.mjs image/probe.mjs \
   expected-mounts.txt /opt/ss/

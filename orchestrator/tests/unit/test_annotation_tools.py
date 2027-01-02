@@ -2415,6 +2415,44 @@ def test_the_image_pins_and_settings() -> None:
         )
 
 
+def copy_folders(docker: str) -> dict[str, tuple[str, str] | None]:
+    """The (mode, owner) of each folder that COPY --chmod fills, or None if nothing made it first:
+    COPY would then give the folder the files' own mode, and nobody could enter it (bug #53)."""
+    made: dict[str, tuple[str, str]] = {}
+    filled: dict[str, tuple[str, str] | None] = {}
+    code = re.sub(r"^#.*\n", "", docker, flags=re.M).replace("\\\n", " ")
+    for instruction, _, rest in (line.partition(" ") for line in code.splitlines()):
+        if instruction == "RUN":
+            for words in (command.split() for command in rest.split("&&")):
+                if words[:2] == ["install", "-d"]:
+                    options = dict(zip(words[2::2], words[3::2], strict=False))
+                    how = (options.get("-m", "0755"), options.get("-o", "root"))
+                    made |= {word: how for word in words if word.startswith("/")}
+        elif instruction == "COPY" and "--chmod" in rest:
+            target = rest.split()[-1]
+            folder = target.rstrip("/") if target.endswith("/") else str(Path(target).parent)
+            filled[folder] = made.get(folder)
+    return filled
+
+
+def test_every_folder_copy_fills_was_made_first_and_can_be_entered() -> None:
+    docker = (IMAGE_FILES / "Dockerfile").read_text()
+    usable = {"/etc/claude-code": ("0755", "root"), "/opt/ss": ("0755", "root")}
+    assert copy_folders(docker) == usable
+    assert "chmod " not in docker.replace("--chmod", "")  # nothing changes them afterwards
+
+    line = " && install -d -m 0755 /etc/claude-code /opt/ss \\\n"
+    assert docker.count(line) == 1
+    without = docker.replace(line, "")
+    assert copy_folders(without) == dict.fromkeys(usable)  # build 1's mistake
+    late = without.replace(
+        "USER node", "RUN install -d -m 0755 /etc/claude-code /opt/ss\nUSER node"
+    )
+    assert copy_folders(late) == dict.fromkeys(usable)
+    assert copy_folders(docker.replace("-m 0755 /etc", "-m 0444 /etc")) != usable
+    assert copy_folders(docker.replace("-m 0755 /etc", "-o node /etc")) != usable
+
+
 def test_dry_run_only_hands_over_to_stage1() -> None:
     """dry-run.sh is never run here: it uses Git and Docker, and only the owner runs it."""
     code = [
